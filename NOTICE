@@ -14,6 +14,11 @@ LoRA Studio only starts them, and the installer only downloads them from their o
 The same goes for PyTorch, ROCm, CUDA, Gradio, Ollama and ComfyUI, and for every model you train with or download:
 each keeps its own owner and licence, and you use them under their terms.
 
-The LoRAs you make, and the pictures you train them on, are yours and your responsibility.
+New dataset › Find a person uses InsightFace's "buffalo_l" face models (https://github.com/deepinsight/insightface),
+downloaded from InsightFace's own GitHub release the first time you use it. InsightFace makes these models available
+for non-commercial research purposes only; they are not part of LoRA Studio and are not covered by its licence.
+
+The LoRAs you make, and the pictures you train them on, are yours and your responsibility. Only make a LoRA of a real
+person with that person's consent.
 
 This notice is shown once by the installer and on the first page of LoRA Studio.

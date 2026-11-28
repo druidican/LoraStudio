@@ -4,3 +4,4 @@ numpy
 tensorboard
 markdown-it-py
 huggingface_hub
+onnxruntime

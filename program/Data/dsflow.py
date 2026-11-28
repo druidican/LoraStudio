@@ -21,7 +21,7 @@ State lives in <dataset>/.lsflow/: dataset.json (setup and step times), scan.jso
 resize.json. Nothing in there is needed by the trainers.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126b"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -376,9 +376,10 @@ def add_pictures(ds: str, folder: str, sub: bool) -> str:
             + ". Run the usable scan, sort and select again (steps 3-5).")
 
 
-def create(source: str, name: str, repeats: int, outside: str = "") -> tuple[str, str]:
+def create(source: str, name: str, repeats: int, outside: str = "", pictures: list | None = None) -> tuple[str, str]:
     """Make a dataset. source = a folder in the dataset folder with only pictures (moved in place), or outside =
-    any folder (its pictures are copied). Returns (dataset name or '', message)."""
+    any folder (its pictures are copied), or pictures = chosen pictures from anywhere (copied; New dataset › Find a
+    person). Returns (dataset name or '', message)."""
     d = datasets_dir()
     if not d:
         return "", "The dataset folder is not set or does not exist (Settings › Folders)."
@@ -387,7 +388,14 @@ def create(source: str, name: str, repeats: int, outside: str = "") -> tuple[str
         return "", "Give the dataset a name."
     repeats = max(1, int(repeats or 10))
     target = d / name
-    if outside:
+    if pictures is not None:
+        pics = [Path(p) for p in pictures if Path(p).is_file()]
+        if not pics:
+            return "", "No pictures chosen."
+        if target.exists() and any(target.iterdir()):
+            return "", f"`{name}` already exists in the dataset folder: pick another name."
+        move = False
+    elif outside:
         src = Path(os.path.expanduser(outside.strip()))
         if not src.is_dir():
             return "", f"The folder `{outside}` does not exist."

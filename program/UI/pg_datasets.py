@@ -8,7 +8,7 @@ Pictures, grids and lists are drawn as HTML by datasets_ui's renderers; their cl
 (route). What each step does to the dataset folder is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.271126"  # LoRA Studio version, see version.py
+__version__ = "1.281126b"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -286,12 +286,37 @@ class Datasets:
         nl = self.lora_count(ds)
         self.m_lora.set_right(f"{nl} file{'s' if nl != 1 else ''}" if nl else "")
 
+    def person_mode(self) -> bool:
+        return getattr(self, "n_mode", None) is not None and self.n_mode.value == "person"
+
     def draw_tree(self):
+        if self.person_mode():
+            self.n_tree.content = V.new_tree(self.n_name.value, self.n_rep.value, "", "", count=len(self.ff.chosen()))
+            return
         self.n_tree.content = V.new_tree(self.n_name.value, self.n_rep.value, self.s.get("src", ""), self.n_out.value)
 
+    def set_mode(self):
+        person = self.person_mode()
+        self.n_folder_card.set_visibility(not person)
+        self.ff_card.set_visibility(person)
+        self.n_make.text = "Make the dataset →" if person else "Create and continue →"
+        if person:
+            self.ff.check()
+        self.draw_tree()
+
     # ------------------------------------------------------------------ list and new
-    def create(self):
-        ds, msg = F.create(self.s.get("src", ""), self.n_name.value, self.n_rep.value, self.n_out.value)
+    async def create(self):
+        if self.person_mode():
+            pics = self.ff.chosen()
+            if not pics:
+                self.n_msg.content = "Choose the pictures first: pick the person, scan a folder (1-3 on the left)."
+                return
+            self.n_msg.content = f"Copying {len(pics)} pictures …"
+            ds, msg = await run.io_bound(F.create, "", self.n_name.value, self.n_rep.value, "", pics)
+            if ds:
+                self.ff.done()
+        else:
+            ds, msg = F.create(self.s.get("src", ""), self.n_name.value, self.n_rep.value, self.n_out.value)
         self.n_msg.content = msg
         if ds:                                             # an empty form for the next new dataset
             self.s["src"] = ""
@@ -332,8 +357,15 @@ class Datasets:
     def build_new(self):
         with ui.column().classes("w-full gap-2") as self.p_new:
             ui.label("New dataset").classes("ls-h")
+            self.n_mode = ui.toggle({"folder": "Pictures from a folder", "person": "Find a person in many pictures"},
+                                    value="folder", on_change=lambda: self.set_mode()).props("no-caps")
             with ui.row().classes("w-full no-wrap items-start gap-4"):
-                with ui.card().props("flat bordered").classes("ls-card grow basis-3/5 gap-2"):
+                import ds_newface
+                self.ff = ds_newface.FaceFinder(self)
+                self.on_fftog = self.ff.toggle               # a click on a picture of the suggestion
+                self.ff_card = self.ff.build()
+                self.ff_card.set_visibility(False)
+                with ui.card().props("flat bordered").classes("ls-card grow basis-3/5 gap-2") as self.n_folder_card:
                     ui.label("Pick a folder in your dataset folder").classes("text-lg font-semibold")
                     note("A folder with only pictures becomes a new dataset. Folders that already are datasets are in "
                          "the dataset list.")
@@ -349,7 +381,8 @@ class Datasets:
                         self.n_rep = ui.number("Repeats", value=10, min=1, precision=0,
                                                on_change=lambda: self.draw_tree()).props("outlined dense").classes("w-28")
                     self.n_tree = ui.html("", sanitize=False)
-                    ui.button("Create and continue →", on_click=self.create).props("unelevated no-caps color=primary")
+                    self.n_make = ui.button("Create and continue →", on_click=self.create) \
+                        .props("unelevated no-caps color=primary")
                     self.n_msg = ui.markdown("")
 
     def build_list(self):

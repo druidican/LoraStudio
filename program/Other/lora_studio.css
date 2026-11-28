@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE */
-/* LoRA Studio version 1.201126f */
+/* LoRA Studio version 1.281126b */
 /* LoRA Studio: the look of the pages (colours come from the --ll-* variables of the Collection style).
    Edit freely. For your own changes that survive updates, use custom.css next to this file instead:
    it is loaded after this one, and an update never replaces it. Reload the page after a change
@@ -117,6 +117,9 @@ table.rs-table { border:0 !important; width:100%; border-collapse:collapse; font
 .ds-cell.ds-off { border-color:var(--ll-line); opacity:.65; } .ds-cell.ds-bad { border-color:#B5402F; }
 .ds-img { all:unset; cursor:zoom-in; display:block; }
 .ds-cell img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; display:block; }
+.ff-img { position:relative; cursor:pointer; }
+.ff-img img.ff-face { position:absolute; right:4px; bottom:4px; width:38%; aspect-ratio:1; border-radius:50%;
+                      border:2px solid var(--ll-card); box-shadow:0 1px 4px rgba(0,0,0,.35); }
 .ds-small img { width:56px; height:56px; object-fit:cover; border-radius:4px; }
 .ds-tick { display:flex; gap:6px; align-items:center; font-weight:600; cursor:pointer; min-width:0; }
 .ds-tick input { appearance:auto; -webkit-appearance:checkbox; accent-color:#21857C; width:15px; height:15px; flex:none; }

@@ -34,6 +34,31 @@ made; a new `_originals/` then holds copies of the pictures as they are now.
 
 ![Datasets › pip: the state of each step](img/ds_steps.jpg)
 
+### Find a person in many pictures
+
+The second choice at the top of **New dataset**. It makes a dataset of one person out of a big pile of pictures, for
+example years of photos in folders and subfolders:
+
+1. **The person:** type the path of a reference picture and press *Load*. When there are several people in it, click
+   the right face. Load two to four pictures (other angles, light, years) and the suggestion gets surer; ✕ takes a
+   face out again.
+2. **Where to look:** the folder to scan, with *Subfolders too*. *Scan* looks for the faces in every picture (the
+   first time, the face models are downloaded, ~290 MB once). It runs on the processor: a few pictures a second;
+   *Stop* keeps what was scanned so far.
+3. **The suggestion:** the pictures where a face is alike enough are chosen, the others are left out, closest first.
+   The number under a picture says how alike its closest face is (1 = the same picture; the same person usually
+   0.45 or more, other people below 0.3); the small round picture is the face that was compared. Move the slider to
+   choose more (looser) or fewer (stricter); click a picture to change it by hand (*Undo my clicks* puts them back).
+   Pictures where the face is turned away, small or hidden often score low: look through the first ones that were
+   left out. Adding or removing a reference face scores everything again at once, without a new scan.
+
+Name the dataset and set the repeats on the right, then **Make the dataset**: the chosen pictures (and their
+captions, if they have any) are copied into a new dataset; the scanned folder stays as it is. You go on with
+**2 · Setup** as usual, and the usable scan, sort and select still judge the pictures.
+
+The face models are InsightFace's *buffalo_l*, free for non-commercial use only. Only make a LoRA of a real person
+with that person's consent.
+
 **Add pictures from a folder** (an open dataset, above its steps): pictures that are good enough and not already in the dataset are
 copied into its repeat folder (and into `_originals/`). Then sort and select again.
 

@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126b"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -103,21 +103,24 @@ def new_list_html(chosen="") -> str:
     return '<div class="ds-flist">' + "".join(rows) + "</div>"
 
 
-def new_tree(name, rep, src, outside) -> str:
+def new_tree(name, rep, src, outside, count=None) -> str:
     name = F.safe_name(name) or "name"
     try:
         rep = max(1, int(rep or 10))
     except (TypeError, ValueError):
         rep = 10
     n = 0
-    if outside and Path(os.path.expanduser(outside)).is_dir():
+    if count is not None:
+        n = count
+    elif outside and Path(os.path.expanduser(outside)).is_dir():
         n = len(F._pictures_in(Path(os.path.expanduser(outside)), True))
     elif src and F.datasets_dir():
         n = next((f["n"] for f in F.candidate_folders() if f["name"] == src), 0)
     return (f'<div class="ds-tree"><div><b>{esc(name)}/</b></div><div>&nbsp;&nbsp;{rep}_{esc(name)}/ <span>the {n} pictures</span></div>'
             f'<div>&nbsp;&nbsp;{F.ORIGINALS}/ <span>untouched copies</span></div><div>&nbsp;&nbsp;model/ &nbsp;log/</div></div>'
             f'<p class="ls-note">Every later step changes pictures only in {rep}_{esc(name)}/; {F.ORIGINALS}/ lets you undo.'
-            + (" The pictures are copied in; the folder outside stays as it is." if outside else "") + "</p>")
+            + (" The pictures are copied in; the folder outside stays as it is." if outside or count is not None else "")
+            + "</p>")
 
 
 # --------------------------------------------------------------------------- picture grids

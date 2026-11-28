@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.281126"  # LoRA Studio version, see version.py
+__version__ = "1.281126b"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1117,6 +1117,60 @@ def _sweep():
     _t.sleep(0.3)
     need(sdqueue.sweep_run(pr) == 1, "a left-over process was not found")
     need(sdqueue.sweep_run(pr) == 0, "the process group is still there after the sweep")
+
+
+@check("find a person: best face scores the picture, alignment, a dataset from chosen pictures")
+def _facefind():
+    import tempfile
+    import numpy as np
+    from PIL import Image
+    import dsflow as F
+    import facefind as FF
+    a, b = np.zeros(512, np.float32), np.zeros(512, np.float32)
+    a[0], b[1] = 1, 1
+    old_seen = dict(FF._SEEN)
+    try:
+        FF._SEEN.clear()
+        FF._SEEN["/x/group.jpg"] = {"embs": np.stack([b, a]), "crops": [Path("/c0"), Path("/c1")], "sizes": [80, 60]}
+        FF._SEEN["/x/other.jpg"] = {"embs": np.stack([b]), "crops": [Path("/c2")], "sizes": [90]}
+        FF._SEEN["/x/none.jpg"] = {"embs": np.zeros((0, 512), np.float32), "crops": [], "sizes": []}
+        rows = FF.score([Path("/x/none.jpg"), Path("/x/other.jpg"), Path("/x/group.jpg")], [{"emb": a}])
+        need([r["path"] for r in rows] == ["/x/group.jpg", "/x/other.jpg", "/x/none.jpg"],
+             f"not best first, no face last: {rows}")
+        need(abs(rows[0]["score"] - 1) < 1e-6 and rows[0]["crop"] == "/c1", "the matching face of a group is not used")
+        need(rows[2]["score"] is None and rows[0]["faces"] == 2, "faces or 'no face' counted wrong")
+    finally:
+        FF._SEEN.clear()
+        FF._SEEN.update(old_seen)
+    img = np.zeros((300, 300, 3), np.uint8)
+    kps = FF.ARCFACE_DST * 2 + 40                       # the template, twice as big and moved
+    nx, ny = kps[2].round().astype(int)
+    img[ny - 6:ny + 7, nx - 6:nx + 7] = 255             # a white square on the nose point
+    out = FF._align(img, kps.astype(np.float32))
+    tx, ty = FF.ARCFACE_DST[2].round().astype(int)
+    need(out.shape == (112, 112, 3), "the aligned face is not 112×112")
+    need(out[ty - 1:ty + 2, tx - 1:tx + 2].mean() > 200 and out[10:20, 10:20].mean() < 5,
+         "alignment does not move the face points to the template")
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        (t / "ds").mkdir()
+        (t / "src" / "sub").mkdir(parents=True)
+        p1, p2 = t / "src" / "a.png", t / "src" / "sub" / "a.png"
+        for p in (p1, p2):
+            Image.new("RGB", (64, 64)).save(p)
+        (t / "src" / "a.txt").write_text("tag")
+        old = F.datasets_dir
+        try:
+            F.datasets_dir = lambda: t / "ds"
+            ds, msg = F.create("", "Pers", 5, "", [str(p1), str(p2)])
+            need(ds == "Pers", f"no dataset made: {msg}")
+            rep = t / "ds" / "Pers" / "5_Pers"
+            need(sorted(x.name for x in rep.iterdir()) == ["a.png", "a.txt", "a_1.png"],
+                 f"pictures or caption not copied: {sorted(x.name for x in rep.iterdir())}")
+            need(p1.exists() and p2.exists(), "the scanned pictures must stay where they are")
+            need(F.create("", "Pers", 5, "", [str(p1)])[0] == "", "an existing dataset is overwritten")
+        finally:
+            F.datasets_dir = old
 
 
 @check("step 5 pins win over the rules; the sort leaves out pictures that teach nothing about the subject")

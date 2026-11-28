@@ -46,9 +46,12 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
 - **Manual:** every user-visible feature is described in `program/manual/`. Screenshots are taken only from
   an invented demo world (a demo robot called *pip*, a throw-away HOME), never from the owner's real datasets,
   LoRAs or ComfyUI prompts. Back up the demo world before a session and restore it afterwards.
-- **People in datasets:** never analyse, compare or rate the likeness of a real person in a dataset, never add
-  face or likeness matching, and never suggest ethnicity, skin colour, age or body parts for character captions.
-  Problems with such datasets get generic tool fixes only.
+- **People in datasets:** face matching exists in ONE place, New dataset › *Find a person* (owner's decision
+  2026-11-28, which replaced the earlier "never add face or likeness matching" rule): it compares faces with the
+  reference faces the user picks, only to suggest which pictures to copy into a new dataset; the user decides. Do not
+  spread it to other steps (sort, select, detailed scan, captions, Collection) unless the owner asks. Never rate how
+  good a likeness is in a trained LoRA's pictures, and never suggest ethnicity, skin colour, age or body parts for
+  character captions. Problems with such datasets get generic tool fixes only.
 - **ComfyUI workflows** of the owner hold their own prompts: use only their settings (sampler, size, model),
   never copy or show the prompts.
 
@@ -135,6 +138,16 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   your word + wrong words, meta `fixed`; always "part of the trigger": taken out of every caption when written
   (`dscaptions.write_set` / WD write via `FX.strip`, `sd_prepare.oc_preview`), Ollama told (`captioner.PURPOSE["fixed"]`,
   `dscaptions.tell_fixed`); a gender word among them drops the class word (`FX.class_word`). Never suggest features.
+- **Find a person** (1.281126b, `Data/facefind.py`, card `UI/ds_newface.py`, a toggle on the New dataset page): the
+  InsightFace buffalo_l models (SCRFD det_10g + ArcFace w600k_r50, ~190 MB in `userdata/pictools_models/faces/`,
+  downloaded from InsightFace's GitHub release on first use; non-commercial research licence, see NOTICE) run with
+  onnxruntime (requirements.txt) in LoRA Studio's own venv, on the CPU (ROCm/MIGraphX/CUDA providers used when the
+  onnxruntime build has them). Pillow only, no OpenCV (alignment = Umeyama in numpy + `Image.transform`). A picture's
+  score = best (its face × reference face) cosine; default line 0.40 (same person ≈ 0.5-0.99, others < 0.25);
+  faces under 40 px ignored. Faces per picture are kept in memory (`_SEEN`, path + mtime), so adding a reference face
+  rescores at once; small face crops in `userdata/gui_cache/facefind/`. Clicks flip a picture (`fftog|path` → route →
+  `on_fftog`). *Make the dataset* = `dsflow.create(pictures=…)` (copies, captions too), then step 2; `FF.unload()`
+  frees the memory.
 - `tools/make_test_world.py` makes an invented world with a pretend sd-scripts (runs end to end in seconds, writes a
   loss log, so Results and the manual pictures look real).
 - **Class word** (step 2, characters): sentence captions begin "trigger, a <class word>, …" (`captioner.with_class`).
