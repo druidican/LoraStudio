@@ -8,7 +8,7 @@ The program version is `release.ddmmyy` and a letter for an update (1.011126 = r
 an update of it). Every part keeps the version of the update that last changed it, so you see what an update
 changed. A part that is not the one of this release gets a warning (usually a file left behind by a half-done copy).
 
-**Check this machine** looks at the GPU, the trainers and their venv, the model files of every LoRA type, Ollama,
+**Check this machine** looks at the GPU, the trainers and their venv, the model files of every LoRA type, the LLM,
 ComfyUI and the picture tools. *Check (no training)* takes about a minute; *Check + tiny training* also trains a tiny
 10-step LoRA on made-up pictures to see that training really works. It writes `userdata/lorastudio_check_<time>.md`:
 the file to send when something is wrong. **Report for Claude** makes one file about the last run (see

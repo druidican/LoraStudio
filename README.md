@@ -20,7 +20,7 @@ pictures.
 
 It does not train by itself: it prepares everything and runs the well-known trainers
 [sd-scripts](https://github.com/kohya-ss/sd-scripts) and [musubi-tuner](https://github.com/kohya-ss/musubi-tuner)
-for you. The WD tagger writes booru tags; Ollama (optional) sorts the pictures and writes sentence captions.
+for you. The WD tagger writes booru tags; a local LLM (Lemonade, optional, shared with RPGAssistant) sorts the pictures and writes sentence captions.
 
 <p align="center"><img src="program/manual/img/workflow.jpg" width="820" alt="From pictures to a LoRA"></p>
 
@@ -33,7 +33,7 @@ for you. The WD tagger writes booru tags; Ollama (optional) sorts the pictures a
 ## What it does
 
 - **Datasets**: nine steps from a folder of pictures to a launch script: a check for unusable pictures, sorting,
-  choosing, resizing, captions (by hand, with the WD tagger for tags, or with Ollama for sentences), a review, and a launch script with tuned settings for your
+  choosing, resizing, captions (by hand, with the WD tagger for tags, or with the LLM for sentences), a review, and a launch script with tuned settings for your
   LoRA type and the number of pictures.
 - **Training**: a queue, the live run (step, loss, time left), and **Results** for every run: which save point to try
   first, test pictures with your own ComfyUI workflow, two versions side by side, and a plain-words explanation when a
@@ -53,7 +53,7 @@ for you. The WD tagger writes booru tags; Ollama (optional) sorts the pictures a
 - To train: a graphics card, **AMD Radeon** with ROCm (tested on an RX 9070 XT, 16 GB) or **NVIDIA** with CUDA. The
   bigger models (FLUX, Qwen-Image) need more video memory than SDXL.
 - About 25 GB of disk space with the trainers, 2 GB without.
-- Optional: [Ollama](https://ollama.com) for sorting and captions, [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
+- Optional: a local LLM ([Lemonade](https://lemonade-server.ai), shared with RPGAssistant) for sorting and captions, [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
   for test pictures.
 
 Without a usable GPU, LoRA Studio still prepares datasets and writes launch scripts that you run on another
@@ -72,7 +72,7 @@ cd ~/LoraStudio && ./start.sh
 **Windows**: unpack LoraStudio.zip and double-click **Install LoRA Studio.cmd**. It installs WSL2 with Ubuntu when
 needed (one restart), runs the same installer inside it and puts a **LoRA Studio** starter on your desktop.
 
-The installer asks three questions: **sd-scripts**, **musubi-tuner** and **Ollama**: install it for you, use the one
+The installer asks three questions: **sd-scripts**, **musubi-tuner** and **the LLM**: install it for you, use the one
 you have, or none. At the end it writes an **install report** (no passwords, tokens or home folder) that you can send
 when something does not work. The first start opens a setup page in your browser for your folders; every step can be
 skipped.
@@ -93,7 +93,7 @@ Your own files (settings, token, marks, caches, logs) are all in `userdata/`, ap
 ## Your data stays yours
 
 LoRA Studio runs only on your computer and has no account, no tracking and no upload. It goes online only for what
-you ask for or turn on: model and Ollama downloads, trainer updates and the trainer update check at start (Settings ›
+you ask for or turn on: model and the LLM downloads, trainer updates and the trainer update check at start (Settings ›
 Start and network). Your Hugging Face token is stored readable only by you. To share the
 program, give the zip, never your LoRA Studio folder: that holds your settings and your token.
 
@@ -114,5 +114,5 @@ Copyright © 2026 L. G. H. Druidican.
 
 LoRA Studio uses, but does not include (see [NOTICE](NOTICE), also shown once at the first start): [sd-scripts](https://github.com/kohya-ss/sd-scripts) and
 [musubi-tuner](https://github.com/kohya-ss/musubi-tuner) (Apache-2.0, by kohya-ss), [NiceGUI](https://nicegui.io)
-(Apache-2.0), [PyTorch](https://pytorch.org) (BSD), [Ollama](https://ollama.com) (MIT) and
+(Apache-2.0), [PyTorch](https://pytorch.org) (BSD), [Lemonade](https://lemonade-server.ai) (Apache-2.0) and
 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (GPL-3.0). The installer downloads them from their own sources.

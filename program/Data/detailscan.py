@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """Detailed scan (character datasets, on per dataset in step 4): after the sort, the dataset is looked at as a whole.
 
-  pass 3     the Ollama model is asked once more per picture: angle, pose, expression, light, where the face is and a
+  pass 3     the LLM model is asked once more per picture: angle, pose, expression, light, where the face is and a
              detail worth a close-up (cached, like the sort)
   coverage   framings, angles, poses, expressions, outfits, places and light are counted over the pictures the sort
              keeps; what is missing or rare is a gap
@@ -15,7 +15,7 @@
 It judges how well a picture shows things (visible, sharp, big enough, which angle), never whose face it is.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -228,7 +228,7 @@ def active(ds) -> tuple[dict, list[str], dict, int]:
 
 
 def run(ds, url: str | None = None, model: str | None = None):
-    """Generator: progress lines, then 'done'. Needs the sort result (step 4) and Ollama."""
+    """Generator: progress lines, then 'done'. Needs the sort result (step 4) and the LLM."""
     import sd_prepare
     S = F.sg()
     sr = dssort.sort_result(ds)
@@ -258,7 +258,7 @@ def run(ds, url: str | None = None, model: str | None = None):
         return not (e.get("cat") == "out" and "small" not in (e.get("why") or ""))   # broken or blurry: nothing to win
     todo = [p for p, e in pics.items() if wanted(p, e) and key_of(p) not in cache]
     pool, futs = None, {}
-    if todo:                                              # several at once: Ollama answers them together
+    if todo:                                              # several at once: the LLM answers them together
         from concurrent.futures import ThreadPoolExecutor
         pool = ThreadPoolExecutor(max_workers=DC.PARALLEL)
         futs = {p: pool.submit(ask, url, model, Path(p)) for p in todo}
@@ -272,11 +272,11 @@ def run(ds, url: str | None = None, model: str | None = None):
         d = cache.get(key)
         if d is None and p in futs:
             left = f", about {S.fmt((time.time() - t0) / max(asked, 1) * (len(todo) - asked))} left" if asked else ""
-            yield f"Detailed scan (Ollama, {DC.PARALLEL} at once): {asked + 1} of {len(todo)}{left}"
+            yield f"Detailed scan (the LLM, {DC.PARALLEL} at once): {asked + 1} of {len(todo)}{left}"
             try:
                 d = futs[p].result()
             except Exception as ex:                       # noqa: BLE001
-                yield f"Ollama stopped answering: {ex}"
+                yield f"The LLM stopped answering: {ex}"
                 break
             cache[key] = d
             asked += 1

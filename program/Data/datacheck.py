@@ -6,7 +6,7 @@ datacheck.py - checks the pictures of a training dataset and says which ones are
 Three passes (each optional):
   1. technical (no AI, seconds): too small for the LoRA type, blurry, near-duplicates, extreme aspect ratio,
      heavy JPEG compression
-  2. picture content with a local vision model in Ollama (same connection as Recaption): subject visible and in
+  2. picture content with a local vision model in the shared LLM (same connection as Recaption): subject visible and in
      focus, how many people, face hidden or cut off, text / watermark, heavy filter, collage / screenshot
   3. dataset balance from the content pass: framing, outfits and places that repeat too much
 
@@ -22,7 +22,7 @@ marks off and keep the subject whole are proposed, next to "set aside" and "keep
 is kept in <dataset>/_set_aside/originals/<repeat folder>/, so every choice can be changed again later.
 """
 from __future__ import annotations
-__version__ = "1.191126e"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import lspaths
 import base64
@@ -151,7 +151,7 @@ def technical(paths: list[Path], min_side: int = 0, progress=None) -> dict[Path,
     return out
 
 
-# ----------------------------------------------------------------------------------------------- Ollama content pass
+# ----------------------------------------------------------------------------------------------- the LLM content pass
 CONTENT_PROMPT = """Look at this picture for an image-model training set and answer ONLY with a JSON object:
 {"medium": "<photo | drawing | 3d render | painting>: what kind of picture it is (photo: taken with a camera, also edited; drawing: anime, manga, cartoon, comic, digital illustration; 3d render: CGI, a game or 3D model)",
  "people": <number of people visible>,
@@ -182,11 +182,11 @@ DETAIL_FIELDS = """,
  "face_box": <[x1, y1, x2, y2] in pixels around the main subject's face, or null when no face is visible>,
  "detail_box": <[x1, y1, x2, y2] in pixels around the unique_detail above, or null>}"""
 SENT_SIDE = 896                                     # the long side of the copy the vision model sees
-PARALLEL = 3                                        # pictures asked at once (Ollama: OLLAMA_NUM_PARALLEL)
+PARALLEL = 3                                        # pictures asked at once (the LLM answers them in turn)
 
 
 def content(url: str, model: str, img: Path, timeout: float = 600.0, detail: bool = False) -> dict:
-    """One image through the Ollama vision model; a dict with the fields above (missing ones absent). detail=True
+    """One image through the LLM vision model; a dict with the fields above (missing ones absent). detail=True
     also asks the detailed scan's questions (angle, pose, expression, light, face and detail boxes)."""
     import captioner as CAP                        # same connection and image handling as Recaption
     prompt = CONTENT_PROMPT
@@ -252,7 +252,7 @@ def unique_detail(d: dict) -> str:
 
 
 def content_issues(d: dict, purpose: str) -> list[tuple[str, str]]:
-    """Issues from the Ollama answer, by purpose: character / style / concept."""
+    """Issues from the LLM answer, by purpose: character / style / concept."""
     purpose = base_purpose(purpose)
     out = []
     if not d:
@@ -563,7 +563,7 @@ def find_marks(url: str, model: str, img: Path, timeout: float = 600.0) -> dict:
     return {"W": W, "H": H, "marks": marks[:MAX_MARKS], "subject": up(subject)}
 
 
-# ---- marks from the detector, frames and bars (no Ollama needed)
+# ---- marks from the detector, frames and bars (no LLM needed)
 
 EDGE_BAND = 0.18          # a detector box this close to an edge counts as a watermark / logo there
 SURE = 0.35               # a box anywhere else needs at least this score (text in the scene is no watermark)

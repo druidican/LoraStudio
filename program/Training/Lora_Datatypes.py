@@ -49,7 +49,7 @@ How sd-scripts counts (this script mirrors it):
     (approximate: sd-scripts buckets images, so the real number can be a bit higher;
      check the step count it prints at startup.)
 """
-__version__ = "1.211126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import argparse
 import math
@@ -504,7 +504,7 @@ PRESETS.update({
             "first became NaN; retrain at --learning_rate 5e-5.",
             "Captions: short natural sentences that start with the trigger word (Qwen3 reads sentences, not booru tags). For a "
             "person, describe clothes, pose, place and light, never the face, hair colour, freckles or tattoos: those go into "
-            "the trigger word. Recaption with Ollama (this tab) writes such captions. Text-encoder outputs are cached, so "
+            "the trigger word. Recaption with the LLM (this tab) writes such captions. Text-encoder outputs are cached, so "
             "caption order is not shuffled.",
         ],
         "template": True,

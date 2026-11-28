@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.281126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -179,7 +179,7 @@ window.dsTickAll = function(on){
 
 def setup_card(types, purpose="character") -> tuple[str, bool]:
     """(card html, model files missing): the model files of the ticked LoRA types and the trainer, and whether
-    Ollama has a picture model (steps 4 and 7). Missing files can download in the background while you go on."""
+    The LLM has a picture model (steps 4 and 7). Missing files can download in the background while you go on."""
     import hfdownload as HD
     rows, missing = [], False
     labels = F.type_labels()
@@ -202,18 +202,18 @@ def setup_card(types, purpose="character") -> tuple[str, bool]:
     if not types:
         rows.append('<li>Tick a LoRA type to see whether its model files are here.</li>')
     if not FT.have("ollama"):
-        rows.append('<li class="r-warn">Ollama is not installed: the sort uses only pass 1, and sentence captions '
+        rows.append('<li class="r-warn">The LLM is not installed: the sort uses only pass 1, and sentence captions '
                     'need it</li>')
     else:
         try:
             import ollamactl
             vis = [m["name"] for m in ollamactl.installed() if m.get("vision")]
             pick = ollamactl.settings()[1]
-            rows.append(f'<li class="r-ok">✓ Ollama: {esc(pick if pick in vis else vis[0])} reads pictures</li>' if vis else
-                        '<li class="r-warn">Ollama has no model that reads pictures: Settings › AI helpers › Get '
+            rows.append(f'<li class="r-ok">✓ the LLM: {esc(pick if pick in vis else vis[0])} reads pictures</li>' if vis else
+                        '<li class="r-warn">The LLM has no model that reads pictures: Settings › AI helpers › Get '
                         'another model</li>')
         except Exception:                                  # noqa: BLE001
-            rows.append('<li class="r-warn">Ollama does not answer: start it before the sort (step 4)</li>')
+            rows.append('<li class="r-warn">The LLM does not answer: start it before the sort (step 4)</li>')
     if HD.BG["running"]:
         missing = False                                    # the download is already on its way
     return (f'<div class="ls-card"><b>Ready for these LoRA types?</b><ul class="ds-ready">{"".join(rows)}</ul></div>',
@@ -288,8 +288,8 @@ def s4_html(ds) -> str:
         if r.get("notes"):
             p2body += "<ul>" + "".join(f"<li>{esc(n)}</li>" for n in r["notes"]) + "</ul>"
     else:
-        p2body = f'<div class="ls-note">Skipped: {esc(r.get("note") or "no Ollama model")}. Sort again when Ollama runs.</div>'
-    p2 = (f'<div class="ds-pass"><div class="ds-pass-h"><b>Pass 2 · detailed (Ollama)</b>'
+        p2body = f'<div class="ls-note">Skipped: {esc(r.get("note") or "no LLM model")}. Sort again when the LLM runs.</div>'
+    p2 = (f'<div class="ds-pass"><div class="ds-pass-h"><b>Pass 2 · detailed (the LLM)</b>'
           f'<span class="ls-chip {"ok" if r.get("ai") else ""}">{"done" if r.get("ai") else "skipped"}</span></div>'
           f'<div class="ls-note">Subject, framing, outfit, place, quality, watermarks. Remembered for next time.</div>{p2body}</div>')
     groups = []

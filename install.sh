@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-# LoRA Studio version 1.191126g
+# LoRA Studio version 1.281126d
 # LoRA Studio installer: LoRA Studio + sd-scripts + musubi-tuner in ONE folder with ONE Python 3.12 venv.
 #
 #   unzip LoraStudio.zip && cd LoraStudio && ./install.sh
@@ -37,8 +37,9 @@
 #   --sd-scripts DIR    your sd-scripts folder      (sets --sd existing)
 #   --sd-venv DIR       its venv (default DIR/venv)
 #   --musubi DIR        your musubi-tuner folder    (sets --mu existing)
-#   --ollama install|remote|none    Ollama: install it (Linux only), use one that runs (give --ollama-url), or none
-#   --ollama-url URL    Ollama's address (default http://127.0.0.1:11434)
+#   --ollama install|remote|none    the local LLM (Lemonade): install it (Linux only), use one that runs (give
+#                       --ollama-url), or none
+#   --ollama-url URL    the LLM's address (default http://127.0.0.1:13305)
 #   --ask               ask every question again (the answers of the last run are remembered otherwise)
 #   --accept-notice     confirm the notice about sd-scripts / musubi-tuner without a question (--yes does too)
 #   --yes               answer every question with its default (no questions asked)
@@ -110,7 +111,7 @@ write_report() {   # write_report "result": reports/install_report_<time>.md (to
         echo "- Result: **$1**"
         echo "- LoRA Studio ${ver:-?} · install.sh run as: install.sh ${ARGS_GIVEN:-(no options)}"
         echo "- System: ${PRETTY_NAME:-unknown} · kernel $(uname -r) · $(uname -m)$([ "${IS_WSL:-0}" = 1 ] && echo ' · WSL2 (Windows)')"
-        echo "- Choices: sd-scripts ${SD_MODE:-?} · musubi-tuner ${MU_MODE:-?} · Ollama ${OL_MODE:-?}${OL_URL:+ ($OL_URL)} · GPU ${GPU:-?}${GFX:+ $GFX}"
+        echo "- Choices: sd-scripts ${SD_MODE:-?} · musubi-tuner ${MU_MODE:-?} · LLM ${OL_MODE:-?}${OL_URL:+ ($OL_URL)} · GPU ${GPU:-?}${GFX:+ $GFX}"
         echo "- Python: ${PY_SYS:-?} · free disk: ${FREE_GB:-?} GB"
         [ -n "$gpu" ] && echo "- Graphics: $(printf '%s\n' "$gpu" | paste -sd ';' | sed 's/;/ · /g')"
         printf '%s\n' "${RPT[@]}"
@@ -217,7 +218,7 @@ case "$DISTRO $LIKE" in
 esac
 ok "system: ${PRETTY_NAME:-unknown}"
 
-# What to install: sd-scripts, musubi-tuner and Ollama, each one installed for you, one you have, or none
+# What to install: sd-scripts, musubi-tuner and the local LLM, each one installed for you, one you have, or none
 ask_path() {   # ask_path "question" default -> the answer (default on Enter)
     local ans
     if [ "$YES" = 1 ] || [ ! -t 0 ]; then printf '%s' "$2"; return; fi
@@ -233,7 +234,7 @@ ask_choice() {   # ask_choice "question" default "1) ..." "2) ..." ... -> the nu
     printf '%s' "${n:-$def}"
 }
 IS_WSL=0; grep -qi microsoft /proc/version 2>/dev/null && IS_WSL=1
-[ "$IS_WSL" = 1 ] && ok "running in WSL (Windows): Ollama is installed in Windows, not here"
+[ "$IS_WSL" = 1 ] && ok "running in WSL (Windows): the local LLM (Lemonade) is installed in Windows, not here"
 if [ "$IS_MAC" = 1 ]; then        # no CUDA or ROCm on a Mac: LoRA Studio itself, training on another computer
     ok "macOS: LoRA Studio itself (datasets, captions, library, launch scripts); the trainers need Linux or Windows"
     A_SD=none; A_MU=none; TRAINERS=""
@@ -249,14 +250,14 @@ if [ -z "$TRAINERS$A_SD$A_MU$A_OL" ] && [ "$ASK" = 0 ] && [ -f "$MODE_FILE" ]; t
     if [ -z "$SD_MODE" ] && [ -n "${TRAINERS:-}" ]; then          # remembered by an older install.sh
         if [ "$TRAINERS" = install ]; then SD_MODE=install; MU_MODE=install; else SD_MODE=existing; MU_MODE=$([ -n "$EX_MU" ] && echo existing || echo none); fi
     fi
-    ok "as last time: sd-scripts $SD_MODE, musubi-tuner $MU_MODE, Ollama ${OL_MODE:-not asked} (./install.sh --ask to answer again)"
+    ok "as last time: sd-scripts $SD_MODE, musubi-tuner $MU_MODE, LLM ${OL_MODE:-not asked} (./install.sh --ask to answer again)"
 fi
 [ -n "$A_SD" ] && SD_MODE="$A_SD"
 [ -n "$A_MU" ] && MU_MODE="$A_MU"
 [ -n "$A_OL" ] && OL_MODE="$A_OL"
 [ -n "$A_OLURL" ] && OL_URL="$A_OLURL"
 if [ "$OL_MODE" = install ] && [ "$IS_WSL" = 1 ]; then
-    warn "Ollama is installed in Windows, not inside WSL: https://ollama.com/download/windows (counted as remote)"
+    warn "Lemonade is installed in Windows, not inside WSL: https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi (counted as remote)"
     OL_MODE=remote
 fi
 FOUND_SD=""
@@ -304,40 +305,41 @@ fi
 [ "$MU_MODE" = install ] && ok "musubi-tuner: installed into $TARGET/musubi-tuner"
 [ "$SD_MODE" = none ] && ok "sd-scripts: none (launch scripts are made, not run here)"
 [ "$MU_MODE" = none ] && ok "musubi-tuner: none"
-# Ollama (the detailed sort, captions)
+# The local LLM (the detailed sort, captions): Lemonade, shared with RPGAssistant (option names kept: --ollama ...)
 if [ -z "$OL_MODE" ]; then
-    HAVE_OL=0; command -v ollama >/dev/null && HAVE_OL=1
-    curl -s -m 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && HAVE_OL=1
-    say "   Ollama looks at the pictures for the detailed sort and writes the captions (a vision model, about 6 GB)."
+    HAVE_OL=0; command -v lemond >/dev/null && HAVE_OL=1
+    curl -s -m 2 http://127.0.0.1:13305/v1/health >/dev/null 2>&1 && HAVE_OL=1
+    say "   The local LLM (Lemonade) looks at the pictures for the detailed sort and writes the captions (a vision"
+    say "   model, about 6 GB each; two are downloaded). RPGAssistant uses the same ones. It is off until LoRA Studio needs it."
     if [ "$IS_MAC" = 1 ]; then
-        say "   On a Mac, install Ollama with its app from https://ollama.com/download/mac"
-        n="$(ask_choice "Ollama:" "$([ "$HAVE_OL" = 1 ] && echo 1 || echo 2)" \
+        say "   On a Mac, install Lemonade from https://lemonade-server.ai"
+        n="$(ask_choice "Local LLM:" "$([ "$HAVE_OL" = 1 ] && echo 1 || echo 2)" \
             "1) it is installed (here or on another computer): ask for its address" \
             "2) none for now (the detailed sort and captions are hidden; tick it later in Settings)")"
         case "$n" in 1) OL_MODE=remote ;; *) OL_MODE=none ;; esac
     elif [ "$IS_WSL" = 1 ]; then
-        say "   On Windows, install Ollama in Windows itself: https://ollama.com/download/windows"
-        say "   (guide: https://github.com/ollama/ollama/blob/main/docs/windows.md). LoRA Studio here reaches it over the network."
-        n="$(ask_choice "Ollama:" "$([ "$HAVE_OL" = 1 ] && echo 1 || echo 2)" \
+        say "   On Windows, install Lemonade in Windows itself:"
+        say "   https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi"
+        n="$(ask_choice "Local LLM:" "$([ "$HAVE_OL" = 1 ] && echo 1 || echo 2)" \
             "1) it is installed in Windows (or on another computer): ask for its address" \
             "2) none for now (the detailed sort and captions are hidden; tick it later in Settings)")"
         case "$n" in 1) OL_MODE=remote ;; *) OL_MODE=none ;; esac
     else
-        n="$(ask_choice "Ollama:" "$([ "$HAVE_OL" = 1 ] && echo 2 || echo 1)" \
-            "1) install it for me now (Ollama's own installer from ollama.com, it asks for your password)" \
+        n="$(ask_choice "Local LLM:" "$([ "$HAVE_OL" = 1 ] && echo 2 || echo 1)" \
+            "1) install Lemonade for me now (apt, from the Lemonade PPA; it asks for your password)" \
             "2) it is installed already, here or on another computer" \
             "3) none (the detailed sort and captions are hidden; tick it later in Settings)")"
         case "$n" in 1) OL_MODE=install ;; 2) OL_MODE=remote ;; *) OL_MODE=none ;; esac
     fi
 fi
 if [ "$OL_MODE" = remote ] && [ -z "$OL_URL" ]; then
-    OL_URL="$(ask_path "Ollama's address:" "http://127.0.0.1:11434")"
+    OL_URL="$(ask_path "The LLM's address:" "http://127.0.0.1:13305")"
 fi
-[ "$OL_MODE" = install ] && OL_URL="${OL_URL:-http://127.0.0.1:11434}"
+[ "$OL_MODE" = install ] && OL_URL="${OL_URL:-http://127.0.0.1:13305}"
 case "$OL_MODE" in
-    install) ok "Ollama: installed for you (step 'Ollama')" ;;
-    remote)  ok "Ollama: $OL_URL" ;;
-    *)       ok "Ollama: none (the detailed sort and captions are hidden until you tick it in Settings › Start and network)" ;;
+    install) ok "Local LLM: Lemonade, installed for you (step 'Local LLM')" ;;
+    remote)  ok "Local LLM: $OL_URL" ;;
+    *)       ok "Local LLM: none (the detailed sort and captions are hidden until you tick it in Settings › Start and network)" ;;
 esac
 printf 'SD_MODE=%q\nMU_MODE=%q\nOL_MODE=%q\nOL_URL=%q\nEX_SD=%q\nEX_VENV=%q\nEX_MU=%q\n' \
     "$SD_MODE" "$MU_MODE" "$OL_MODE" "$OL_URL" "$EX_SD" "$EX_VENV" "$EX_MU" > "$MODE_FILE"
@@ -740,26 +742,28 @@ for t in "sd-scripts:sdxl_train_network.py" "sd-scripts:flux_train_network.py" "
 done
 fi   # TRAINERS
 
-# ------------------------------------------------------------------ Ollama (Linux only; on Windows it is installed in Windows)
-OL_MODEL="qwen2.5vl:7b"
+# ------------------------------------------------------------------ the local LLM (Linux only; on Windows it is installed in Windows)
 if [ "$OL_MODE" = install ]; then
-    step "Ollama"
-    if command -v ollama >/dev/null; then
-        ok "already installed: $(ollama --version 2>/dev/null | tail -1)"
-    elif yes_no "Install Ollama now with its own installer (curl -fsSL https://ollama.com/install.sh | sh, asks for your password)?" y; then
-        if curl -fsSL https://ollama.com/install.sh | sh; then ok "Ollama installed"
-        else warn "the Ollama installer failed: see https://ollama.com/download/linux, then tick Ollama in Settings › Start and network"; fi
+    step "Local LLM"
+    if command -v lemond >/dev/null; then
+        ok "Lemonade is installed already"
+    elif ! command -v apt-get >/dev/null; then
+        warn "no apt here: install Lemonade by hand (https://lemonade-server.ai/install_options.html)"
+    elif yes_no "Install Lemonade now from its PPA (ppa:lemonade-team/stable, asks for your password)?" y; then
+        if sudo add-apt-repository -y ppa:lemonade-team/stable && sudo apt-get install -y lemonade-server; then
+            ok "Lemonade installed"
+        else warn "the install failed: see https://lemonade-server.ai/install_options.html"; fi
     else
-        warn "not installed: get it from https://ollama.com/download/linux"
+        warn "not installed: Settings › AI helpers › Install Lemonade does it later"
     fi
-    if command -v ollama >/dev/null; then
-        for i in 1 2 3 4 5; do curl -s -m 2 "$OL_URL/api/tags" >/dev/null 2>&1 && break; sleep 2; done
-        if ! curl -s -m 2 "$OL_URL/api/tags" >/dev/null 2>&1; then
-            warn "Ollama does not answer at $OL_URL yet (LoRA Studio starts it when it needs it)"
-        elif ollama list 2>/dev/null | grep -q "^${OL_MODEL%%:*}"; then
-            ok "a ${OL_MODEL%%:*} vision model is there"
-        elif yes_no "Download the vision model $OL_MODEL for the sort and captions (about 6 GB)?" y; then
-            ollama pull "$OL_MODEL" && ok "$OL_MODEL downloaded" || warn "the download failed: ollama pull $OL_MODEL"
+    if command -v lemond >/dev/null; then
+        # off by default: LoRA Studio and RPGAssistant start it when they need it and stop it when it is unused
+        if systemctl is-enabled lemond.service >/dev/null 2>&1; then
+            sudo systemctl disable --now lemond.service && ok "Lemonade no longer starts at boot"
+        fi
+        if yes_no "Download the two default vision models for the sort and captions now (about 12 GB)?" y; then
+            "$PY" "$TARGET/program/Settings/llmlink.py" install && ok "the default model is downloaded" \
+                || warn "the download failed: Settings › AI helpers › Download the default models"
         fi
     fi
 fi
@@ -770,7 +774,7 @@ FRESH=0
 if [ ! -f "$TARGET/userdata/library_settings.txt" ]; then
     FRESH=1
     ok "new install: the first ./start.sh opens a setup page in the browser (folders, models, ComfyUI,"
-    say "     Hugging Face token, Ollama, backups; every step can be skipped), or imports a backup"
+    say "     Hugging Face token, the local LLM, backups; every step can be skipped), or imports a backup"
 fi
 GPU_KIND="$GPU"                                   # which settings LoRA Studio shows: ROCm (amd) or CUDA (nvidia)
 if [ "$GPU_KIND" = auto ]; then
@@ -827,7 +831,7 @@ if tool:
 (UD / "features.json").write_text(json.dumps(feat, indent=1), encoding="utf-8")
 show = lambda m, p: "none (launch scripts are made, not run here)" if m == "none" else tilde(p)
 print(f"   sd-scripts:   {show(sd_mode, sd)}\n   musubi-tuner: {show(mu_mode, mu)}\n"
-      f"   Ollama:       {ol_url if ol_mode in ('install', 'remote') else 'none'}\n"
+      f"   Local LLM:    {ol_url if ol_mode in ('install', 'remote') else 'none'}\n"
       "   (Settings > Start and network shows what is installed; Settings > Folders the trainers)")
 EOF
 ok "settings point at the trainers; features.json says what is installed"
@@ -957,8 +961,8 @@ case "$MU_MODE" in
     none)     say "   musubi-tuner: none" ;;
 esac
 case "$OL_MODE" in
-    install|remote) say "   Ollama:       $OL_URL" ;;
-    *) say "   Ollama:       none. To add it later: $([ "$IS_WSL" = 1 ] && echo https://ollama.com/download/windows || { [ "$IS_MAC" = 1 ] && echo https://ollama.com/download/mac; } || echo https://ollama.com/download/linux)," 
+    install|remote) say "   Local LLM:    Lemonade, $OL_URL (off until needed)" ;;
+    *) say "   Local LLM:    none. To add it later: Settings › AI helpers › Install Lemonade," 
        say "                 then tick it in Settings › Start and network" ;;
 esac
 say "   Change any of these: ./install.sh --ask"

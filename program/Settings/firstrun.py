@@ -9,15 +9,15 @@ Step by step, every step can be skipped (and changed later in Settings):
   3  Models: base models, text encoders, VAEs (+ the Z-Image Turbo training adapter, optional download)
   4  ComfyUI: its LoRA folder(s) and the folder it saves pictures in (Gallery tab)
   5  Hugging Face token (only for gated models)
-  6  Ollama: for captions and the picture check (optional)
+  6  The local LLM (Lemonade, shared with RPGAssistant): captions and the picture check (optional)
   7  Backup folder
   8  Summary -> Finish: the settings are written and LoRA Studio restarts into the normal program
 
 Folders are suggested from what is found on this computer (a ComfyUI install, its extra_model_paths.yaml,
-Ollama running, ...). Nothing is moved or deleted.
+The LLM running, ...). Nothing is moved or deleted.
 """
 from __future__ import annotations
-__version__ = "1.131126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import os
 import re
@@ -156,15 +156,17 @@ def ollama_models(url: str) -> tuple[list[str], str]:
         ms = captioner.list_models(url)
         vis = [m["name"] for m in ms if m.get("vision")]
         other = [m["name"] for m in ms if not m.get("vision")]
-        return vis + other, f"✔ Ollama answers at `{url}`: {len(ms)} model(s), {len(vis)} that can see pictures"
+        if not ms:
+            return [], "No models yet: the default model is downloaded with the install, or the first time it is needed."
+        return vis + other, f"✔ {len(ms)} model(s), {len(vis)} that can see pictures"
     except Exception as e:
-        return [], f"Ollama does not answer at `{url}` ({str(e).splitlines()[0][:120]})"
+        return [], f"The LLM did not answer ({str(e).splitlines()[0][:120]})"
 
 
 def suggestions() -> dict:
     """Starting values for the steps, from what is on this computer."""
     s = {"sd": _LP.ROOT / "sd-scripts", "mu": _LP.ROOT / "musubi-tuner", "datasets": HOME / "LoraStudio-data" / "datasets",
-         "models": "", "loras": [], "pictures": "", "comfy": [], "ollama": "http://127.0.0.1:11434",
+         "models": "", "loras": [], "pictures": "", "comfy": [], "ollama": "http://127.0.0.1:13305",
          "backup": HOME / "LoraStudio-backups"}
     for alt in (HOME / "sd-scripts",):
         if not (s["sd"] / "sdxl_train_network.py").exists() and (alt / "sdxl_train_network.py").exists():
@@ -246,7 +248,7 @@ def write_all(v: dict, log: list) -> None:
         general["OLLAMA_MODEL"] = v["ollama_model"]
     if general or not TRAIN_SETTINGS.exists():
         set_keys(TRAIN_SETTINGS, "general", general)
-        log.append(f"✔ Trainers{' and Ollama' if v.get('ollama_model') else ''} saved in `{TRAIN_SETTINGS.name}`")
+        log.append(f"✔ Trainers{' and the LLM model' if v.get('ollama_model') else ''} saved in `{TRAIN_SETTINGS.name}`")
 
     tok = (v.get("token") or "").strip()
     if tok:
@@ -279,7 +281,7 @@ def download_adapter(models_dir: str, log: list) -> None:
 # The page
 # --------------------------------------------------------------------------- #
 
-STEPS = ["Welcome", "Trainers", "Datasets", "Models", "ComfyUI", "Token", "Ollama", "Backups", "Finish"]
+STEPS = ["Welcome", "Trainers", "Datasets", "Models", "ComfyUI", "Token", "LLM", "Backups", "Finish"]
 
 
 def run(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True, auth=None):
@@ -287,7 +289,7 @@ def run(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True, au
     import backup as BK
     print("[LoRA Studio] setup page: open it in the browser "
           f"(http://{host if host != '0.0.0.0' else '127.0.0.1'}:{port})", flush=True)
-    print("[LoRA Studio] looking for ComfyUI, models and Ollama on this computer ...", flush=True)
+    print("[LoRA Studio] looking for ComfyUI, models and the local LLM on this computer ...", flush=True)
     hint = suggestions()
     if LIB_SETTINGS.exists():                       # ./start.sh --setup on an existing install: start from its settings
         try:
@@ -313,7 +315,12 @@ def run(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True, au
     hint["backups"] = BK.find_backups()
     hint["ollama_models"], hint["ollama_note"] = ollama_models(hint["ollama"])
     if not hint["ollama_models"]:
-        hint["ollama_note"] += ". Skip this step, or start Ollama and press *Look for models*."
+        try:
+            import llmlink
+            if not llmlink.installed():
+                hint["ollama_note"] += " Skip this step, or install it below."
+        except ImportError:
+            pass
     from nicegui import app, ui
     import login
     import setup_page

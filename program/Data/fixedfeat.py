@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """Fixed features of a dataset (step 2): what must stay right, in your own words (an outfit, an object, a colour, a
-style, the gender), each with the wrong words the WD tagger or Ollama use for it. Every fixed feature is part of the
+style, the gender), each with the wrong words the WD tagger or the LLM use for it. Every fixed feature is part of the
 trigger: the word and its wrong words are taken out of every caption (tags and sentences) when captions are written,
-Ollama is told never to name them, and step 8 lists captions that still name one (written by hand or by an older
+The LLM is told never to name them, and step 8 lists captions that still name one (written by hand or by an older
 caption run). When the gender is a fixed feature, the class word goes too (sentence captions begin "trigger, …").
 LoRA Studio never suggests features itself: you write them. Kept in the dataset's meta as `fixed`:
 [{"word": "orange visor", "wrong": "goggles, visor"}].
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import re
 from pathlib import Path
@@ -100,7 +100,7 @@ def class_word(ds: str) -> str:
 
 
 def prompt_rule(ds: str, trigger: str) -> str:
-    """The line Ollama's caption prompt gets."""
+    """The line the LLM's caption prompt gets."""
     ws = [r["word"] for r in rows(ds) if r["word"]]
     wrong = [t for r in rows(ds) for t in _split(r["wrong"])]
     if not ws and not wrong:

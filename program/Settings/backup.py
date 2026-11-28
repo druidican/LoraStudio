@@ -2,7 +2,7 @@
 """Backup and restore of LoRA Studio's settings and databases (Settings > Backup, and the setup page).
 
 A backup is one zip, LoraStudio-backup-<date>-<time>.zip, with
-  library_settings.txt, training_settings.txt      folders, model files per LoRA type, Ollama, ...
+  library_settings.txt, training_settings.txt      folders, model files per LoRA type, the LLM, ...
   completed.json, library_data.json                 Completed marks, your edits, old LoRA names, flags
   hash_cache.json, model_ids.json                   file hashes and model identification (saves time)
   picture_index.json                                the Gallery's picture index
@@ -17,7 +17,7 @@ Restoring on another computer or user: paths that started with the old home fold
 folder are changed to the new ones. The current files are kept in restore_backups/<time>/ first.
 """
 from __future__ import annotations
-__version__ = "1.201126e"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import os

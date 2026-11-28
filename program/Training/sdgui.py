@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -53,7 +53,7 @@ try:
 except Exception:                               # noqa: BLE001
     HK = None
 try:
-    import captioner as CAP                     # Recaption with Ollama (Create Data Launch Script tab)
+    import captioner as CAP                     # Recaption with the LLM (Create Data Launch Script tab)
 except Exception:                               # noqa: BLE001 - the tab shows that it is missing
     CAP = None
 
@@ -798,9 +798,9 @@ def _start_run(path, workdir, venv, trace, resume, warn, info):
     )
     RUN = run
     threading.Thread(target=_reader, args=(run,), daemon=True).start()
-    try:                                            # free the video memory: Ollama is not started again afterwards
+    try:                                            # free the video memory: the LLM starts again when a page needs it
         import ollamactl
-        threading.Thread(target=ollamactl.stop_all, daemon=True, name="ollama-stop").start()
+        threading.Thread(target=ollamactl.stop_all, daemon=True, name="llm-stop").start()
     except ImportError:
         pass
     try:
@@ -1333,17 +1333,18 @@ def ollama_ctl():
 
 
 def ai_models_html(url) -> str:
-    """The table of installed Ollama models: use, name, size, reads pictures, state, start / stop."""
+    """The table of the local LLM's models: use, name, size, reads pictures, state, load / unload."""
     oc = ollama_ctl()
     try:
         ms = oc.installed(url)
     except Exception as e:                      # noqa: BLE001
-        return f'<p class="ls-empty">Ollama is not reachable at {html.escape(url or "")}: {html.escape(str(e))}</p>'
+        return f'<p class="ls-empty">The LLM did not answer: {html.escape(str(e))}</p>'
     if not ms:
-        return '<p class="ls-empty">Ollama runs, but has no models yet. Download one below, for example qwen2.5vl:7b.</p>'
+        return ('<p class="ls-empty">No models yet (or the LLM has not run since it was installed). Use <b>Download the '
+                'default models</b> below.</p>')
     now = {m["name"]: m["vram"] for m in (oc.running(url, fresh=True) or [])}
-    _, use = sd_prepare.oc_settings()
-    used = sum(now.values()) / 1024 ** 3
+    use = sd_prepare.oc_settings()[1]
+    use = oc.L.resolve(use, images=True) if use else oc.settings()[1]
     rows = []
     for m in ms:
         n = html.escape(m["name"])
@@ -1353,15 +1354,16 @@ def ai_models_html(url) -> str:
                  f'onclick="lsSend(\'ai_box\', \'use|{q}\')">' if vis else
                  f'<input type="radio" name="ai_use" disabled aria-label="{n} cannot read pictures">')
         if m["name"] in now:
-            state = f'<span class="ai-run">● running · {now[m["name"]] / 1024 ** 3:.1f} GB</span>'
-            btn = f'<button class="ai-btn ai-stop" onclick="lsSend(\'ai_box\', \'stop|{q}\')">Stop</button>'
+            state = '<span class="ai-run">● in video memory</span>'
+            btn = f'<button class="ai-btn ai-stop" onclick="lsSend(\'ai_box\', \'stop|{q}\')">Unload</button>'
         else:
-            state = '<span class="ai-off">stopped</span>'
-            btn = f'<button class="ai-btn" onclick="lsSend(\'ai_box\', \'start|{q}\')">Start</button>'
+            state = '<span class="ai-off">not loaded</span>'
+            btn = f'<button class="ai-btn" onclick="lsSend(\'ai_box\', \'start|{q}\')">Load</button>'
         chip = ' <span class="ls-chip ok">default</span>' if m["name"] == use else ""
-        rows.append(f'<tr><td>{radio}</td><td class="ai-name"><b>{n}</b>{chip}</td><td>{m.get("size_gb", 0)} GB</td>'
+        rows.append(f'<tr><td>{radio}</td><td class="ai-name"><b>{n}</b>{chip}</td><td>{m.get("size_gb") or "–"} GB</td>'
                     f'<td>{"yes" if vis else "no, text only"}</td><td>{state}</td><td>{btn}</td></tr>')
-    return (f'<div class="ai-head"><b>Installed Ollama models · {len(ms)}</b><span>In memory now: {used:.1f} GB</span></div>'
+    return (f'<div class="ai-head"><b>Models of the local LLM · {len(ms)}</b><span>In video memory: '
+            f'{html.escape(", ".join(now) or "none")}</span></div>'
             '<div class="ai-wrap"><table class="ai-table"><thead><tr><th>Default</th><th>Model</th><th>Size</th>'
             '<th>Reads pictures</th><th>State</th><th></th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
 

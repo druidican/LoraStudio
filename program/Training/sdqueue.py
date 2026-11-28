@@ -5,7 +5,7 @@ model (make_room: ComfyUI unloads, the queue waits). The queue survives a restar
 One run itself (Run, the reader, start and stop) is in sdgui.py.
 """
 from __future__ import annotations
-__version__ = "0"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -95,7 +95,7 @@ def sweep_run(proc) -> int:
 
 
 def make_room(note, idle, wait=90) -> str:
-    """The base model changes between two queue items: ComfyUI and Ollama let go of their models, and the queue
+    """The base model changes between two queue items: ComfyUI and the LLM let go of their models, and the queue
     waits (up to `wait` seconds) until the video memory is back near what it was before the queue started."""
     bits = []
     try:

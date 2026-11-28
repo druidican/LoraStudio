@@ -9,10 +9,10 @@ hidden, and its places are greyed out with **(… missing)** so you can see what
 |---|---|---|
 | **sd-scripts** | trains SDXL, Illustrious, Pony, NoobAI-XL, Anima, FLUX.1, SD 1.5, … | launch scripts are still made; you run them where sd-scripts is |
 | **musubi-tuner** | trains Z-Image Turbo and Base, Qwen-Image and FLUX.2 | the same, for those types |
-| **Ollama** | the detailed sort (pass 2), writing captions | the quick sort, captions you write yourself |
+| **the LLM** | the detailed sort (pass 2), writing captions | the quick sort, captions you write yourself |
 
 `install.sh` asks about each one: **install it for me**, **I have it already** (it asks for the folder), or
-**none**. Ollama can be installed for you on Linux only; on Windows it is installed in Windows (see below).
+**none**. The LLM can be installed for you on Linux only; on Windows it is installed in Windows (see below).
 The answers are remembered; `./install.sh --ask` asks again.
 
 ## Python: nothing to install
@@ -57,7 +57,7 @@ Unpack LoraStudio.zip and double-click **Install LoRA Studio.cmd**:
 
 1. It installs WSL2 with Ubuntu when it is missing. Windows asks for administrator rights; restart Windows,
    choose an Ubuntu user name and password, then double-click the installer again.
-2. It looks at your graphics card and at Ollama.
+2. It looks at your graphics card and at the LLM.
 3. It runs the Linux installer inside Ubuntu, with the same three questions.
 4. It puts **LoRA Studio** on your desktop: double-click it, and the browser opens when LoRA Studio is ready.
    Closing its black window stops LoRA Studio.
@@ -67,9 +67,9 @@ Unpack LoraStudio.zip and double-click **Install LoRA Studio.cmd**:
   card or driver cannot, answer **none** for the trainers: you prepare datasets and make launch scripts on Windows,
   and train on a Linux computer. If training hangs at the very start in WSL on a Ryzen with built-in graphics, turn that
   built-in graphics off in the Windows Device Manager and run `wsl --shutdown`.
-- **Ollama**: install it in Windows from [ollama.com/download/windows](https://ollama.com/download/windows)
-  ([guide](https://github.com/ollama/ollama/blob/main/docs/windows.md)), then run the installer again (or tick it in
-  Settings, below). On Windows 11 the installer offers to let Ubuntu reach it directly.
+- **the local LLM** (Lemonade): install it in Windows with
+  [its installer](https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi), then run the
+  installer again (or tick it in Settings, below). LoRA Studio in Ubuntu uses it while it runs in Windows.
 
 Your Windows files are in Ubuntu under `/mnt/c` (for example `/mnt/c/Users/you/Pictures`). Datasets inside Ubuntu
 train faster; the Explorer shows them under **Linux › Ubuntu-24.04 › home**.
@@ -77,10 +77,10 @@ train faster; the Explorer shows them under **Linux › Ubuntu-24.04 › home**.
 ## macOS
 
 A Mac has neither CUDA nor ROCm, so the trainers are not installed there. LoRA Studio itself works: datasets, the sort
-and captions (with Ollama), the Collection and the launch scripts, which you run on a Linux or Windows computer.
+and captions (with the LLM), the Collection and the launch scripts, which you run on a Linux or Windows computer.
 Unpack LoraStudio.zip, open **Terminal**, go into the unpacked folder (type `cd `, drag the folder in, press Enter) and
-run `bash ./install.sh`; start it with `cd ~/LoraStudio && ./start.sh`. Ollama for the Mac:
-[ollama.com/download/mac](https://ollama.com/download/mac).
+run `bash ./install.sh`; start it with `cd ~/LoraStudio && ./start.sh`. The local LLM for the Mac:
+[Lemonade](https://lemonade-server.ai).
 
 ## Adding a part later
 
@@ -91,10 +91,10 @@ Install the part, then open **Settings › Start and network › What is install
 
 ## What a missing part looks like
 
-Without Ollama, step 7 keeps its place as **Tags (Ollama missing)**: the caption buttons are gone, and a note says
+Without the LLM, step 7 keeps its place as **Tags (LLM missing)**: the caption buttons are gone, and a note says
 what still works.
 
-![Step 7 without Ollama](img/missing_tags.jpg)
+![Step 7 without the LLM](img/missing_tags.jpg)
 
 Without either trainer, the **Queue** tab shows the launch scripts but no queue and no Start; each script says which
 trainer it needs.

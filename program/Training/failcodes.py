@@ -6,7 +6,7 @@ The patterns are checked in order; the first one that matches wins, so the speci
 log line that matched (shown under the description, for the curious).
 """
 from __future__ import annotations
-__version__ = "1.131126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import re
 
@@ -18,7 +18,7 @@ RULES = [
      "The GPU ran out of video memory while training: the model, the pictures at this resolution and the batch did "
      "not fit in its memory together.",
      "Lower the batch size to 1, or the resolution (1024 → 896 or 768); turn on gradient checkpointing; use a smaller "
-     "network dim; close other programs on the GPU (ComfyUI, Ollama: LoRA Studio stops Ollama, not ComfyUI)."),
+     "network dim; close other programs on the GPU (ComfyUI, the LLM: LoRA Studio stops the LLM, not ComfyUI)."),
     ("RAM", r"Killed\b|MemoryError|Cannot allocate memory|oom-kill|exit code -9|exited with code 137",
      "Out of normal memory (RAM)",
      "The computer ran out of RAM and the system stopped the trainer (often while loading the model or caching).",

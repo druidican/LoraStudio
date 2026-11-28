@@ -97,15 +97,15 @@ pictures beat many similar ones. For a style: 30–80 pictures in that style wit
 
 **Fixed features: what must stay right** (the card under them): things that belong to the subject and must not be
 misread by the taggers: an outfit, an object, a colour, a style, the gender. Write each in **your own words** (LoRA
-Studio suggests none), and next to it the **wrong words** the WD tagger or Ollama use for it (`goggles, visor` for an
+Studio suggests none), and next to it the **wrong words** the WD tagger or the LLM use for it (`goggles, visor` for an
 orange visor; *from the tags…* lists the tags in the dataset's captions to tick). Each fixed feature is **part of the
 trigger**: the word and its wrong words are left out of every caption, tags and sentences, so the trigger word learns
-them. Step 7 takes them out when it writes the captions and tells Ollama not to name them; step 8 lists captions that
+them. Step 7 takes them out when it writes the captions and tells the LLM not to name them; step 8 lists captions that
 still do. When the gender is a fixed feature, the class word goes too (sentence captions begin `pip, …`).
 
 ![Step 2: fixed features, in your own words](img/fixed.jpg)
 
-**Ready for these LoRA types?** (the card on the right): for each ticked type, whether its model files are on this computer and its trainer is installed, and whether Ollama has a model that reads pictures (the sort and sentence captions need it). *⬇ Download the missing model files* fetches them from Hugging Face **in the background**: go on with the next steps meanwhile; the line under the button says how far it is.
+**Ready for these LoRA types?** (the card on the right): for each ticked type, whether its model files are on this computer and its trainer is installed, and whether the LLM has a model that reads pictures (the sort and sentence captions need it). *⬇ Download the missing model files* fetches them from Hugging Face **in the background**: go on with the next steps meanwhile; the line under the button says how far it is.
 
 ## 3 · Usable scan
 
@@ -118,20 +118,20 @@ folder, and the setting switches itself off again when a launch script is saved.
 
 ## 4 · Sort
 
-![Step 4: the quick pass and the Ollama pass](img/step4.jpg)
+![Step 4: the quick pass and the LLM pass](img/step4.jpg)
 
-Pass 1 (no AI) removes what is too small, blurry or a duplicate. Pass 2 asks the Ollama vision model about every
+Pass 1 (no AI) removes what is too small, blurry or a duplicate. Pass 2 asks the LLM vision model about every
 picture: one clear subject, framing, outfit, place, quality, watermarks, and how much the picture shows of the
 subject. A picture that teaches almost nothing (the subject tiny, hidden or lost in the background) is left out; one
 that shows a detail well (a tattoo, jewellery) ranks higher. For a character, a picture is also left out when clothes,
 pose or angle hide nearly everything about the character, when the figure is small and the face tiny, or when it shows
 only plain hands or feet (a tail, horns or a tattoo stay as detail shots). Sharpness only decides between pictures
-that show the character equally well. Three pictures are asked at once (Ollama answers them together when it is set
-up for it, see Settings › AI helpers), about a second or two per picture. Without Ollama only pass 1 runs,
+that show the character equally well. Three pictures are asked at once (the LLM answers them together when it is set
+up for it, see Settings › AI helpers), about a second or two per picture. Without the LLM only pass 1 runs,
 and step 5 then picks by quality alone.
 
-**A big dataset** (more than 300 pictures): asking Ollama about every picture takes hours, so step 4 offers the
-**rough sort** first. Without Ollama it keeps the best pictures and moves the rest to `_reserve/`. Best means sharp,
+**A big dataset** (more than 300 pictures): asking the LLM about every picture takes hours, so step 4 offers the
+**rough sort** first. Without the LLM it keeps the best pictures and moves the rest to `_reserve/`. Best means sharp,
 big enough, not a duplicate, a good quality score from the picture tools, and for a character one person in the
 picture; a picture much like one already kept counts less, so the kept ones vary. Your 📌 and ⛔ pins win. *Keep*
 starts at about twice what step 5 (Select) picks for this LoRA type and purpose (100 for a character), so Select
@@ -172,7 +172,7 @@ the reason. **Nothing happens until you tick a suggestion and press *Do the tick
 **Fill the gaps with your LoRA** card (after a detailed scan): when the dataset has too few pictures of a kind (no
 close-ups, no back view, one place only …), set how many of each and press **Fill the gaps**. First your own ComfyUI
 pictures made with this dataset's LoRA **and no other LoRA** are looked through (the ones the LoRA page found when
-scanning your picture folders; newest version and highest strength first): Ollama tells what each one shows, with the
+scanning your picture folders; newest version and highest strength first): the LLM tells what each one shows, with the
 same questions as the sort and the detailed scan, and the ones that fit a gap are offered, marked *yours* (a copy; the
 original stays where it is). Up to 60 pictures are looked at per press; the answers are kept, so pressing again goes
 on. What they cannot fill is then made new with the dataset's own LoRA (its newest version) through your test-picture
@@ -200,7 +200,7 @@ For a new version of a LoRA, the pictures you made with it can join its dataset 
 newest version first: a picture made together with other LoRAs is left out, because their look would be learned too.
 They are found through the LoRA page's *Pictures made with it* (scan your picture folder there first).
 
-1. Tick the pictures that look right and press **Scan the ticked**: Ollama says for each whether it is usable (✗ and
+1. Tick the pictures that look right and press **Scan the ticked**: The LLM says for each whether it is usable (✗ and
    why) and what it shows (framing, angle, pose, expression, light, outfit, place). Each picture is asked about once.
 2. The usable ones stay ticked. Change the ticks and press **Add the ticked to the dataset**: they are copied into
    the repeat folder as `own_<framing>_N` with the 📌 always keep pin; your originals stay where they are. Write their
@@ -218,7 +218,7 @@ when more than a quarter of the repeat folder is made by the LoRA, the card warn
 **Watermarks** found by the sort: remove them (your ComfyUI inpaint workflow fills them in while ComfyUI runs, see
 Settings › Test pictures (ComfyUI); else the picture tools), crop them off, set the picture
 aside or keep it. The sort finds them three ways: a watermark detector in the picture tools (logos, signatures, site
-names and text near the edges; marked *(detector)*; the first use downloads it, about 0.6 GB), the Ollama question in
+names and text near the edges; marked *(detector)*; the first use downloads it, about 0.6 GB), the LLM question in
 pass 2, and a check of the edges for **frames, black or white bars and app bars** (a status bar, a screenshot's
 frame). A frame is drawn in yellow and the recommended crop cuts it off; a flat background that ends at the person is
 not taken for a bar. *Recommended for the undecided* fills in the ones you have not chosen; *Apply the watermark choices*
@@ -239,7 +239,7 @@ originals back* undoes the step.
 *kind* of picture it is. A LoRA made from photos therefore ties the photo look to the trigger word, and on a drawing
 model (Illustrious, NoobAI, Pony, Anima) that look fights the model: strange half-real pictures. So:
 
-- **Kinds of pictures**: the sort (step 4) asks Ollama per picture whether it is a photo, a drawing, a 3D render or a
+- **Kinds of pictures**: the sort (step 4) asks the LLM per picture whether it is a photo, a drawing, a 3D render or a
   painting. For datasets sorted before, **Check picture kinds** asks only that (quick); *Check them all again* asks
   for every picture. The most common kind counts; when more than 1 in 5 are of another kind, 8 Review says so.
 - **Training adds words for that kind** behind every caption (the caption files stay as they are):
@@ -262,8 +262,8 @@ says under *How to use it* what the LoRA was made from and which words to put in
 
 **Write the captions** writes a caption for every picture; *Only pictures without a caption* fills the gaps; *Stop*
 stops. **Tags** (Illustrious, Pony, SDXL, Anima) come from the **WD tagger** (wd-eva02-large-tagger-v3, run by
-sd-scripts; no Ollama needed, about 1.2 GB downloaded the first time); **sentences** (Z-Image, FLUX, Qwen-Image) come
-from Ollama. For a character, captions describe what **changes** (clothes, pose, place); what is always the character
+sd-scripts; no LLM needed, about 1.2 GB downloaded the first time); **sentences** (Z-Image, FLUX, Qwen-Image) come
+from the LLM. For a character, captions describe what **changes** (clothes, pose, place); what is always the character
 belongs to the trigger word.
 
 ![Step 7 for a character: every tag with its count; the ticked ones move next to the trigger word](img/step7_tags.jpg)

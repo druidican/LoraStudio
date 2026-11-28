@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""The look of the result: what kind of pictures a dataset holds (photos, drawings, 3D renders, paintings: Ollama
+"""The look of the result: what kind of pictures a dataset holds (photos, drawings, 3D renders, paintings: the LLM
 tells per picture) and what the LoRA should lean to on each LoRA type (step 7, again per launch script in step 9).
 
 Your captions say what is IN a picture, not what KIND of picture it is, so a LoRA made from photos ties the photo look
@@ -13,7 +13,7 @@ The words come from the models' own pages (Danbooru tags for Illustrious, NoobAI
 which have none for photos).
 """
 from __future__ import annotations
-__version__ = "1.201126"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -68,12 +68,12 @@ def norm_medium(s) -> str:
 
 
 def media(ds) -> dict:
-    """{picture path relative to the dataset: kind} as Ollama told it."""
+    """{picture path relative to the dataset: kind} as the LLM told it."""
     return _F()._load(ds, "medium.json", {}) or {}
 
 
 def remember(ds, found: dict):
-    """found: {path: Ollama's answer (any wording)}; kept by the path relative to the dataset."""
+    """found: {path: the LLM's answer (any wording)}; kept by the path relative to the dataset."""
     F = _F()
     root = F.root(ds)
     cur = media(ds)
@@ -144,7 +144,7 @@ def ask(url: str, model: str, img: Path, timeout: float = 300.0) -> str:
 
 
 def check_run(ds, url: str, model: str, everything: bool = False):
-    """Generator: asks Ollama the kind of every picture in the repeat folder that has none yet (or all of them)."""
+    """Generator: asks the LLM the kind of every picture in the repeat folder that has none yet (or all of them)."""
     F = _F()
     import datacheck as DC
     from concurrent.futures import ThreadPoolExecutor
@@ -169,11 +169,11 @@ def check_run(ds, url: str, model: str, everything: bool = False):
                 err = "stopped"
                 break
             eta = f", about {int((time.time() - t0) / max(i - 1, 1) * (len(todo) - i + 1))} s left" if i > 1 else ""
-            yield f"Asking Ollama what kind of picture each one is: {i} of {len(todo)}{eta}"
+            yield f"Asking the LLM what kind of picture each one is: {i} of {len(todo)}{eta}"
             try:
                 found[p] = f.result()
             except Exception as e:                       # noqa: BLE001
-                err = f"Ollama stopped answering: {e}"
+                err = f"The LLM stopped answering: {e}"
                 break
             if i % 10 == 0:
                 remember(ds, found)

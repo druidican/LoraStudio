@@ -5,14 +5,14 @@
     ./venv/bin/python selftest.py --machine --no-train (the checks only)
 
 or Settings › Version › Check this machine. It reads your settings (never changes them), looks at the GPU, the
-trainers and their venv, the model files of every LoRA type, Ollama, ComfyUI and the picture tools, and then trains a
+trainers and their venv, the model files of every LoRA type, the LLM, ComfyUI and the picture tools, and then trains a
 tiny LoRA (10 steps at 512 px, 8 made-up pictures, in a temporary folder that is deleted afterwards) with the same
 launch script LoRA Studio would write, to see that a real run starts, uses the GPU, logs a loss and saves a file.
 The report is written to lorastudio_check_<time>.md in the program folder: no token, your home folder shown as ~,
 no dataset names (only how many there are). Upload that file when something is not right.
 """
 from __future__ import annotations
-__version__ = "1.221126"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -305,16 +305,19 @@ def check_helpers(R):
     try:
         if not FT.have("ollama"):
             raise LookupError("not installed (your choice)")
+        import llmlink
         import ollamactl
+        if not llmlink.installed():
+            raise RuntimeError("Lemonade is not installed")
         url, model = ollamactl.settings()
         ms = ollamactl.installed(url)
         vis = [m["name"] for m in ms if m.get("vision")]
-        R.add("ok" if vis else "warn", "Ollama", f"{url} · {len(ms)} models, {len(vis)} that see pictures"
-              + (f" · chosen: {model}" if model else ""))
+        R.add("ok" if vis else "warn", "LLM", f"Lemonade ({'on' if llmlink.alive() else 'off, starts when needed'}) · "
+              f"{len(ms)} models, {len(vis)} that see pictures" + (f" · chosen: {model}" if model else ""))
     except LookupError as e:
-        R.add("info", "Ollama", str(e))
+        R.add("info", "LLM", str(e))
     except Exception as e:                               # noqa: BLE001
-        R.add("warn", "Ollama", f"not reachable ({type(e).__name__}): captions need it")
+        R.add("warn", "LLM", f"{e}: captions need it")
     try:
         import comfytest as CT
         cs = CT.settings()

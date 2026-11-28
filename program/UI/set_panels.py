@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -109,9 +109,9 @@ def panel_start(page):
              "pages stay, greyed out with (… missing). Change it here when you add or remove a part, then restart.")
         boxes = {k: ui.checkbox(f"{name} is installed (needed for {FT.WHAT[k]})", value=FT.have(k))
                  for k, name in FT.PARTS.items()}
-        note(f"Ollama: get it from {FT.ollama_guide()}" + (
-            " (on Windows: install it in Windows; LoRA Studio in WSL reaches it at the address in Settings › AI helpers)."
-            if FT.is_wsl() else "; or on Linux: curl -fsSL https://ollama.com/install.sh | sh"))
+        note("The local LLM (Lemonade): " + (
+            f"install it in Windows ({FT.ollama_guide()}); LoRA Studio in WSL uses it while it runs there."
+            if FT.is_wsl() else "Settings › AI helpers › Install Lemonade sets it up."))
         fmsg = ui.markdown("")
 
         def fsave():
@@ -341,7 +341,7 @@ def panel_version(page):
     ui.button("Check again", on_click=lambda: setattr(out, "content", SU.version_html())).props("flat dense no-caps")
     with card():
         note("Check this machine. Looks at your GPU, the trainers and their venv, the model files of every LoRA type, "
-             "Ollama, ComfyUI and the picture tools, and can train a tiny LoRA (10 steps at 512 px on 8 made-up "
+             "The LLM, ComfyUI and the picture tools, and can train a tiny LoRA (10 steps at 512 px on 8 made-up "
              "pictures, in a temporary folder that is deleted afterwards) to see that a real run starts, uses the GPU "
              "and saves a file. Nothing of yours is changed. The report (userdata/lorastudio_check_<time>.md; no token, "
              "home folder as ~, no dataset names) is the file to upload when something is not right.")
@@ -728,66 +728,136 @@ def _wf_summary(CT, fam) -> str:
             + (" · v-prediction" if wf.get("vpred") else ""))
 
 
-# --------------------------------------------------------------------------- AI helpers (Ollama, Hugging Face token)
+# --------------------------------------------------------------------------- AI helpers (the local LLM, Hugging Face token)
 def panel_ai(page):
     import asyncio
-    import features as FT
+    import llmlink as L
     import sdgui as S
     import sd_settings
     import sd_prepare
     oc = S.ollama_ctl()
-    if not FT.have("ollama"):
-        note("Ollama is not installed (Settings › Start and network › What is installed): the detailed sort and writing "
-             f"captions by Ollama are hidden. Get it from {FT.ollama_guide()}, tick it there, "
-             "restart.")
-    url0, _ = sd_prepare.oc_settings()
     with card():
-        ui.label("Ollama: reads pictures and writes captions").classes("font-semibold")
+        ui.label("Local LLM: reads pictures and writes captions").classes("font-semibold")
+        note("LoRA Studio and RPGAssistant share one local LLM (Lemonade). It is off until a step needs it, starts by "
+             "itself, and stops again when nothing has used it for the idle time below, or when the last of the two "
+             "programs closes. A training run stops it to free video memory.")
+        status = ui.markdown("")
+        with ui.row().classes("w-full items-center gap-2"):
+            b_install = ui.button("Install Lemonade", on_click=lambda: do_install()).props("unelevated dense no-caps color=primary")
+            b_start = ui.button("Start now", on_click=lambda: do(L.start)).props("outline dense no-caps")
+            b_stop = ui.button("Stop now", on_click=lambda: do(lambda: L.stop(force=True))) \
+                .props("flat dense no-caps color=negative")
+            b_auto = ui.button("Stop Lemonade starting at boot", on_click=lambda: do(L.disable_autostart)) \
+                .props("flat dense no-caps")
+            b_page = ui.link("Lemonade's own page (models, logs)", L.url(), new_tab=True)
+        s0 = L.settings()
         with ui.row().classes("w-full items-end gap-2"):
-            url = ui.input("Ollama address", value=url0).props("outlined dense").classes("grow")
-            ui.button("Test", on_click=lambda: test()).props("outline dense no-caps")
-            ui.button("Stop Ollama", on_click=lambda: refresh(oc.stop_all(u()))).props("flat dense no-caps color=negative")
+            idle = ui.number("Stop when unused for (minutes, 0 = only when closing)", value=s0["idle_minutes"], min=0,
+                             step=5, format="%.0f").props("outlined dense").classes("w-80")
+            backend = ui.select({"vulkan": "Vulkan (fastest on RX 9000 in tests)", "rocm": "ROCm", "auto": "Automatic"},
+                                value=s0["backend"], label="GPU backend").props("outlined dense").classes("w-72")
+            ctx = ui.select([4096, 8192, 16384, 32768], value=int(s0["ctx_size"]), label="Context size") \
+                .props("outlined dense").classes("w-40")
+            ui.button("Save", on_click=lambda: save()).props("outline dense no-caps")
+        note("A bigger context uses more video memory. Backend and context apply the next time the LLM starts.")
         model = ui.select([], value=None, label="Default model (captions, sorting and picture checks)",
                           on_change=lambda e: set_default(e.value)).props("outlined dense").classes("w-full")
-        note("Only models that can read pictures are listed. It is started when a step needs it; Start below only "
-             "loads it ahead of time.")
-        tmsg = ui.markdown("")
+        note("Only models that can read pictures are listed. Load below only puts it in video memory ahead of time.")
         table = ui.html("", sanitize=False).classes("w-full").props('id="ai_models"')
         msg = ui.markdown("")
         with ui.expansion("Get another model").classes("w-full"):
             with ui.row().classes("w-full items-end gap-2"):
-                pname = ui.input("Model name", placeholder="e.g. minicpm-v:8b").props("outlined dense").classes("grow")
+                pname = ui.input("Model", placeholder="a Lemonade model name, or a Hugging Face GGUF repo: "
+                                 "org/Model-GGUF:Q4_K_M").props("outlined dense").classes("grow")
                 pmd = ui.markdown("")
 
                 async def pull():
-                    pmd.content = oc.pull(pname.value, u())
+                    pmd.content = oc.pull(pname.value)
                     while not oc.PULL.get("done"):
                         await asyncio.sleep(2)
                         pmd.content = oc.pull_text()
                     pmd.content = oc.pull_text()
                     refresh()
                 ui.button("Download", on_click=pull).props("outline dense no-caps")
+                ui.button("Download the default models", on_click=lambda: do(L.setup_defaults)) \
+                    .props("flat dense no-caps")
             with ui.row().classes("w-full items-end gap-2"):
                 rm = ui.select([], label="Model to remove").props("outlined dense").classes("grow")
 
                 async def remove():
-                    if rm.value and await confirm(f"Remove {rm.value} from Ollama?", "Remove"):
-                        refresh(oc.delete(rm.value, u()))
+                    if rm.value and await confirm(f"Remove {rm.value}? Its files are deleted.", "Remove"):
+                        refresh(oc.delete(rm.value))
                 ui.button("Remove", on_click=remove).props("flat dense no-caps color=negative")
-        note("Only one model runs at a time: Start on another model stops the running one first. Starting a training "
-             "run stops Ollama to free video memory; it is not started again by itself.")
+        with ui.expansion("Models you already have").classes("w-full"):
+            note("Old Ollama models with a known replacement are listed; a folder of .gguf files is used where it is "
+                 "(nothing is copied).")
+            found = ui.markdown("")
+            with ui.row().classes("w-full items-end gap-2"):
+                gdir = ui.input("Folder of .gguf files", value=s0.get("extra_models_dir") or "") \
+                    .props("outlined dense").classes("grow")
+                ui.button("Look", on_click=lambda: look()).props("outline dense no-caps")
+                ui.button("Use this folder", on_click=lambda: use_dir()).props("flat dense no-caps")
+        with ui.expansion("Log").classes("w-full"):
+            logbox = ui.markdown("").classes("w-full text-xs")
+            ui.button("Refresh", on_click=lambda: logbox.set_content("```\n" + L.log_tail() + "\n```")) \
+                .props("flat dense no-caps")
 
-    def u():
-        return (url.value or "").strip() or oc.DEFAULT_URL
+    def draw_status():
+        st = L.status()
+        b_install.set_visibility(not st["installed"])
+        b_start.set_visibility(st["installed"] and not st["running"])
+        b_stop.set_visibility(st["running"])
+        b_auto.set_visibility(st["autostart"])
+        b_page.set_visibility(st["running"])
+        bits = [L.status_line()]
+        if st["clients"]:
+            bits.append("Used by: " + ", ".join(st["clients"]))
+        if st["setup"]:
+            bits.append(st["setup"])
+        if st["pull"]:
+            bits.append(st["pull"])
+        if not st["installed"]:
+            bits.append("Install asks for your password, then downloads the default model (about "
+                        f"{sum(m.get('size_gb', 0) for m in L.settings()['models']):.0f} GB). By hand:\n```\n"
+                        + L.install_text() + "\n```")
+        status.content = "  \n".join(bits)
+    ui.timer(3.0, draw_status)
+
+    async def do(fn):
+        try:
+            text = await run.io_bound(fn)
+        except Exception as e:                           # noqa: BLE001
+            text = f"✕ {e}"
+        draw_status()
+        refresh(text)
+
+    async def do_install():
+        msg.content = "Installing Lemonade … (a password window may open)"
+        await do(L.install)
+
+    def save():
+        L.save_settings(idle_minutes=float(idle.value or 0), backend=backend.value, ctx_size=int(ctx.value))
+        msg.content = "✔ Saved (for both programs)."
+
+    def look():
+        d = L.discover([gdir.value] if (gdir.value or "").strip() else [])
+        lines = [f"- Ollama: `{o['name']}` → " + (f"`{o['replacement']}`" if o["replacement"] else "no known replacement")
+                 for o in d["ollama"]]
+        lines += [f"- `{g['path']}`: {len(g['files'])} .gguf file(s)" for g in d["gguf_dirs"]]
+        found.content = "\n".join(lines) or "Nothing found."
+
+    def use_dir():
+        L.save_settings(extra_models_dir=(gdir.value or "").strip())
+        msg.content = "✔ The folder is read the next time the LLM starts."
 
     def refresh(text=""):
         try:
-            ms = oc.installed(u())
+            ms = oc.installed()
         except Exception:                                # noqa: BLE001
             ms = []
-        _, use = sd_prepare.oc_settings()
+        _, use = oc.settings()
         vision = [m["name"] for m in ms if m.get("vision")]
-        table.content = S.ai_models_html(u())
+        table.content = S.ai_models_html(oc.DEFAULT_URL)
         msg.content = text or ""
         model.options = vision + ([use] if use and use not in vision else [])
         model.set_value(use or None)
@@ -796,28 +866,22 @@ def panel_ai(page):
         rm.update()
 
     def set_default(name):
-        _, use = sd_prepare.oc_settings()
+        _, use = oc.settings()
         if name and name != use:
-            sd_prepare.oc_save_settings(u(), name)
+            sd_prepare.oc_save_settings(oc.DEFAULT_URL, name)
+            L.save_settings(roles={**L.settings()["roles"], "vision": name})
             refresh(f"✔ {name} is now the default: used for captions, sorting and picture checks.")
-
-    def test():
-        _, m = sd_prepare.oc_settings()
-        sd_prepare.oc_save_settings(u(), m)
-        ok = oc.running(u(), fresh=True) is not None
-        tmsg.content = ("✔ Ollama answers at " if ok else "❌ Ollama does not answer at ") + u() + "."
-        refresh()
 
     def action(v):
         act, _, name = (v or "").partition("|")
         if act == "use":
-            sd_prepare.oc_save_settings(u(), name)
-            refresh(f"✔ {name} is used for captions, sorting and picture checks.")
+            set_default(name)
         elif act == "start":
-            refresh(oc.start(name, u()))
+            refresh(oc.start(name))
         elif act == "stop":
-            refresh(oc.stop(name, u()))
+            refresh(oc.stop(name))
     page.on_ai = action
+    draw_status()
     refresh()
     with card():
         ui.label("Hugging Face token").classes("font-semibold")
@@ -1203,7 +1267,7 @@ def panel_speed(page):
          "checkpointing, other attention, fp8, torch.compile and ROCm speed settings. It measures seconds per step "
          "and video memory. Test some types now and others later; the results stay. When a type has faster "
          "settings, tick Use the faster settings below to make every new launch script of that type use them. "
-         "Close ComfyUI before a test; Ollama is stopped by itself.")
+         "Close ComfyUI before a test; the LLM is stopped by itself.")
     table = ui.html(SJ.table_html(), sanitize=False).classes("w-full")
 
     def tested():

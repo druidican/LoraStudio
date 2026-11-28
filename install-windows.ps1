@@ -4,7 +4,7 @@
 # LoRA Studio and the trainers are Linux programs. On Windows they run inside WSL2 (Windows' own Linux, from
 # Microsoft), which is the way sd-scripts, musubi-tuner and PyTorch work best on Windows. This script:
 #   1. installs WSL2 with Ubuntu 24.04 when it is missing (needs administrator rights and one restart),
-#   2. checks the graphics card and Ollama on the Windows side,
+#   2. checks the graphics card and the local LLM (Lemonade) on the Windows side,
 #   3. runs install.sh inside Ubuntu (it asks the same questions as on Linux),
 #   4. puts a "LoRA Studio" starter on the desktop: it starts LoRA Studio in Ubuntu and opens it in your browser.
 #
@@ -96,8 +96,8 @@ if (-not $user) { Stop-Here "$Distro does not start. Open 'Ubuntu' from the Star
 if ($user -eq "root") { Warn "$Distro logs in as root: better open Ubuntu once and make a normal user (LoRA Studio works as root too)." }
 Ok "WSL2 with $Distro, user $user"
 
-# ---------------------------------------------------------------- 2. graphics card and Ollama (Windows side)
-Step "2. Graphics card and Ollama"
+# ---------------------------------------------------------------- 2. graphics card and the local LLM (Windows side)
+Step "2. Graphics card and the local LLM"
 $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name })
 foreach ($g in $gpus) { Say "GPU: $g" }
 if ($gpus -match "NVIDIA") {
@@ -113,45 +113,40 @@ if ($gpus -match "NVIDIA") {
 
 $olArgs = @()
 $olWin = $false
-try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://127.0.0.1:11434/api/tags" | Out-Null; $olWin = $true } catch { }
-if (-not $olWin -and (Get-Command ollama.exe -ErrorAction SilentlyContinue)) { $olWin = $true; Say "Ollama is installed (not running right now)." }
+# the local LLM: Lemonade (shared with RPGAssistant), installed in Windows
+$lemExe = @("$env:LOCALAPPDATA\lemonade_server\bin\LemonadeServer.exe", "$env:ProgramFiles\Lemonade Server\bin\LemonadeServer.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://127.0.0.1:13305/v1/health" | Out-Null; $olWin = $true } catch { }
+if (-not $olWin -and $lemExe) { $olWin = $true; Say "Lemonade is installed (not running right now)." }
 if ($olWin) {
-    Ok "Ollama runs in Windows"
-    # Ubuntu reaches Windows' Ollama at 127.0.0.1 with 'mirrored' networking (Windows 11 22H2 and newer)
+    Ok "Lemonade (the local LLM) is installed in Windows"
+    # Ubuntu reaches Windows' Lemonade at 127.0.0.1 with 'mirrored' networking (Windows 11 22H2 and newer)
     $cfg = Join-Path $env:USERPROFILE ".wslconfig"
     $txt = if (Test-Path $cfg) { Get-Content $cfg -Raw } else { "" }
     if ($txt -match "networkingMode\s*=\s*mirrored") {
-        Ok "WSL uses mirrored networking: Ollama is at http://127.0.0.1:11434 for LoRA Studio too"
-        $olArgs = @("--ollama-url", "http://127.0.0.1:11434")
-    } elseif ($build -ge 22621 -and (Ask "Let Ubuntu reach Windows' Ollama at 127.0.0.1 (sets networkingMode=mirrored in .wslconfig, restarts WSL)?")) {
+        Ok "WSL uses mirrored networking: the LLM is at http://127.0.0.1:13305 for LoRA Studio too"
+        $olArgs = @("--ollama-url", "http://127.0.0.1:13305")
+    } elseif ($build -ge 22621 -and (Ask "Let Ubuntu reach Windows' LLM at 127.0.0.1 (sets networkingMode=mirrored in .wslconfig, restarts WSL)?")) {
         if ($txt -match "(?m)^\s*\[wsl2\]") { $txt = $txt -replace "(?m)^\s*\[wsl2\]\s*$", "[wsl2]`r`nnetworkingMode=mirrored" }
         else { $txt = $txt.TrimEnd() + "`r`n[wsl2]`r`nnetworkingMode=mirrored`r`n" }
         Set-Content -Path $cfg -Value $txt.TrimStart() -Encoding ASCII
         & wsl.exe --shutdown
         Ok "mirrored networking on"
-        $olArgs = @("--ollama-url", "http://127.0.0.1:11434")
+        $olArgs = @("--ollama-url", "http://127.0.0.1:13305")
     } else {
-        Say "Without mirrored networking Ubuntu reaches Windows by its WSL address; Ollama must then listen on it:"
-        Say "  set OLLAMA_HOST=0.0.0.0 for your Windows user and restart Ollama."
-        if (Ask "Set OLLAMA_HOST=0.0.0.0 now?") {
-            [Environment]::SetEnvironmentVariable("OLLAMA_HOST", "0.0.0.0", "User")
-            Ok "set: quit Ollama (tray icon) and start it again"
-        }
-        $gw = (Wsl-Lines @("-d", $Distro, "--", "sh", "-c", "ip route show default | awk '{print `$3}'")) | Select-Object -First 1
-        if ($gw) { $olArgs = @("--ollama-url", "http://${gw}:11434"); Say "Ollama for LoRA Studio: http://${gw}:11434 (this address can change after a restart: Settings › AI helpers)" }
+        Warn "Without mirrored networking (Windows 11) LoRA Studio in Ubuntu cannot reach the LLM in Windows."
     }
 } else {
-    Say "Ollama is not installed. It is optional (the detailed sort, captions, the consistency check)."
-    Say "Install it in Windows (not inside Ubuntu): https://ollama.com/download/windows"
-    Say "Guide: https://github.com/ollama/ollama/blob/main/docs/windows.md"
-    Say "Then run this installer again, or tick Ollama in LoRA Studio › Settings › Start and network."
+    Say "The local LLM (Lemonade) is not installed. It is optional (the detailed sort, captions, the picture check)."
+    Say "Install it in Windows (not inside Ubuntu): https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi"
+    Say "Then run this installer again, or tick it in LoRA Studio › Settings › Start and network."
 }
 
 # ---------------------------------------------------------------- 3. install.sh inside Ubuntu
 Step "3. LoRA Studio inside $Distro"
 $src = (Wsl-Lines @("-d", $Distro, "--", "wslpath", "-a", ($here -replace "\\", "/"))) | Select-Object -First 1
 if (-not $src) { Stop-Here "Ubuntu cannot see $here." }
-Say "Running install.sh in Ubuntu (it asks about sd-scripts, musubi-tuner and Ollama; it may ask for your Ubuntu password)."
+Say "Running install.sh in Ubuntu (it asks about sd-scripts, musubi-tuner and the local LLM; it may ask for your Ubuntu password)."
 $extra = ($olArgs | ForEach-Object { "'$_'" }) -join " "
 & wsl.exe -d $Distro -- bash -lc "cd '$src' && sed -i 's/\r$//' install.sh start.sh 2>/dev/null; bash ./install.sh --dir $Dir $extra"
 $rc = $LASTEXITCODE

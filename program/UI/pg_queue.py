@@ -6,7 +6,7 @@ ls_tr_box events (lsSend) that tr_action handles. Two timers keep the queue and 
 changes what changed.
 """
 from __future__ import annotations
-__version__ = "1.201126e"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 
@@ -149,7 +149,7 @@ class Queue:
                             .props("flat dense no-caps")
                         ui.button("Start queue", on_click=lambda: (T.start_queue(fail.value), self.draw_lists())) \
                             .props("unelevated dense no-caps color=primary")
-                    note("Starting the queue stops Ollama to free video memory. It is not started again by itself.")
+                    note("Starting the queue stops the LLM to free video memory. It is not started again by itself.")
                     self.msg = note("")
                 qcol.set_visibility(trains)
             with ui.card().props("flat bordered").classes("ls-card w-full gap-1") as self.pics:

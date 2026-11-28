@@ -7,7 +7,7 @@ itself). The answer is kept in notice_accepted.json next to the program; a new N
 text is in the NOTICE file and in Settings › Version › Licences and credits.
 """
 from __future__ import annotations
-__version__ = "1.261126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import time
@@ -30,7 +30,7 @@ LoRA Studio only starts them, and the installer only downloads them from their o
 - sd-scripts: https://github.com/kohya-ss/sd-scripts
 - musubi-tuner: https://github.com/kohya-ss/musubi-tuner
 
-The same goes for PyTorch, ROCm, CUDA, NiceGUI, Ollama and ComfyUI, and for every model you train with or download:
+The same goes for PyTorch, ROCm, CUDA, NiceGUI, Lemonade and ComfyUI, and for every model you train with or download:
 each keeps its own owner and licence, and you use them under their terms.
 
 The LoRAs you make, and the pictures you train them on, are yours and your responsibility."""

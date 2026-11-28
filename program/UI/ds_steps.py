@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.281126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -143,7 +143,7 @@ def step2(page):
 
 
 class FixedCard:
-    """Step 2: Fixed features (fixedfeat.py): your word, the wrong words the tagger or Ollama use, part of the
+    """Step 2: Fixed features (fixedfeat.py): your word, the wrong words the tagger or the LLM use, part of the
     trigger. LoRA Studio suggests none; Fill … from the tags lists the dataset's tags for you to tick."""
 
     def __init__(self, ds, trigger, cls):
@@ -155,7 +155,7 @@ class FixedCard:
             note("Features that belong to the subject (an outfit, an object, a colour, a style) or the gender, in your "
                  "own words; LoRA Studio suggests none. Each is part of the trigger: the word and its wrong words are "
                  "left out of every caption (tags and sentences), so the trigger word learns them. The WD tagger's and "
-                 "Ollama's words for them are taken out when the captions are written (step 7), Ollama is told not to "
+                 "the LLM's words for them are taken out when the captions are written (step 7), the LLM is told not to "
                  "name them, and step 8 lists captions that still do.")
             self.box = ui.column().classes("w-full gap-1")
             with ui.row().classes("items-center gap-2"):
@@ -171,7 +171,7 @@ class FixedCard:
         with self.box:
             with ui.row().classes("w-full items-center gap-2 no-wrap") as row:
                 w = ui.input("Your word", value=word, placeholder="orange visor").props("outlined dense").classes("w-64")
-                x = ui.input("Wrong words the tagger or Ollama use", value=wrong, placeholder="goggles, visor") \
+                x = ui.input("Wrong words the tagger or the LLM use", value=wrong, placeholder="goggles, visor") \
                     .props("outlined dense").classes("grow")
                 ui.label("part of the trigger").classes("ls-chip warn flex-none")
                 item = {"row": row, "w": w, "x": x}
@@ -295,13 +295,13 @@ def step4(page):
     ds = page.s["ds"]
     m = F.meta(ds)
     ol = FT.have("ollama")
-    head("Sort with Ollama" if ol else "Sort",
+    head("Sort with the LLM" if ol else "Sort",
          "Pass 1 is quick (no AI): too blurry, too small for your LoRA types, duplicates. Pass 2 looks at each picture "
-         "with the Ollama model: one clear subject, framing, outfit, place, quality, watermarks and how much it shows of "
+         "with the LLM model: one clear subject, framing, outfit, place, quality, watermarks and how much it shows of "
          "the subject. Pictures that hide the subject or show almost nothing of it are left out; a part with a feature "
          "(tail, horns, a tattoo) is kept as a detail shot. Step 5 lets you overrule any of it with pins.")
     if not ol:
-        note("Pass 2 · detailed (Ollama missing): only the quick pass runs, so framing, outfits, places and watermarks "
+        note("Pass 2 · detailed (LLM missing): only the quick pass runs, so framing, outfits, places and watermarks "
              "are not known (step 5 then picks by quality only).")
     if ol and DC.base_purpose(m["purpose"]) == "character":
         ui.checkbox("Detailed scan (characters): after the sort, look at the dataset as a whole (framings, angles, "
@@ -354,7 +354,7 @@ def step4(page):
 
 
 class rough_card:
-    """Step 4, big datasets (more than dssort.ROUGH_FROM pictures): the rough sort first, without Ollama."""
+    """Step 4, big datasets (more than dssort.ROUGH_FROM pictures): the rough sort first, without the LLM."""
 
     def __init__(self, ds, run_both, run_rough):
         self.ds = ds
@@ -382,11 +382,11 @@ class rough_card:
         if info:
             self.title.text = f"Rough sort: kept {info['kept']} of {info['from']} pictures ({info['at']})"
             self.text.text = (f"The other {len(info.get('moved') or [])} are in _reserve/. Put them back to sort all of "
-                              "them (the full sort then asks Ollama about every picture).")
+                              "them (the full sort then asks the LLM about every picture).")
         else:
             self.title.text = f"A big dataset: {n} pictures"
-            self.text.text = ("The full sort asks Ollama about every picture, which takes hours at this size. The rough "
-                              "sort first keeps the best pictures by quality and variety without Ollama (sharp, big "
+            self.text.text = ("The full sort asks the LLM about every picture, which takes hours at this size. The rough "
+                              "sort first keeps the best pictures by quality and variety without the LLM (sharp, big "
                               "enough, no duplicates, the picture tools' quality score, not many alike) and moves the "
                               "rest to _reserve/; your pins win. Keep: about twice what Select picks for this LoRA "
                               "type and purpose, so Select still has a choice.")
@@ -709,7 +709,7 @@ def lean_row(ds, tkey, label: str = "", after=None):
 
 
 def look_card(ds, types):
-    """Step 7: the kind of the pictures (Ollama) and, per LoRA type, what the result should look like."""
+    """Step 7: the kind of the pictures (the LLM) and, per LoRA type, what the result should look like."""
     import lean as L
     labels = F.type_labels()
     url0, model0 = sd_prepare.oc_settings()
@@ -743,7 +743,7 @@ def look_card(ds, types):
         if not FT.have("ollama") or not model0:
             b1.disable()
             b2.disable()
-            note("The kinds come from Ollama (Settings › AI helpers); without it nothing is added.")
+            note("The kinds come from the LLM (Settings › AI helpers); without it nothing is added.")
 
 
 def step7(page):
@@ -760,17 +760,17 @@ def step7(page):
          "Tags (Illustrious, Pony, SDXL anime, Anima) are written by the WD tagger (run by sd-scripts; the first time it "
          "downloads about 1.2 GB). Only general tags: no character names, so the trigger word stands for them; the Never "
          "describe list applies as usual. Sentences (FLUX, Qwen-Image, Z-Image, …) are written by "
-         "Ollama.")
+         "The LLM.")
     if not FT.have("ollama"):
-        note("Ollama is not installed: tag sets work, sentence captions do not. Write those yourself in 8 Review (click "
-             f"a picture), or put .txt files next to the pictures. Ollama: {FT.ollama_guide()}, then Settings › Start "
+        note("The LLM is not installed: tag sets work, sentence captions do not. Write those yourself in 8 Review (click "
+             f"a picture), or put .txt files next to the pictures. The LLM: {FT.ollama_guide()}, then Settings › Start "
              "and network.")
     ui.html(V.s7_rec_html(purpose), sanitize=False).classes("w-full")
     if m["types"]:
         look_card(ds, m["types"])
     sets_html = ui.html(V.s7_sets_html(ds), sanitize=False).classes("w-full")
     with ui.expansion("Caption settings: trigger word, never describe, length, detail, try on 3 pictures").classes("w-full ls-card"):
-        note("The Ollama model (Settings › AI helpers) looks at every picture and writes a caption that starts with the "
+        note("The LLM model (Settings › AI helpers) looks at every picture and writes a caption that starts with the "
              "trigger word. For a person, captions describe what changes (clothes, pose, place, light, framing) and leave "
              "out what is always that person, so the trigger word learns it. Try on 3 pictures writes nothing.")
         with ui.row().classes("w-full no-wrap gap-2"):

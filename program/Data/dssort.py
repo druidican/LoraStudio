@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """dssort.py - steps 3 to 5 of a dataset: the usable scan (pictures that cannot train go to _reserve/), the sort (each
-picture judged by the picture tools and Ollama: good, detail, look-alike, unusable, with framing, outfit and place;
+picture judged by the picture tools and the LLM: good, detail, look-alike, unusable, with framing, outfit and place;
 sort_run, the result in .lsflow/), and Select (rank: a varied set of the wanted size, your pins first; apply_select
 moves the rest to _reserve/). active_sort gives the sort's entries of the pictures that train now.
 """
 from __future__ import annotations
-__version__ = "1.281126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import re
 import time
@@ -80,7 +80,7 @@ def rough_info(ds) -> dict | None:
 
 
 def rough_run(ds, types, keep_n: int):
-    """Generator: the rough sort of a big dataset, without Ollama: size, sharpness and duplicates, then the picture
+    """Generator: the rough sort of a big dataset, without the LLM: size, sharpness and duplicates, then the picture
     tools' quality score; the best keep_n by quality and variety (a picture much like one already kept counts less)
     stay, the rest go to _reserve/ (Put them back: rough_undo). Your pins win. Yields progress lines, then "done"."""
     F.STOP.clear()
@@ -289,9 +289,9 @@ def sort_run(ds, types, purpose, wm_removed, url, model, upscale: bool = True):
     model = model or sd_prepare.oc_settings()[1]
     import features as FT
     ai = FT.have("ollama") and bool(model) and S.CAP is not None and not S.RUN.running()
-    note = "" if ai else ("Ollama is not installed: quick pass only" if not FT.have("ollama") else
-                          "no Ollama model chosen (Settings › AI helpers)" if not model else
-                          "a training run is active" if S.RUN.running() else "Ollama is not available")
+    note = "" if ai else ("The LLM is not installed: quick pass only" if not FT.have("ollama") else
+                          "no LLM model chosen (Settings › AI helpers)" if not model else
+                          "a training run is active" if S.RUN.running() else "The LLM is not available")
     root_ = F.root(ds)
     marks = DC.reconcile(root_, DC.marks_load(root_)) if not wm_removed else {}
     crop_min = side or 512
@@ -299,7 +299,7 @@ def sort_run(ds, types, purpose, wm_removed, url, model, upscale: bool = True):
     seen_marks: set = set()
 
     def put_marks(p: Path, found: dict | None = None):
-        """The marks entry of a picture: Ollama's marks (when it was asked), the detector's and a frame / bars."""
+        """The marks entry of a picture: the LLM's marks (when it was asked), the detector's and a frame / bars."""
         rp = DC.rel(root_, p)
         ent = marks.get(rp)
         st = p.stat()
@@ -308,7 +308,7 @@ def sort_run(ds, types, purpose, wm_removed, url, model, upscale: bool = True):
             return
         if ent and ent.get("sig") == sig and found is None and ent.get("v") == 2:
             return
-        if found is None and ent and ent.get("sig") == sig:      # Ollama's marks from an earlier sort stay
+        if found is None and ent and ent.get("sig") == sig:      # the LLM's marks from an earlier sort stay
             found = {"W": ent.get("W"), "H": ent.get("H"), "subject": ent.get("subject"),
                      "marks": [m for m in ent.get("marks") or [] if m.get("by") != "detector"]}
         W, H = (found["W"], found["H"]) if found and found.get("W") else DC.shown_size(p)
@@ -338,7 +338,7 @@ def sort_run(ds, types, purpose, wm_removed, url, model, upscale: bool = True):
             d0, _ = _content_cached(p, model, cache)
             return d0 is None or "features_visible" not in d0   # none yet, or from before the usefulness check
         todo = [p for p in rest if needs(p)]
-        if todo:                                         # several pictures at once: Ollama answers them together
+        if todo:                                         # several pictures at once: the LLM answers them together
             from concurrent.futures import ThreadPoolExecutor
             pool = ThreadPoolExecutor(max_workers=DC.PARALLEL)
             futs = {str(p): pool.submit(DC.content, url, model, p, 600.0, with_detail) for p in todo}
@@ -352,12 +352,12 @@ def sort_run(ds, types, purpose, wm_removed, url, model, upscale: bool = True):
             if str(p) in (futs if pool else {}):
                 eta = (f", about {S.fmt((time.time() - t2) / max(done, 1) * (len(todo) - done))} left"
                        if done else "")
-                yield f"Pass 2 · detailed (Ollama, {DC.PARALLEL} at once): {done + 1} of {len(todo)}{eta}"
+                yield f"Pass 2 · detailed (the LLM, {DC.PARALLEL} at once): {done + 1} of {len(todo)}{eta}"
                 try:
                     d = futs[str(p)].result()
                 except Exception as e:                   # noqa: BLE001
                     sd_prepare._dc_cache_save(cache)
-                    note = f"Ollama stopped answering: {e}"
+                    note = f"The LLM stopped answering: {e}"
                     break
                 cache[key] = d
                 done += 1
@@ -419,7 +419,7 @@ def sort_run(ds, types, purpose, wm_removed, url, model, upscale: bool = True):
                 DSC.remember(ds, fresh, model)
             except Exception:                            # noqa: BLE001
                 pass
-    if not wm_removed:                                   # the detector and frames also without Ollama's word
+    if not wm_removed:                                   # the detector and frames also without the LLM's word
         for p in rest:
             if str(p) not in seen_marks and (det.get(str(p)) or str(p) in borders or DC.rel(root_, p) in marks):
                 try:

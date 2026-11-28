@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.261126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -1011,7 +1011,7 @@ def type_dataset_checks(cfg, stats) -> list:
             out.append(f"{tagged} of {tagged + natural} captions are short tag lists. {cfg['label'].split(' (')[0]} reads "
                        "captions through a language model (T5 / Qwen / Gemma), which understands sentences: it trains better on "
                        "short natural sentences that start with the trigger word (tags work, but teach less about how things "
-                       "relate). **Recaption with Ollama** (further down this tab) rewrites them with a local vision model.")
+                       "relate). **Recaption with the LLM** (further down this tab) rewrites them with a local vision model.")
     side = cfg.get("min_side")
     if side and imgs:
         small = []

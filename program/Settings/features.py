@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""What is installed: Ollama, sd-scripts, musubi-tuner. A part that is missing has its buttons hidden, so nothing
-can be started by mistake; the steps, tabs and names stay, greyed out with "(Ollama missing)" and so on.
+"""What is installed: the local LLM (key "ollama", now Lemonade), sd-scripts, musubi-tuner. A part that is missing has its buttons hidden, so nothing
+can be started by mistake; the steps, tabs and names stay, greyed out with "(LLM missing)" and so on.
 
 features.json next to the program (written by install.sh, changed in Settings › Start and network):
     {"ollama": "installed" | "remote" | "none", "sd_scripts": "installed" | "existing" | "none",
@@ -9,7 +9,7 @@ Without the file (an older install) everything counts as present, as before. A c
 page is built once at start.
 """
 from __future__ import annotations
-__version__ = "1.151126h"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -19,7 +19,7 @@ from pathlib import Path
 import lspaths as _LP  # noqa: E402  (program/lspaths.py: ROOT, PROG, USER)
 HERE = _LP.USER
 FILE = HERE / "features.json"
-PARTS = {"ollama": "Ollama", "sd_scripts": "sd-scripts", "musubi": "musubi-tuner"}
+PARTS = {"ollama": "LLM", "sd_scripts": "sd-scripts", "musubi": "musubi-tuner"}
 WHAT = {"ollama": "the detailed sort (pass 2) and writing captions",
         "sd_scripts": "training SDXL, Illustrious, Pony, Anima, FLUX.1, SD 1.5, … and the picture tools",
         "musubi": "training Z-Image Turbo, Qwen-Image and FLUX.2"}
@@ -49,11 +49,17 @@ def have(part: str) -> bool:
     """True unless features.json says the part is not installed ("none")."""
     if os.environ.get("LS_ALL_FEATURES"):
         return True
+    if part == "ollama" and load().get(part, "") == "none":
+        try:
+            import llmlink                               # installed later from Settings › AI helpers
+            return llmlink.installed()
+        except ImportError:
+            return False
     return load().get(part, "") != "none"
 
 
 def missing(part: str) -> str:
-    """'' when the part is there, else '(Ollama missing)' etc."""
+    """'' when the part is there, else '(LLM missing)' etc."""
     return "" if have(part) else f"({PARTS[part]} missing)"
 
 
@@ -88,8 +94,8 @@ def is_wsl() -> bool:
         return False
 
 
-OLLAMA_GUIDE_WINDOWS = "https://ollama.com/download/windows"
-OLLAMA_GUIDE_LINUX = "https://ollama.com/download/linux"
+OLLAMA_GUIDE_WINDOWS = "https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi"
+OLLAMA_GUIDE_LINUX = "https://lemonade-server.ai/install_options.html"
 
 
 def ollama_guide() -> str:

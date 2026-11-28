@@ -11,7 +11,7 @@ The Health check lists what is set and working, what needs a look and what is mi
 opens the panel where it is fixed.
 """
 from __future__ import annotations
-__version__ = "1.201126e"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -152,30 +152,30 @@ def checks() -> list[dict]:
             add("warn", "GPU", "not detected (no amd-smi, rocm-smi or nvidia-smi)", "trainers")
     except Exception:                                    # noqa: BLE001
         pass
-    # Ollama
+    # the local LLM (Lemonade, shared with RPGAssistant; off until needed)
     try:
         if not FT.have("ollama"):
             raise _Skip
+        import llmlink
         import ollamactl
         url, model = ollamactl.settings()
-        now = ollamactl.running(url, fresh=True)
-        if now is None:
-            add("warn", "Ollama", f"not reachable at {url}: sorting, checks and captions need it", "ai")
+        if not llmlink.installed():
+            add("warn", "LLM", "Lemonade is not installed: sorting, checks and captions need it", "ai", "Install")
         else:
             names = {m["name"]: m for m in ollamactl.installed(url)}
+            state = "on" if llmlink.alive() else "off, starts when needed"
             if not model:
-                add("warn", "Ollama", "no model chosen for pictures", "ai", "Choose one")
-            elif model not in names:
-                add("warn", "Ollama", f"{model} is not installed", "ai")
-            elif names[model].get("vision") is False:
-                add("warn", "Ollama", f"{model} cannot read pictures", "ai")
+                add("warn", "LLM", "no model chosen for pictures", "ai", "Choose one")
+            elif names and model not in names:
+                add("warn", "LLM", f"{model} is not downloaded", "ai")
+            elif names.get(model, {}).get("vision") is False:
+                add("warn", "LLM", f"{model} cannot read pictures", "ai")
             else:
-                state = "running" if any(m["name"] == model for m in now) else "installed, not running now"
-                add("ok", "Ollama", f"{model} · {state}", "ai")
+                add("ok", "LLM", f"{model} · {state}", "ai")
     except _Skip:
         pass
     except Exception as e:                               # noqa: BLE001
-        add("warn", "Ollama", f"could not check: {e}", "ai")
+        add("warn", "LLM", f"could not check: {e}", "ai")
     # model files: the LoRA types you use (launch scripts) or started to set up
     if sg:
         try:

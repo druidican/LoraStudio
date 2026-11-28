@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """
-captioner.py - writes natural-language training captions with a local vision model in Ollama.
+captioner.py - writes natural-language training captions with a local vision model (the shared LLM, llmlink.py).
 
-Used by LoRA Studio (Create Data Launch Script > Recaption with Ollama). For a character / person LoRA the captions
+Used by LoRA Studio (Create Data Launch Script > Recaption with the LLM). For a character / person LoRA the captions
 describe what CHANGES from picture to picture (clothes, pose, place, light, framing) and leave out what is ALWAYS the
 person (face, eye and hair colour, freckles, tattoos, body): those traits then end up in the trigger word.
 
@@ -11,7 +11,7 @@ Only the Python standard library is used (urllib); Pillow is used to shrink the 
 Run it on its own to test the connection:   python3 captioner.py [--url http://127.0.0.1:11434] [image.jpg]
 """
 from __future__ import annotations
-__version__ = "1.271126"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import base64
 import io
@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 
 DEFAULT_URL = "http://127.0.0.1:11434"
-# Names of vision models, for Ollama versions that do not report "capabilities" in /api/show
+# Names of vision models, for LLM servers that do not report "capabilities" in /api/show
 VISION_HINTS = ("vl", "vision", "llava", "bakllava", "moondream", "minicpm-v", "gemma3", "llama4", "mistral-small3",
                 "granite3.2-vision", "joycaption")
 DEFAULT_LEAVE_OUT = ("face, facial features, eye colour, hair colour, freckles, tattoos, skin, body shape, breasts, "
@@ -165,7 +165,12 @@ def _req(url: str, path: str, payload: dict | None = None, timeout: float = 15.0
     req = urllib.request.Request(url.rstrip("/") + path, data=data,
                                  headers={"Content-Type": "application/json"} if data else {})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        import llmlink                                   # the shared LLM: starts it when a question needs it
+        opener = llmlink.urlopen
+    except ImportError:                                  # run on its own, outside the program
+        llmlink, opener = None, urllib.request.urlopen
+    try:
+        with opener(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace") or "{}")
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")[:300]
@@ -173,14 +178,16 @@ def _req(url: str, path: str, payload: dict | None = None, timeout: float = 15.0
             body = json.loads(body).get("error", body)
         except Exception:
             pass
-        raise OllamaError(f"Ollama answered {e.code}: {body}") from None
+        raise OllamaError(f"The LLM answered {e.code}: {body}") from None
     except (urllib.error.URLError, OSError) as e:
-        raise OllamaError(f"Ollama is not reachable at {url} ({getattr(e, 'reason', e)}). "
-                          "Is it running? (systemctl status ollama, or start it with: ollama serve)") from None
+        raise OllamaError(f"The LLM is not reachable ({getattr(e, 'reason', e)}). "
+                          "See Settings › AI helpers (its log shows why).") from None
+    except RuntimeError as e:                            # llmlink.LLMError: not installed, does not start
+        raise OllamaError(str(e)) from None
 
 
 def list_models(url: str = DEFAULT_URL) -> list[dict]:
-    """[{'name', 'vision': True/False/None, 'size_gb'}] for every model in Ollama, vision models first."""
+    """[{'name', 'vision': True/False/None, 'size_gb'}] for every model in the LLM, vision models first."""
     out = []
     for m in _req(url, "/api/tags").get("models", []):
         name = m.get("name") or m.get("model") or ""
@@ -474,5 +481,5 @@ if __name__ == "__main__":
     if a.image:
         mdl = a.model or next((m["name"] for m in ms if m["vision"]), None)
         if not mdl:
-            raise SystemExit("No vision model in Ollama. Try: ollama pull qwen2.5vl:7b")
+            raise SystemExit("No vision model in the LLM: Settings › AI helpers › Download the default models.")
         print(caption(a.url, mdl, Path(a.image), a.trigger))

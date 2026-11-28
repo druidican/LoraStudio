@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-# LoRA Studio version 1.131126c
+# LoRA Studio version 1.281126d
 # Start LoRA Studio (Training LoRA + Personal Data + Settings) and open it in the browser.
 #
 # Installed with ./install.sh (recommended): uses the shared ./venv (Python 3.12 + PyTorch + sd-scripts +
@@ -8,7 +8,7 @@
 # (training then needs your own sd-scripts / musubi-tuner). Packages are only reinstalled when
 # requirements.txt has changed, always within the versions locked in constraints.txt.
 #
-# The first start opens a setup page in the browser: folders, models, ComfyUI, Hugging Face token, Ollama,
+# The first start opens a setup page in the browser: folders, models, ComfyUI, Hugging Face token, the LLM,
 # backup folder (every step can be skipped), or import a backup. Show it again any time: ./start.sh --setup
 #
 # Extra options are passed on, e.g.:  ./start.sh --port 7861   or   ./start.sh --no-browser
@@ -157,7 +157,7 @@ if [ "$WANT" != "$HAVE" ] || ! "$PY" -c "import nicegui, PIL" >/dev/null 2>&1; t
 fi
 
 # 3. First start (no settings yet) or --setup: LoRA Studio opens its setup page in the browser
-#    (folders, token, Ollama, or import a backup). Without a browser: venv/bin/python program/Settings/setup.py asks in the terminal.
+#    (folders, token, the LLM, or import a backup). Without a browser: venv/bin/python program/Settings/setup.py asks in the terminal.
 
 echo "Starting LoRA Studio with $("$PY" -c 'import sys, nicegui; print(f"Python {sys.version.split()[0]}, NiceGUI {nicegui.__version__}")')"
 exec "$PY" lora_studio.py "${ARGS[@]}"

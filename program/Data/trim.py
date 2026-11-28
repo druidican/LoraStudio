@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """Datasets > Trim: keep the best pictures of a big dataset (up to a number you set), move the rest to _reserve/.
 
-1. You pick three guide pictures: a full body, a face close-up and one more. The Ollama model lists the details of
+1. You pick three guide pictures: a full body, a face close-up and one more. The LLM model lists the details of
    the character it sees in them (hair, eyes, build, horns, a signature item ...), plus the traits locked in
    traits.txt. The guides are a guideline, not "the best picture": each picture is checked against the list.
 2. Quick checks without AI: broken, too small, blurry, near-copies (only the best of near-identical shots stays).
@@ -16,7 +16,7 @@
    (sd-scripts ignores that folder). "Move all back" undoes it.
 """
 from __future__ import annotations
-__version__ = "1.281126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import hashlib
 import json
@@ -182,7 +182,7 @@ def scan(images: list, guides: list, target: int, match: float, purpose: str, mi
         say("Reading the details of the character in the guide pictures ...")
         details = guide_details(url, model, guides, locked, cache) if (url and model and guides) else list(locked)
     except Exception as ex:                                 # noqa: BLE001
-        details, res["error"] = list(locked), f"Ollama: {ex}"
+        details, res["error"] = list(locked), f"The LLM: {ex}"
     res["details"] = details
     todo = [p for p in images if not info[p]["out"]]
     answers = {}
@@ -192,7 +192,7 @@ def scan(images: list, guides: list, target: int, match: float, purpose: str, mi
                 res["error"] = "stopped"
                 break
             el = time.time() - t0
-            say(f"Ollama {i}/{len(todo)}: {p.parent.name}/{p.name}"
+            say(f"The LLM {i}/{len(todo)}: {p.parent.name}/{p.name}"
                 + (f" (about {int(el / max(i - 1, 1) * (len(todo) - i + 1) / 60) + 1} min left)" if i > 3 else ""))
             try:
                 d = content_get(p)
@@ -202,7 +202,7 @@ def scan(images: list, guides: list, target: int, match: float, purpose: str, mi
                 answers[p] = d
                 det = check_details(url, model, p, details, cache) if details else {}
             except Exception as ex:                         # noqa: BLE001
-                res["error"] = f"Ollama: {ex}"
+                res["error"] = f"The LLM: {ex}"
                 break
             e = info[p]
             e["framing"] = _framing(d)

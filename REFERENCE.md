@@ -12,7 +12,7 @@ Your LoRA collection, your datasets and training in one window, with four top ta
 
 A **top bar** on every page shows the training run (step, loss, time left, what is waiting), the machine (GPU load
 and temperature, VRAM, CPU and RAM, from `rocm-smi` on AMD or `nvidia-smi` on NVIDIA) and, on the right, which
-Ollama model is in video memory: **● Ollama: qwen2.5vl:7b**, or **○ Ollama: none**. Click it to open Training › Run.
+LLM model is in video memory: **● LLM: Qwen2.5-VL-7B-abliterated**, **○ LLM: off** (starts when needed) or **○ LLM: on, no model**. Click it to open Training › Run.
 When a run ends, the bar says so, with the save point to try first.
 
 ## Datasets
@@ -60,7 +60,7 @@ The steps (the bar above them shows the dataset, its LoRA types and purpose; the
    *Never describe*, and the captions name the trigger word instead (an object's captions describe who holds or wears it
    and the scene; an action's describe the person, clothes and place, never the pose). With several types the sort uses the strictest size, step 7 writes one caption set
    per caption style and step 9 one launch script per type.
-4. **Sort**: pass 1 is quick (too blurry, too small for your LoRA types, near-duplicates); pass 2 asks the Ollama model
+4. **Sort**: pass 1 is quick (too blurry, too small for your LoRA types, near-duplicates); pass 2 asks the LLM model
    about every picture (one clear subject, framing, outfit, place, quality, watermarks, and a 1-5 rating of how much
    the picture teaches about the subject, plus a detail it shows well; remembered). A rating of 1 (subject tiny,
    hidden, cut off or lost in the background) leaves the picture out, 2 is a warning, and the rating and a shown
@@ -172,7 +172,7 @@ tidies the existing dataset folders the same way; renamed scripts are listed in 
 unless *show finished*; tick several and *Add the ticked to the queue*, or *Tick the ones not run*; *Mark as run*
 on a never-run, failed or stopped one marks that version as finished and hides it), the queue (move up or down, remove; the time of each comes from your earlier runs of the
 type) and, while training, the live run: stages, progress, loss, the save points so far and the next item. **Starting
-the queue stops Ollama** to free video memory; it is not started again by itself.
+the queue stops the LLM** to free video memory; it is not started again by itself.
 
 **Results** lists every finished run (newest first) with its result, the save point to try first, whether it is copied
 to your LoRA folder and the leftovers. Open one for the **save point to try first** (the earliest saved epoch within
@@ -209,9 +209,9 @@ A list on the left in groups: **Health check** (what is set, what needs a look, 
 fix it), Program (*Start and network*), Your files (*Folders*, *Model files*), Tools (*Trainers and GPU* with the
 low-level values behind *Advanced*; *AI helpers*), Library (*Look and base models*) and Care (*Backup*, *Updates*).
 
-**AI helpers** lists the installed Ollama models: size, whether it reads pictures, and whether it runs. **Default model** (the
+**AI helpers** lists the installed LLM models: size, whether it reads pictures, and whether it runs. **Default model** (the
 switch at the top, or the round button in the table) picks the model for captions, sorting and checks; **Start** loads a model into video memory (only one at a time: starting
-another stops the running one) and **Stop** frees it; *Stop Ollama* stops every model. *Get another model* downloads
+another stops the running one) and **Stop** frees it; *Stop the LLM* stops every model. *Get another model* downloads
 or removes one.
 
 ## Launch options (Settings › Start and network)
@@ -325,7 +325,7 @@ attention (flash, sage, xformers), fp8, torch.compile, and the ROCm settings Tun
 expandable memory. It measures seconds per step after the warm-up steps and the peak video memory, notes when a
 variant runs out of memory or gets a NaN loss, tries the faster ones together, and writes
 `speedtest_<script>_<date>.md` next to the launch script with what to change. Your scripts are not changed and the
-test LoRAs are deleted. Close ComfyUI and stop Ollama first; each variant loads the model again, so a full test of
+test LoRAs are deleted. Close ComfyUI and stop the LLM first; each variant loads the model again, so a full test of
 a slow type takes an hour or more (`--only baseline,pinned,swap6` tests a few).
 
 ## Program version and the self-test
@@ -344,9 +344,9 @@ by a half-done copy: put all the files of the zip in again).
 **Machine check** (Settings › Version, or `./venv/bin/python selftest.py --machine`): checks this computer with your
 own settings, changing nothing: the program files, your folders and free space, sd-scripts and musubi-tuner (with
 their git version), the training venv (PyTorch, ROCm/HIP or CUDA, the GPU it sees, bf16, a quick speed test, the
-trainer libraries), the model files of every LoRA type, Ollama, ComfyUI and the picture tools. *Check + tiny
+trainer libraries), the model files of every LoRA type, the LLM, ComfyUI and the picture tools. *Check + tiny
 training* then trains a 10-step LoRA at 512 px on 8 made-up pictures with the same launch script LoRA Studio would
-write for your SDXL-family type (in a temporary folder that is deleted afterwards; Ollama is stopped first, as for a
+write for your SDXL-family type (in a temporary folder that is deleted afterwards; the LLM is stopped first, as for a
 real run), and reports whether it ran, its speed and its loss. The report is saved as `lorastudio_check_<time>.md` in
 `userdata/` (no token, your home folder shown as `~`, no dataset names): upload it when something is wrong.
 `--no-train` skips the training.
@@ -417,11 +417,11 @@ One script sets up everything in one folder. It asks three questions first, one 
 |---|---|
 | **sd-scripts** (SDXL, Illustrious, Pony, Anima, FLUX.1, SD 1.5, ...) | install it for me · I have it already (give its folder and venv) · none |
 | **musubi-tuner** (Z-Image Turbo and Base, Qwen-Image, FLUX.2) | install it for me · I have it already · none |
-| **Ollama** (the detailed sort, captions) | install it for me (Linux only, with Ollama's own installer, then offers the vision model `qwen2.5vl:7b`) · it runs already, here or on another computer (give its address) · none |
+| **the LLM** (the detailed sort, captions) | install it for me (Linux only: Lemonade from its PPA, off at boot, then offers the default vision model) · it runs already, here or on another computer (give its address) · none |
 
 **None** means: LoRA Studio still makes the launch scripts and prepares datasets, but it cannot run a training with
-that trainer (or sort and caption with Ollama). The buttons for a missing part are **hidden**, so nothing can be
-started by mistake; the steps and tabs keep their names, greyed out with **(Ollama missing)**, **(sd-scripts
+that trainer (or sort and caption with the LLM). The buttons for a missing part are **hidden**, so nothing can be
+started by mistake; the steps and tabs keep their names, greyed out with **(LLM missing)**, **(sd-scripts
 missing)** and so on. What is installed is written to `features.json`; **Settings › Start and network** shows it and
 lets you tick a part once you have installed it (LoRA Studio restarts, because the page is built once at start).
 
@@ -493,7 +493,7 @@ in Windows, which is also how the trainers and PyTorch work best on Windows. Unp
 
 1. installs WSL2 with **Ubuntu 24.04** when it is missing (Windows asks for administrator rights; restart Windows,
    choose an Ubuntu user name and password, then double-click the installer again),
-2. looks at the graphics card and Ollama on the Windows side,
+2. looks at the graphics card and the LLM on the Windows side,
 3. runs `install.sh` inside Ubuntu (the same three questions as on Linux; LoRA Studio goes to `~/LoraStudio` in
    Ubuntu),
 4. puts a **LoRA Studio** starter on the desktop: it starts LoRA Studio in Ubuntu and opens
@@ -505,11 +505,10 @@ in Windows, which is also how the trainers and PyTorch work best on Windows. Unp
   answer *none* for both trainers: LoRA Studio prepares datasets and makes launch scripts, and you train on Linux.
   With a Ryzen CPU that has its own graphics, ROCm 10.1 in WSL can hang at the first GPU use (a Windows GPU
   timeout): disable the CPU graphics in the Device Manager, run `wsl --shutdown`, and try again.
-- **Ollama** is installed in **Windows**, not inside Ubuntu: https://ollama.com/download/windows (guide:
-  https://github.com/ollama/ollama/blob/main/docs/windows.md). The installer finds a running Ollama and, on Windows 11,
-  offers *mirrored* networking (`networkingMode=mirrored` in `%USERPROFILE%\.wslconfig`) so LoRA Studio reaches it at
-  http://127.0.0.1:11434. On Windows 10 it sets `OLLAMA_HOST=0.0.0.0` (asked) and uses Windows' WSL address
-  instead; that address can change after a restart (Settings › AI helpers).
+- **the local LLM** (Lemonade) is installed in **Windows**, not inside Ubuntu:
+  https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi. LoRA Studio in Ubuntu uses it at
+  http://127.0.0.1:13305 while it runs in Windows; that needs Windows 11's *mirrored* networking
+  (`networkingMode=mirrored` in `%USERPROFILE%\.wslconfig`), which the installer offers.
 - Your Windows files are under `/mnt/c` in Ubuntu (for example `/mnt/c/Users/you/Pictures`), but datasets and models
   inside Ubuntu (`\\wsl$\Ubuntu-24.04\home\you` in the Explorer) are read much faster when training.
 
@@ -603,15 +602,15 @@ A new install starts with a short step-by-step page instead of the program. **Ev
    training adapter into it.
 4. **ComfyUI**: its LoRA folder(s) and the folder it saves pictures in (for the LoRA page › Pictures).
 5. **Hugging Face token** (only for gated models), with a *Test the token* button.
-6. **Ollama** (optional): the address and the vision model for captions and the picture check; *Look for models*
-   lists what your Ollama has.
+6. **the LLM** (optional): the address and the vision model for captions and the picture check; *Look for models*
+   lists what your LLM has.
 7. **Backups**: where Settings > Backup saves.
 8. **Summary** -> *Finish and start LoRA Studio*: the settings are written, LoRA Studio restarts on the same
    address and the page turns into the program by itself.
 
 Folders are suggested from what is on the computer: ComfyUI installs in your home folder, `/mnt`, `/media` and
 `/opt` (with their `models/`, `models/loras/`, `output/` and the folders in `extra_model_paths.yaml`), and a
-running Ollama. Show the page again with `./start.sh --setup` (it starts from your current settings).
+running the LLM. Show the page again with `./start.sh --setup` (it starts from your current settings).
 
 ## Backup and restore (Settings > Backup)
 
@@ -647,7 +646,7 @@ Each setting has one place:
   folder, and the slot is saved. *Download any file from Hugging Face* takes a pasted file link (…/blob/main/… or
   …/resolve/main/…) for any slot; files split in parts are fetched whole; a stopped download goes on from where it
   stopped (`<file>.part`). Gated repos (FLUX.1-dev, FLUX.2-dev, SD 3.5): accept the licence on the repo's page first.
-- **Settings › AI helpers**: the Ollama address and vision model (captions, the picture check, the automatic
+- **Settings › AI helpers**: the LLM address and vision model (captions, the picture check, the automatic
   preparation) and the Hugging Face token (`huggingtoken.txt`, paste a new one and press *Save token*).
 - **Settings › Library** (`library_settings.txt`): style (Dark / Normal), base models, expected bases, NSFW blur, and
   *Colour the Collection cards by purpose* (a border and label colour for character, art style, object, action /
@@ -668,7 +667,7 @@ Each setting has one place:
   memory; anything the trainer left behind in the run's process group (a helper process after a crash) is stopped
   too. When the next item trains with **other model files** (another base model, DiT, VAE or text encoder, for
   example Anima → SDXL), the queue first makes room: ComfyUI is asked to unload its models (its `/free`, when it
-  runs at the address in Settings › Test pictures), Ollama's models are stopped, and it waits up to 90 s until the
+  runs at the address in Settings › Test pictures), the LLM's models are stopped, and it waits up to 90 s until the
   video memory is back near what was in use before the queue started (read with rocm-smi or nvidia-smi). The item's
   note says so (*model changed (Anima → SDXL): video memory free: 15.2 of 16.0 GB*). With the same model files the
   next item starts at once.
@@ -771,9 +770,9 @@ so edits apply without a restart; the tab shows which file is used and how many 
 tested on your machine: set their model files in Settings › Model files and press **Check flags** first.
 Subtypes such as Pony (a type with its own model files) are still added in Settings › Model files.
 
-### Recaption with Ollama (tags or sentences)
+### Recaption with the LLM (tags or sentences)
 
-**Datasets › 7 Tags** has a local vision model in [Ollama](https://ollama.com)
+**Datasets › 7 Tags** has a local vision model in the shared local LLM ([Lemonade](https://lemonade-server.ai))
 look at every image of the dataset's repeat folders and write a new caption that starts with the trigger word.
 
 - **Caption format: Tags or Sentences.** The recommendation follows the LoRA type at the top of the tab and is
@@ -790,7 +789,7 @@ look at every image of the dataset's repeat folders and write a new caption that
 - The **example** under the sliders changes as you move them (an invented photo; no model is called). For CLIP types
   a bar shows how much of the 75-token limit the caption uses: everything after token 75 is cut off in training.
 - **Vision model**: press *Find models*; vision models are listed first, text-only ones are marked. None yet:
-  `ollama pull qwen2.5vl:7b` (about 6 GB).
+  Settings › AI helpers › *Download the default models* (two vision models, about 12 GB).
 - **Never describe**: what always belongs to the person (face, eye and hair colour, freckles, tattoos, body). In
   sentences a caption that still mentions one is asked again once and listed if it still does; in tags those tags are
   simply dropped (the preview lists them).
@@ -807,7 +806,7 @@ the reason for each:
 - **Technical** (no AI, seconds): too small for the LoRA type (below its training size; far below = not
   recommended), blurry / out of focus (sharpness compared with the rest of the dataset), near-duplicates (the smaller
   or softer one is flagged), extreme aspect ratios, heavy JPEG compression, unreadable files.
-- **Content** (the Ollama vision model chosen in *Recaption with Ollama*; a few seconds per picture; answers are
+- **Content** (the LLM vision model chosen in *Recaption with the LLM*; a few seconds per picture; answers are
   remembered in `datacheck_cache.json`, so a second check is instant): subject clearly visible and in focus, number of
   people, face hidden or cut off, text / watermark / logo, strong filters, collages and screenshots.
 - **Balance** (from the content answers): too many close-ups, no full-body pictures, the same outfit or place in
@@ -816,7 +815,7 @@ the reason for each:
 The rules follow the *Purpose*: **character** (one person, face visible, subject in focus), **style** (crowds are
 fine; text, watermarks and UI are not), **concept** (one clear main subject). Not-recommended pictures are ticked;
 **Move ticked to _set_aside** moves them with their captions to `<dataset>/_set_aside/from_<repeat folder>/`, which
-no trainer and no LoRA Studio scan reads, and the step plan updates. **Move all back** restores them. No Ollama
+no trainer and no LoRA Studio scan reads, and the step plan updates. **Move all back** restores them. No LLM
 check runs while a training run is active.
 
 **Watermarks, stamps and site names.** For every picture the content check flags with text, the vision model is

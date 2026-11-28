@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """Step 5's cards (logic in Data/gapfill.py): "Your pictures made with this LoRA" (every purpose: tick which ones
-Ollama scans, then which ones join the dataset) and "Fill the gaps with your LoRA" (after the detailed scan: what is
+The LLM scans, then which ones join the dataset) and "Fill the gaps with your LoRA" (after the detailed scan: what is
 missing or too much, looking through your own pictures first, making the rest through ComfyUI, picking the good ones)."""
 from __future__ import annotations
-__version__ = "1.201126f"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 from pathlib import Path
 
@@ -25,7 +25,7 @@ def card(ds, after_add):
         counts = {}
         if a["few"]:
             note("Too few: first your own ComfyUI pictures made with this dataset's LoRA alone are looked through "
-                 "(Ollama says what each one shows); what they cannot fill is made new with the LoRA through your "
+                 "(the LLM says what each one shows); what they cannot fill is made new with the LoRA through your "
                  "ComfyUI test-picture workflow. How many of each:")
             with ui.row().classes("w-full gap-x-6 gap-y-1"):
                 for dim, value, n in a["few"]:
@@ -138,7 +138,7 @@ def own_card(ds, after_add):
             as exp:
         note("Your ComfyUI pictures made with this dataset's LoRA alone (a picture with other LoRAs too is left out: "
              "their look would be learned as well), newest version first. Tick the ones that look right and press Scan "
-             "the ticked: Ollama says whether each is usable and what it shows. Then tick the ones to add: they are "
+             "the ticked: the LLM says whether each is usable and what it shows. Then tick the ones to add: they are "
              "copied into the repeat folder, pinned 📌 always keep. A few that show something the dataset lacks help; "
              "many teach the LoRA its own mistakes. (Found through the LoRA page's Pictures made with it.)")
         head = ui.label("").classes("font-semibold")

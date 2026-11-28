@@ -9,7 +9,7 @@ to open that run's Review and export (its test pictures; a failed run opens in R
 
 - The left menu shows how many are running, waiting, done and failed, with *Start the queue* and *Stop after this
   run* when they apply.
-- The queue **stops Ollama** first, to free the video memory (it is not started again by itself).
+- The queue **stops the LLM** first, to free the video memory (it is not started again by itself).
 - Each LoRA runs as its own program, so its memory is free again when it ends. When the next one uses another model
   (Anima → SDXL), the queue also asks ComfyUI to unload its models and waits until the video memory is empty; the
   queue note says how much was free. With the same model the next one starts at once.

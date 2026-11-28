@@ -7,7 +7,7 @@ for them. Tick *I have read this and agree* and press *Continue to LoRA Studio*;
 
 Then the **setup page** asks seven things, one at a time: the trainers, your dataset folder, your model folder,
 ComfyUI (the LoRA folder and the picture folder; installs it finds are offered), a Hugging Face token (*Test the
-token* checks it), Ollama (*Look for models* lists the ones you have) and the backup folder. **Every step can be
+token* checks it), the local LLM (Lemonade: *Install Lemonade and the default model*, or the model you have) and the backup folder. **Every step can be
 skipped** and changed later in Settings. Moving from another computer? Open **Import from a backup** at the top and
 pick a backup zip: your settings come back and LoRA Studio starts. **Find on this computer** (on the first page)
 searches folders you name and fills in the steps with what it finds (see below); you still go through them and press
@@ -152,31 +152,38 @@ was found) and whether the faster settings are in use.
   and the trainer's last line; *The trainer's output* shows its last 40 lines. Every variant loads the model again,
   so the GPU waits (near 0 %) for a minute or more per variant while it loads; torch.compile keeps it waiting while
   the CPU compiles. The status strip and the phone page show the speed test too.
-- Close ComfyUI before a test; Ollama is stopped by itself. The training queue does not start while a test runs,
+- Close ComfyUI before a test; the LLM is stopped by itself. The training queue does not start while a test runs,
   and a test does not start during a training run. *Stop* ends it after the running step.
 
 ## AI helpers
 
-![Settings › AI helpers: the Ollama models, which one is the default, start and stop](img/set_ai.jpg)
+![Settings › AI helpers: the LLM models, which one is the default, start and stop](img/set_ai.jpg)
 
-**Ollama** reads pictures and writes captions. Set its address and press *Test*. The **default model** (the menu at
-the top, or the round button in the table) is used for captions, the sort and the picture checks; only models that
-can read pictures can be the default. The table shows every installed model with its size and whether it is in
-memory: **Start** loads one ahead of time (only one runs at a time, so the running one stops first), **Stop** frees
-the memory, *Stop Ollama* stops all. *Get another model* downloads one by name (for example `qwen2.5vl:7b`) or removes
-one. Starting a training run stops Ollama to free video memory; it is not started again by itself. The top bar always
-shows which model is running.
+**The local LLM** reads pictures and writes captions. It is **Lemonade**, and RPGAssistant uses the same one: one
+install, one set of models, one place for its settings (they are shared by both programs).
 
-**Faster sorting**: the sort and the detailed scan send Ollama **three pictures at once**. Ollama answers them together
-only when it is allowed to; on Ubuntu, once:
+- **Off until needed.** Nothing runs at boot. The first step that asks a question starts it (the first answer takes a
+  little longer), and it **stops by itself** when nothing has used it for the minutes you set (*Stop when unused for*;
+  0 = only when closing), or when the last of the two programs closes. Starting a training run stops it to free video
+  memory; it starts again the next time a step needs it.
+- **Install Lemonade** (shown when it is missing) installs it from the Lemonade PPA, asking for your password, turns
+  off its own start at boot and downloads the two default models (*Qwen2.5-VL 7B abliterated*, the default, and *Qwen2.5-VL 7B Instruct*, about 6 GB each). A default model
+  that is missing is also downloaded by itself the first time it is needed.
+- **Start now / Stop now** start or stop it by hand. *Stop Lemonade starting at boot* appears only when the system
+  service of the package is still switched on. *Lemonade's own page* opens its web page (models, logs) while it runs.
+- **GPU backend** (Vulkan is the fastest on RX 9000 cards in the 2026 tests; ROCm also works) and **context size**
+  apply the next time it starts. A bigger context uses more video memory.
+- The **default model** (the menu, or the round button in the table) is used for captions, the sort and the picture
+  checks; only models that can read pictures can be the default. **Load** puts one in video memory ahead of time,
+  **Unload** frees it.
+- *Get another model* downloads one by Lemonade name, or a GGUF model from Hugging Face as `org/Model-GGUF:Q4_K_M`,
+  or removes one. *Download the default models* fetches the defaults again.
+- *Models you already have* lists old Ollama models that have a known replacement, and uses a folder of `.gguf` files
+  you already have where it is (nothing is copied).
+- *Log* shows the end of the LLM's log, for when something does not start.
 
-```
-sudo mkdir -p /etc/systemd/system/ollama.service.d
-printf '[Service]\nEnvironment="OLLAMA_NUM_PARALLEL=3"\nEnvironment="OLLAMA_FLASH_ATTENTION=1"\nEnvironment="OLLAMA_KV_CACHE_TYPE=q8_0"\n' | sudo tee /etc/systemd/system/ollama.service.d/speed.conf
-sudo systemctl daemon-reload && sudo systemctl restart ollama
-```
-
-Without it Ollama answers them one after the other, as fast as before.
+The top bar always shows the LLM's state: **● LLM: model** (in video memory), **○ LLM: on, no model**, **○ LLM: off**
+(starts when needed) or **– LLM missing**.
 
 **Hugging Face token**: for gated models and the downloads above (a *Read* token is enough). It is kept readable only
 by you and masked in the run log. It is never written into a launch script (they sit in your dataset folders, which may be synced): LoRA Studio passes it when it runs a script, and a script run in a terminal reads it from the token file. Scripts from before 1.221126 that held it are cleaned when the program starts.
@@ -221,7 +228,7 @@ Image* node and takes the result from its *Save Image* node. In a *SeedVR2 Video
   (it hides the blocks and smearing of small sources); a little latent noise above 3×, which can soften detail.
   *The workflow's own values* leaves them as you set them.
 
-Before an upscale, LoRA Studio unloads the Ollama models, so the two don't share the video memory.
+Before an upscale, LoRA Studio unloads the LLM models, so the two don't share the video memory.
 
 **Inpaint workflow** (removing watermarks): your own ComfyUI inpaint workflow for step 6's *Remove* and *Paint over
 it yourself*, for example an SDXL / Illustrious one (Load Image → Grow Mask → Inpaint Model Conditioning → KSampler →

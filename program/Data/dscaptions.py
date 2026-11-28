@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """dscaptions.py - step 7 of a dataset, the captions: one caption set per caption style (IMG.txt, IMG.<style>.txt;
-caption_sets, caption_ext, the set each launch script trains on), writing a set (write_set: Ollama sentences or the
+caption_sets, caption_ext, the set each launch script trains on), writing a set (write_set: the LLM sentences or the
 WD tagger's tags, fixed features taken out), the tags → trigger words card (move_tags, put_back) and the description
 of the subject.
 """
 from __future__ import annotations
-__version__ = "0"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import re
 import shutil
@@ -112,7 +112,7 @@ def set_count(ds, ext) -> tuple[int, int]:
 
 def write_set(ds, url, model, trigger, leave_out, style, length, detail, ext, only_missing=False):
     """Generator: writes a caption set (IMG.sentences.txt ...). Tag sets are written by the WD
-    tagger (wdtagger.py), sentence sets by Ollama."""
+    tagger (wdtagger.py), sentence sets by the LLM."""
     import sd_prepare
     S = F.sg()
     tell_fixed(ds, trigger)
@@ -121,7 +121,7 @@ def write_set(ds, url, model, trigger, leave_out, style, length, detail, ext, on
         return
     import features as FT
     if not FT.have("ollama"):
-        yield f"Sentences (`IMG{ext}`) need Ollama, which is not installed: write them in 8 Review, or install Ollama."
+        yield f"Sentences (`IMG{ext}`) need the LLM, which is not installed: write them in 8 Review, or install the LLM."
         return
     bad = sd_prepare._oc_check(ds, url, model, trigger)
     if bad:
@@ -169,7 +169,7 @@ def tell_fixed(ds, trigger=""):
 
 
 def _write_set_wd(ds, trigger, leave_out, length, ext, only_missing=False):
-    """A tag set with the WD tagger (no Ollama needed)."""
+    """A tag set with the WD tagger (no LLM needed)."""
     import sd_prepare
     import wdtagger as WD
     S = F.sg()

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Preparing a dataset: captions with Ollama, the picture check and watermarks (Datasets › 6 and 7).
+"""Preparing a dataset: captions with the LLM, the picture check and watermarks (Datasets › 6 and 7).
 
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.271126"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -33,7 +33,7 @@ def record_change(desc, files):
         pass
 
 
-# ---- Recaption with Ollama (Create Data Launch Script tab): natural-language captions from a local vision model
+# ---- Recaption with the LLM (Create Data Launch Script tab): natural-language captions from a local vision model
 OC_STOP = {"flag": False}
 
 

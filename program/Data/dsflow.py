@@ -4,9 +4,9 @@
   1 Folder        a folder with only pictures becomes a dataset: <N>_<name>/ with the pictures, _originals/ with
                   untouched copies, model/ and log/
   2 Setup         LoRA types (one or more), purpose, trigger and class word, "watermarks already removed"; shows
-                  whether the types' model files and an Ollama picture model are there
+                  whether the types' model files and an LLM picture model are there
   3 Usable scan   size (for the LoRA types), sharpness, compression, broken files (no AI); not usable -> _reserve/
-  4 Sort          pass 1 quick (technical), pass 2 detailed (Ollama: subject, framing, outfit, place, quality,
+  4 Sort          pass 1 quick (technical), pass 2 detailed (the LLM: subject, framing, outfit, place, quality,
                   watermarks); groups of pictures that are too alike, duplicates, detail shots (kept), not good enough
   5 Select        a suggested size, picked by quality first and then by what each picture adds; the rest -> _reserve/
   6 Watermarks and size  keep the shape, scale down to a longest side; per picture: keep or crop; originals in _originals/
@@ -21,7 +21,7 @@ State lives in <dataset>/.lsflow/: dataset.json (setup and step times), scan.jso
 resize.json. Nothing in there is needed by the trainers.
 """
 from __future__ import annotations
-__version__ = "1.281126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import os

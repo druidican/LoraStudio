@@ -17,11 +17,11 @@ What it does (nothing in your scripts or datasets is changed):
   4. tries the winners together, and writes a report (Markdown) next to the launch script.
 
 Test LoRAs go to a temporary folder and are deleted. A variant that runs out of memory or gets a NaN loss is
-reported as such. Close ComfyUI and stop Ollama first, so the video memory is free. Runs take a while: the model
+reported as such. Close ComfyUI and stop the LLM first, so the video memory is free. Runs take a while: the model
 is loaded again for every variant (about 1-3 minutes each, plus the steps).
 """
 from __future__ import annotations
-__version__ = "1.191126i"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import argparse
 import glob
@@ -460,7 +460,7 @@ def test_script(script: Path, depth: str = "quick", steps: int = 15, warm: int =
         vs = [v for v in vs if v["name"] in keep]
     vram = VRAM()
     if vram.used() > 2 * 2 ** 30:
-        say(f"note: {gb(vram.used())} of video memory is already in use (ComfyUI? Ollama?). "
+        say(f"note: {gb(vram.used())} of video memory is already in use (ComfyUI? The LLM?). "
             "Results are better with it free.")
     steps = max(steps, warm + 4)
     results = []

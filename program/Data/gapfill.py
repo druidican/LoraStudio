@@ -2,7 +2,7 @@
 """Fill the gaps the detailed scan found (step 5), for a new version of a LoRA:
 
   too few    pictures of a framing, angle, pose, expression, light, outfit or place: first your own ComfyUI pictures
-             made with this dataset's LoRA (and no other LoRA) are looked through: Ollama tells what each one shows,
+             made with this dataset's LoRA (and no other LoRA) are looked through: the LLM tells what each one shows,
              the same questions as the sort and the detailed scan; what they cannot fill is made new with the LoRA
              (its newest version) through your ComfyUI test-picture workflow, with a prompt written for what is
              missing ("<trigger>, <class word>, close-up portrait, …")
@@ -15,11 +15,11 @@ trained on its own pictures learns its own mistakes harder. The prompts only nam
 outfit and place, never anything about the person's body or looks.
 
 Your pictures with the LoRA (step 5, every purpose, no detailed scan needed): own_pictures lists them, you tick which
-ones Ollama looks at (own_scan: usable or not, and what each shows), then which ones join the repeat folder (own_add,
+ones the LLM looks at (own_scan: usable or not, and what each shows), then which ones join the repeat folder (own_add,
 copies named own_<framing>_N, pinned 'always keep').
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import random
@@ -57,7 +57,7 @@ TOO_MANY = 0.6                                           # one kind is more than
 TOO_MANY_MIN = 6                                         # … and at least this many pictures
 DIR = "gapfill"
 SHARE_WARN = 0.25                                        # warn when more of the repeat folder than this is LoRA-made
-MAX_ASK = 60                                             # pictures Ollama is asked about per search (answers are kept)
+MAX_ASK = 60                                             # pictures the LLM is asked about per search (answers are kept)
 
 
 def _dir(ds) -> Path:
@@ -149,7 +149,7 @@ def prompt(ds, dim: str, value: str) -> str:
 
 # --------------------------------------------------------------------------- looking in your own pictures
 def _ollama() -> tuple[str, str]:
-    """(url, vision model); the model is '' when Ollama cannot look at pictures here."""
+    """(url, vision model); the model is '' when the LLM cannot look at pictures here."""
     import sd_prepare
     import features as FT
     S = F.sg()
@@ -172,7 +172,7 @@ def _sig(p: Path) -> str:
 
 
 def _cache(ds) -> dict:
-    """What Ollama said about your own pictures (kept per dataset, by file, size and time)."""
+    """What the LLM said about your own pictures (kept per dataset, by file, size and time)."""
     try:
         return json.loads((_dir(ds) / "found_cache.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -230,7 +230,7 @@ def search(ds, jobs: list[tuple[str, str, int]], say=None) -> tuple[dict, str]:
         return {}, "No pictures of your own with only this LoRA (scan your ComfyUI picture folders on the LoRA page)."
     url, model = _ollama()
     if not model:
-        return {}, "Your own pictures were not looked through: Ollama is not available (Settings › AI helpers)."
+        return {}, "Your own pictures were not looked through: the LLM is not available (Settings › AI helpers)."
     counts, _, _, _ = DSC.active(ds)
     have = {d: set(c) for d, c in counts.items()}
     need = {(d, v): n for d, v, n in jobs if n > 0}
@@ -251,11 +251,11 @@ def search(ds, jobs: list[tuple[str, str, int]], say=None) -> tuple[dict, str]:
         if w is None:
             if asked >= MAX_ASK:
                 continue
-            say(f"⏳ Looking through your pictures with this LoRA: {i} of {len(cands)} (Ollama)")
+            say(f"⏳ Looking through your pictures with this LoRA: {i} of {len(cands)} (the LLM)")
             try:
                 w = _what(url, model, p, purpose)
             except Exception as e:                       # noqa: BLE001
-                return dict(out), f"Ollama stopped answering while looking through your pictures: {e}"
+                return dict(out), f"The LLM stopped answering while looking through your pictures: {e}"
             cache[sig] = w
             asked += 1
             if asked % 5 == 0:
@@ -343,7 +343,7 @@ def make(ds, jobs: list[tuple[str, str, int]], say=None) -> str:
         return f"❌ ComfyUI does not answer at {url}. Start it and press the button again."
     try:
         import comfyupscale as U
-        U._free_ollama()                                 # Ollama (the search) and the image model share the GPU
+        U._free_ollama()                                 # the LLM (the search) and the image model share the GPU
     except Exception:                                    # noqa: BLE001
         pass
     wf, ffam = CT.workflow(cfg, lo["fam"])
@@ -388,7 +388,7 @@ WHAT_WORDS = ("framing", "angle", "pose", "expression", "lighting", "outfit", "p
 
 def own_pictures(ds) -> list[dict]:
     """Every picture of yours made with this dataset's LoRA alone (any purpose; newest version, highest strength,
-    newest picture first), with what Ollama said about it when it was scanned, and whether it is in the dataset.
+    newest picture first), with what the LLM said about it when it was scanned, and whether it is in the dataset.
     [{"path", "lora", "strength", "what": {…} | None, "added": bool}]"""
     cache = _cache(ds)
     added = set(state(ds).get("own_added") or [])
@@ -422,11 +422,11 @@ def what_text(w: dict | None) -> str:
 
 
 def own_scan(ds, paths: list[str]):
-    """Ollama looks at the ticked pictures (the sort's questions: usable or not, and what each shows). A generator of
+    """The LLM looks at the ticked pictures (the sort's questions: usable or not, and what each shows). A generator of
     progress lines; returns a message. Answers are kept, so a picture is asked about once."""
     url, model = _ollama()
     if not model:
-        return "❌ Ollama cannot look at pictures here (Settings › AI helpers: a model that reads pictures)."
+        return "❌ the LLM cannot look at pictures here (Settings › AI helpers: a model that reads pictures)."
     if F.sg().RUN.running():
         return "❌ A training run is using the GPU: scan when it is done."
     purpose = F.meta(ds).get("purpose") or "character"
@@ -440,12 +440,12 @@ def own_scan(ds, paths: list[str]):
         sig = _sig(p)
         if not sig or sig in cache:
             continue
-        yield f"⏳ Ollama looks at your picture {i} of {len(paths)}: {p.name}"
+        yield f"⏳ the LLM looks at your picture {i} of {len(paths)}: {p.name}"
         try:
             cache[sig] = _what(url, model, p, purpose)
         except Exception as e:                           # noqa: BLE001
             (_dir(ds) / "found_cache.json").write_text(json.dumps(cache), encoding="utf-8")
-            return f"❌ Ollama stopped answering: {e}"
+            return f"❌ the LLM stopped answering: {e}"
         asked += 1
         bad += bool(cache[sig].get("bad"))
         if asked % 5 == 0:

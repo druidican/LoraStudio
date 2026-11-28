@@ -27,10 +27,10 @@ also clone the repository instead: `git clone https://github.com/druidican/LoraS
 | Python | nothing to install: the installer gives LoRA Studio its **own Python 3.12** (with the small tool [uv](https://docs.astral.sh/uv/), inside the LoRA Studio folder; no admin rights, your system Python is not touched) |
 | Graphics card, to train | **AMD Radeon** with ROCm (tested: RX 9070 XT, 16 GB) or **NVIDIA** with CUDA. SDXL, Illustrious and Pony fit 12-16 GB; FLUX and Qwen-Image need more |
 | Disk | about 25 GB with the trainers (PyTorch, sd-scripts, musubi-tuner), about 2 GB without, plus your models |
-| Internet | for the install (downloads PyTorch, the trainers and, if you want them, Ollama and its model) |
+| Internet | for the install (downloads PyTorch, the trainers and, if you want them, the LLM and its model) |
 
 **Optional**
-- [Ollama](https://ollama.com) with a vision model: the detailed sort of your pictures and sentence captions. The
+- a local LLM ([Lemonade](https://lemonade-server.ai), shared with RPGAssistant) with a vision model: the detailed sort of your pictures and sentence captions. The
   installer can install it on Linux.
 - [ComfyUI](https://github.com/comfyanonymous/ComfyUI): test pictures of your LoRAs with your own workflow.
 - A [Hugging Face token](https://huggingface.co/settings/tokens) (a *read* token is enough): for gated models such as
@@ -75,7 +75,7 @@ The installer explains each step as it goes. What it asks:
 2. **sd-scripts** (trains SDXL, Illustrious, Pony, Anima, FLUX.1, SD 1.5, …): *install it for me*, *I have it
    already* (it asks for the folder), or *none*.
 3. **musubi-tuner** (trains Z-Image Turbo and Base, Qwen-Image, FLUX.2): the same three choices.
-4. **Ollama**: install it, use one that is already running, or none.
+4. **the LLM**: install it, use one that is already running, or none.
 5. **Your graphics card**: detected by itself. A computer with both an AMD and an NVIDIA card (most gaming laptops)
    is asked which one to train on.
 
@@ -123,7 +123,7 @@ Windows, which is also how sd-scripts and PyTorch work best on Windows. The inst
 - **AMD Radeon**: training inside WSL needs AMD's *ROCm on WSL* (Radeon RX 7000 or 9000 with a recent Adrenalin
   driver). If your card or driver cannot do that, answer **none** for the trainers: you can still prepare datasets
   and make launch scripts on Windows, and train on a Linux computer.
-- **Ollama** (optional): install it in Windows from [ollama.com/download/windows](https://ollama.com/download/windows)
+- **the local LLM** (optional): install Lemonade in Windows with [its installer](https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi)
   before you run the installer, so it can be found.
 
 ### 2. Run the installer
@@ -136,7 +136,7 @@ Windows, which is also how sd-scripts and PyTorch work best on Windows. The inst
    - Ubuntu opens once and asks you to choose a user name and password (this is a new Linux user, it can be
      anything; remember the password),
    - double-click **`Install LoRA Studio.cmd`** again.
-4. The installer looks at your graphics card and at Ollama, and then runs the Linux installer inside Ubuntu. It asks
+4. The installer looks at your graphics card and at the LLM, and then runs the Linux installer inside Ubuntu. It asks
    the same questions as on Linux (see [above](#2-unpack-and-run-the-installer)). When it asks for your password, it
    is the Ubuntu password from step 3.
 5. At the end it puts a **LoRA Studio** starter on your desktop and writes an install report next to the installer
@@ -161,7 +161,7 @@ Double-click **LoRA Studio** on the desktop. A black window opens, and your brow
 ## macOS
 
 A Mac has neither CUDA nor ROCm, so the trainers are not installed there. LoRA Studio itself works: your datasets,
-the sort and captions (with Ollama), the LoRA library and gallery, and the launch scripts, which you then run on a
+the sort and captions (with the LLM), the LoRA library and gallery, and the launch scripts, which you then run on a
 Linux or Windows computer.
 
 1. Unpack `LoraStudio.zip` (double-click it in the Finder).
@@ -173,7 +173,7 @@ Linux or Windows computer.
    It installs into `~/LoraStudio` with its own Python 3.12; nothing else needs to be installed first.
 3. Start it: `cd ~/LoraStudio && ./start.sh` (your browser opens LoRA Studio).
 
-Ollama for the Mac: [ollama.com/download/mac](https://ollama.com/download/mac); answer *it is installed* when the
+The local LLM for the Mac: [Lemonade](https://lemonade-server.ai); answer *it is installed* when the
 installer asks.
 
 ---
@@ -190,7 +190,7 @@ installer asks.
      Missing model files can later be downloaded from Hugging Face in **Settings › Model files**.
    - **ComfyUI**: your LoRA folder and the folder ComfyUI saves its pictures in.
    - **Hugging Face token**: only needed for gated models and downloads.
-   - **Ollama**: its address and the vision model (for example `qwen2.5vl:7b`).
+   - **the local LLM**: install Lemonade and the default vision model, or skip it.
    - **Backups**: where *Settings › Backup* saves backups.
    - Instead of all this you can **import a backup** from another LoRA Studio (see below).
 3. LoRA Studio opens on the **Collection**. Open **Settings › Health check** first: it lists anything that is not
@@ -249,7 +249,7 @@ Hugging Face token.
 Make a backup first (above) if you might want your settings again.
 
 - **Linux** and **macOS**: delete the folder: `rm -rf ~/LoraStudio` (its own Python goes with it). Your datasets, LoRAs and models are in your own folders and
-  stay. Ollama, if the installer put it there, has its own uninstall (see [ollama.com](https://ollama.com)).
+  stay. The local LLM, if the installer put it there: `sudo apt remove lemonade-server`.
 - **Windows**: delete the **LoRA Studio** starter from the desktop, then in a Windows terminal:
   `wsl -d Ubuntu-24.04 -- rm -rf ~/LoraStudio`. To remove Ubuntu completely (this deletes **everything** inside it,
   also any datasets you copied in): `wsl --unregister Ubuntu-24.04`.

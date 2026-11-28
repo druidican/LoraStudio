@@ -3,7 +3,7 @@
 """LoRA Studio self-test: a quick check of the main parts, without training and without changing anything of yours.
 
     ./venv/bin/python selftest.py          (in the program folder; -v prints every check)
-    ./venv/bin/python selftest.py --machine            (check THIS computer: GPU, trainers, model files, Ollama,
+    ./venv/bin/python selftest.py --machine            (check THIS computer: GPU, trainers, model files, the LLM,
                                                         ComfyUI, then a 10-step training; see machinecheck.py)
     ./venv/bin/python selftest.py --machine --no-train (the same without the training)
 
@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.281126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -863,7 +863,7 @@ def _features():
     try:
         FT._CACHE["data"] = {"ollama": "none", "sd_scripts": "existing", "musubi": "none"}
         need(not FT.have("ollama") and FT.have("sd_scripts") and not FT.have("musubi"), "have() reads features.json wrong")
-        need(FT.label("Tags", "ollama") == "Tags (Ollama missing)", "label() does not add '(Ollama missing)'")
+        need(FT.label("Tags", "ollama") == "Tags (LLM missing)", "label() does not add '(LLM missing)'")
         need(FT.can_train("sdxl") and not FT.can_train("zimage"), "can_train() picks the wrong trainer")
         need(not FT.can_train_text('MUSUBI_DIR="x"') and FT.can_train_text('SD_SCRIPTS_DIR="x"'), "can_train_text() wrong")
         FT._CACHE["data"] = {}
@@ -871,6 +871,38 @@ def _features():
     finally:
         FT._CACHE.clear(); FT._CACHE.update(saved)
     return ", ".join(f"{n} {'yes' if ok else 'missing'}" for n, _, ok in FT.summary())
+
+
+@check("the shared LLM: model lists never start it, old Ollama names are mapped")
+def _llmlink():
+    import json as _j
+    import tempfile
+    import urllib.request
+    import llmlink as L
+    keep = (L.CONF, L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE, L.server_exe, L.health)
+    with tempfile.TemporaryDirectory() as td:
+        L.CONF = Path(td)
+        L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE = (L.CONF / "s.json", L.CONF / "st.json",
+                                                               L.CONF / "c", L.CONF / "l.log")
+        L.health = lambda fresh=False: None                  # the server is off
+        L.server_exe = lambda: None                          # and not installed
+        try:
+            L._set_state(models=["user.Qwen2.5-VL-7B-abliterated"])
+            r = urllib.request.Request("http://127.0.0.1:11434/api/tags")
+            with L.urlopen(r, timeout=2) as a:
+                names = [m["name"] for m in _j.loads(a.read())["models"]]
+            need(names == ["user.Qwen2.5-VL-7B-abliterated"], f"the model list while off: {names}")
+            need(L.resolve("huihui_ai/qwen2.5-vl-abliterated:7b", True) == "user.Qwen2.5-VL-7B-abliterated",
+                 "an old Ollama name is not mapped")
+            need(L.resolve("something-else", True) == L.settings()["roles"]["vision"], "unknown names: not the default")
+            try:
+                L.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/chat", data=b'{"model": "x"}'), timeout=2)
+                need(False, "a question without Lemonade must say it is not installed")
+            except L.LLMError as e:
+                need("not installed" in str(e), f"wrong message: {e}")
+        finally:
+            L.CONF, L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE, L.server_exe, L.health = keep
+    return "lists from the last list seen, names mapped, a clear message when it is missing"
 
 
 @check("the training venv check finds a ROCm part that does not fit PyTorch")
@@ -898,7 +930,7 @@ def _venvcheck():
     return VC.LAST.get("text", "")
 
 
-@check("WD tagger: tags cleaned like Ollama's (trigger first, traits out, 1girl kept)")
+@check("WD tagger: tags cleaned like the LLM's (trigger first, traits out, 1girl kept)")
 def _wdtags():
     import captioner as C
     line, dropped = C.clean_tags("1girl, solo, blue_eyes, blonde_hair, smile, 1. outdoors", "selftest",

@@ -11,7 +11,7 @@ LoRA Studio has been tested on Linux with an AMD Radeon (ROCm). Anything else is
 |---|---|
 | **NVIDIA** on Linux | the CUDA install of PyTorch and both trainers |
 | A **laptop with two GPUs** | the question which GPU to train on |
-| **Windows** (NVIDIA or AMD) | the whole Windows installer: WSL2, the desktop starter, Ollama in Windows |
+| **Windows** (NVIDIA or AMD) | the whole Windows installer: WSL2, the desktop starter, the LLM in Windows |
 | **No GPU**, or no trainers | the greyed-out parts: does it stay clear what is missing and why? |
 | **macOS** | the install without trainers: its own Python 3.12, start.sh, the greyed-out training parts |
 

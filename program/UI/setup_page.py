@@ -2,7 +2,7 @@
 """The setup page (first start, or ./start.sh --setup) and the notice shown once before anything else.
 The questions and what is written are in firstrun.py; this file only draws them."""
 from __future__ import annotations
-__version__ = "1.191126c"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import time
 
@@ -168,22 +168,29 @@ def build(hint: dict):
                     k_note.content = f"✖ Could not check it ({type(e).__name__}); it is saved anyway when you continue."
             ui.button("Test the token", on_click=test_token).props("outline dense no-caps")
 
-        with step_col():                                 # 6 ollama
-            ui.markdown("### 6. Ollama (optional)\nA local Ollama with a vision model (for example `qwen2.5vl:7b`) "
-                        "writes captions and checks dataset pictures. Without it, everything else works.")
-            with ui.row().classes("w-full items-center gap-2 no-wrap"):
-                v["ollama_url"] = ui.input("Ollama address", value=hint["ollama"]).props("outlined dense").classes("grow")
-                look = ui.button("Look for models").props("outline dense no-caps")
-            v["ollama_model"] = ui.select(hint["ollama_models"], label="Vision model for captions", new_value_mode="add",
-                                          value=hint["ollama_models"][0] if hint["ollama_models"] else None) \
-                .props("outlined dense").classes("w-full")
+        with step_col():                                 # 6 the local LLM (Lemonade, shared with RPGAssistant)
+            import llmlink as L
+            ui.markdown("### 6. Local LLM (optional)\nLemonade runs a vision model that writes captions and checks "
+                        "dataset pictures. RPGAssistant uses the same one. It is off until a step needs it and stops "
+                        "by itself afterwards. Without it, everything else works.")
+            v["ollama_url"] = ui.input("Address", value=L.url()).props("outlined dense readonly").classes("w-full")
+            v["ollama_url"].set_visibility(False)
+            names = hint["ollama_models"] or [m["name"] for m in L.settings()["models"]]
+            v["ollama_model"] = ui.select(names, label="Vision model for captions", new_value_mode="add",
+                                          value=names[0] if names else None).props("outlined dense").classes("w-full")
             o_note = ui.markdown(hint["ollama_note"])
+            with ui.row().classes("w-full items-center gap-2"):
+                inst = ui.button("Install Lemonade and the default model").props("outline dense no-caps")
+                inst.set_visibility(not L.installed())
 
-            async def look_ollama():
-                ms, n = await run.io_bound(FR.ollama_models, v["ollama_url"].value.strip())
-                v["ollama_model"].set_options(ms, value=ms[0] if ms else None)
-                o_note.content = n
-            look.on_click(look_ollama)
+            async def install_llm():
+                o_note.content = "Installing … (a password window may open; the model download continues in the background)"
+                try:
+                    o_note.content = "✔ " + await run.io_bound(L.install)
+                except Exception as e:                   # noqa: BLE001
+                    o_note.content = f"✖ {e}"
+                inst.set_visibility(not L.installed())
+            inst.on_click(install_llm)
 
         with step_col():                                 # 7 backups
             ui.markdown("### 7. Backups\nWhere **Settings › Backup** saves backups of your settings and LoRA Studio's "
@@ -272,7 +279,7 @@ def build(hint: dict):
                 row("LoRA folders", ", ".join(f"`{x}`" for x in lines(val("loras"))) or "*skipped*"),
                 row("ComfyUI pictures", f"`{val('pictures')}`" if val("pictures") else "*skipped*"),
                 row("Hugging Face token", "entered" if (val("token") or "").strip() else "*skipped*"),
-                row("Ollama", f"`{om}` at `{val('ollama_url')}`" if om else "*skipped*"),
+                row("Local LLM", f"`{om}`" if om else "*skipped*"),
                 row("Backups", f"`{val('backup')}`" if val("backup") else "`~/LoraStudio-backups`")]
         return "\n".join(rows) + "\n\nEverything can be changed later in **Settings**."
 

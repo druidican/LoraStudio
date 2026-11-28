@@ -12,7 +12,7 @@ Settings › Test pictures (ComfyUI) › Upscale workflow: you give LoRA Studio 
 The result is taken back from its Save Image node. ComfyUI's own models, GGUF files and settings stay yours.
 """
 from __future__ import annotations
-__version__ = "1.101126"  # LoRA Studio version, see version.py
+__version__ = "1.281126d"  # LoRA Studio version, see version.py
 
 import json
 import shutil
@@ -261,7 +261,7 @@ def upscale(src: Path, dst: Path, target_short: int, timeout: float = 1800) -> d
 
 
 def _free_ollama():
-    """The vision model of the sort and SeedVR2 do not fit in video memory together: unload Ollama's models."""
+    """The vision model of the sort and SeedVR2 do not fit in video memory together: unload the LLM's models."""
     try:
         import ollamactl
         ollamactl.stop_all()
