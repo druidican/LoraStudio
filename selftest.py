@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.281126b"  # LoRA Studio version, see version.py
+__version__ = "1.281126c"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -503,6 +503,23 @@ def _export_check():
     need(LX.check_step([], f, sha)[0] == "✔", LX.check_step([], f, sha))
     need(LX.check_step([], f, "0" * 64)[0] == "❌", "another hash")
     return "missing run, hash, metadata"
+
+
+@check("rough sort of a big dataset: the best kept, the rest to _reserve, and back")
+def _rough():
+    import dsflow as F
+    import dssort
+    before = len(F.candidates(DS))
+    need(before >= 4, f"{before} pictures")
+    lines = list(dssort.rough_run(DS, F.meta(DS)["types"] or ["sdxl"], 3))
+    try:
+        need(lines[-1] == "done" and lines[-2].startswith("✔"), lines[-2:])
+        need(len(F.candidates(DS)) == 3 and dssort.rough_info(DS)["kept"] == 3, len(F.candidates(DS)))
+    finally:
+        msg = dssort.rough_undo(DS)
+    need(len(F.candidates(DS)) == before and dssort.rough_info(DS) is None, msg)
+    need(dssort.rough_target(DS) >= 40, dssort.rough_target(DS))
+    return f"3 of {before} kept, all back; keeps {dssort.rough_target(DS)} for this dataset"
 
 
 @check("launch script names count up (V1, V2, ...)")

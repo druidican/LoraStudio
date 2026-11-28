@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.281126b"
-VERSION = "1.281126b"
+__version__ = "1.281126c"
+VERSION = "1.281126c"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126",
-    "version.py": "1.281126b",
+    "version.py": "1.281126c",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.271126b",
     "program/Training/sd_script.py": "1.261126b",
@@ -55,7 +55,7 @@ RELEASE: dict = {
     "program/Data/pictools.py": "1.191126b",
     "program/Data/pictools_worker.py": "1.191126b",
     "program/Gallery/picgallery.py": "1.011126",
-    "program/Data/trim.py": "1.111126g",
+    "program/Data/trim.py": "1.281126c",
     "program/Data/housekeeping.py": "1.011126",
     "program/Gallery/completed.py": "1.131126b",
     "program/Gallery/model_guide.py": "1.261126b",
@@ -68,14 +68,14 @@ RELEASE: dict = {
     "program/UI/setup_page.py": "1.191126c",
     "program/UI/pg_home.py": "1.271126",
     "program/UI/pg_datasets.py": "1.281126b",
-    "program/UI/ds_steps.py": "1.271126",
+    "program/UI/ds_steps.py": "1.281126c",
     "program/UI/ds_train.py": "1.241126",
     "program/UI/ds_results.py": "1.271126c",
     "program/UI/ds_review.py": "1.271126c",
     "program/Training/sdqueue.py": "0",
     "program/Training/sdloss.py": "0",
     "program/Data/dsfiles.py": "0",
-    "program/Data/dssort.py": "0",
+    "program/Data/dssort.py": "1.281126c",
     "program/Data/dsresize.py": "0",
     "program/Data/dscaptions.py": "0",
     "program/Data/dsworn.py": "0",
@@ -107,7 +107,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.201126e",
-    "selftest.py": "1.281126b",
+    "selftest.py": "1.281126c",
     "program/Settings/machinecheck.py": "1.221126",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.131126b",
@@ -125,6 +125,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.281126c", "Step 4: a rough sort for big datasets (more than 300 pictures). Without Ollama it keeps the best pictures by quality and variety (about twice what Select picks, 100 for a character; you can change it) and moves the rest to _reserve; then the full sort only asks Ollama about those. Put them back undoes it."),
     ("1.281126b", "New dataset › Find a person: pick the person's face in one or more reference pictures, scan a folder and its subfolders, and the pictures with that face are suggested (slider for looser or stricter, click to change one by hand). Name the dataset and Make: the chosen pictures are copied into a new dataset and you go on with step 2. The face models (InsightFace buffalo_l, non-commercial use) are downloaded the first time; it runs on the processor. Needs the new package onnxruntime: start.sh installs it by itself."),
     ("1.281126", "The phone page (/m) works again: the clean-up of 1.271126b had removed the line that adds it. The self-test now checks that the phone page answers."),
     ("1.271126e", "Test pictures: a workflow's own model loader keeps all its settings (for example an int8 loader such as OTUNetLoaderW8A8: model type, LoRA mode, quantization …); settings it does not say get ComfyUI's defaults. Read your workflow again in Settings › Test pictures."),

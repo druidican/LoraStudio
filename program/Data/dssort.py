@@ -5,7 +5,7 @@ sort_run, the result in .lsflow/), and Select (rank: a varied set of the wanted 
 moves the rest to _reserve/). active_sort gives the sort's entries of the pictures that train now.
 """
 from __future__ import annotations
-__version__ = "0"  # LoRA Studio version, see version.py
+__version__ = "1.281126c"  # LoRA Studio version, see version.py
 
 import re
 import time
@@ -59,6 +59,141 @@ def back_from_reserve(ds) -> tuple[int, list]:
 def reserve_count(ds) -> int:
     import trim
     return len(trim.reserve_list(F.root(ds))) if ds else 0
+
+
+# --------------------------------------------------------------------------- 4 Sort, rough first for big datasets
+ROUGH_FROM = 300                                         # more pictures than this: step 4 offers the rough sort
+
+
+def rough_target(ds) -> int:
+    """How many pictures the rough sort keeps: about twice what Select picks for this LoRA type and purpose (the top
+    of its usual range), so Select still has a choice."""
+    _, rng, _ = suggest_size(ds, {"pics": {}})
+    try:
+        return 2 * int(re.findall(r"\d+", rng)[-1])
+    except IndexError:
+        return 100
+
+
+def rough_info(ds) -> dict | None:
+    return F._load(ds, "rough.json")
+
+
+def rough_run(ds, types, keep_n: int):
+    """Generator: the rough sort of a big dataset, without Ollama: size, sharpness and duplicates, then the picture
+    tools' quality score; the best keep_n by quality and variety (a picture much like one already kept counts less)
+    stay, the rest go to _reserve/ (Put them back: rough_undo). Your pins win. Yields progress lines, then "done"."""
+    F.STOP.clear()
+    imgs = F.candidates(ds)
+    keep_n = max(1, int(keep_n or 100))
+    if len(imgs) <= keep_n:
+        yield f"Only {len(imgs)} pictures: nothing to sort out roughly."
+        yield "done"
+        return
+    side = F.min_side(types)
+    yield f"Rough sort · size, sharpness and duplicates of {len(imgs)} pictures …"
+    tech = DC.technical(imgs, side)
+    pins = F.pins(ds)
+    tools = F.tools_ok()
+    A, note = {}, ""
+    if tools:
+        import pictools
+        try:
+            for i in range(0, len(imgs), 16):
+                if F.STOP.is_set():
+                    yield "Stopped: nothing was moved."
+                    yield "done"
+                    return
+                yield f"Rough sort · rating quality: {min(i + 16, len(imgs))} of {len(imgs)}"
+                A.update(pictools.analyze(imgs[i:i + 16]))
+        except Exception as e:                           # noqa: BLE001
+            A, note = {}, f" (picture tools: {e}; by sharpness and size only)"
+    sharp = sorted(r.get("sharp") or 0 for r in tech.values())
+    sizes = sorted(min(r.get("w") or 0, r.get("h") or 0) for r in tech.values())
+
+    def pct(v, arr):
+        import bisect
+        return bisect.bisect_left(arr, v) / max(1, len(arr) - 1)
+
+    purpose = DC.base_purpose(F.meta(ds).get("purpose") or "character")
+    score = {}
+    for p, r in tech.items():
+        k = str(p)
+        bad = any(sv == DC.BAD for sv, _ in r["issues"])
+        dup = any("duplicate" in t for _, t in r["issues"])
+        v = pct(r.get("sharp") or 0, sharp) + 0.5 * pct(min(r.get("w") or 0, r.get("h") or 0), sizes)
+        a = A.get(k)
+        if a:
+            v += float(a.get("aes") or 0)                # the quality score (about 1-10) counts most
+            n = len(a.get("persons") or [])
+            if purpose == "character" and n != 1:        # a character: one person in the picture is best
+                v -= 1.0 if n == 0 else 0.5
+        v -= 100 if bad else (3 if dup else 0)
+        score[k] = v
+    keep = [k for k in score if pins.get(Path(k).name) == "keep"]
+    pool = sorted((k for k in score if k not in keep and pins.get(Path(k).name) != "never"), key=lambda k: -score[k])
+    yield "Rough sort · choosing the best and most varied pictures …"
+    vecs = {}
+    if A:
+        import pictools
+        vecs = {k: pictools.emb(A[k]) for k in score if k in A and A[k].get("emb")}
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+    if vecs and np is not None:                          # greedy: best score, minus closeness to what is kept
+        keys = [k for k in pool if k in vecs]
+        rest_ = [k for k in pool if k not in vecs]
+        M = np.array([vecs[k] for k in keys], dtype="float32")
+        adj = np.array([score[k] for k in keys], dtype="float32")
+        near = np.zeros(len(keys), dtype="float32")
+        for k in keep:
+            if k in vecs:
+                near = np.maximum(near, M @ np.array(vecs[k], dtype="float32"))
+        taken = np.zeros(len(keys), dtype=bool)
+        while len(keep) < keep_n and not taken.all():
+            v = adj - 10.0 * np.clip(near - 0.80, 0, None)   # 0.95 alike: 1.5 less
+            v[taken] = -1e9
+            i = int(v.argmax())
+            if adj[i] < -50:                             # only unusable pictures are left
+                break
+            taken[i] = True
+            keep.append(keys[i])
+            near = np.maximum(near, M @ M[i])
+        for k in rest_:
+            if len(keep) >= keep_n:
+                break
+            if score[k] > -50:
+                keep.append(k)
+    else:
+        for k in pool:
+            if len(keep) >= keep_n or score[k] < -50:
+                break
+            keep.append(k)
+    kept = set(keep)
+    out = [k for k in score if k not in kept]
+    if F.STOP.is_set():
+        yield "Stopped: nothing was moved."
+        yield "done"
+        return
+    n, errors = move_to_reserve(ds, out)
+    info = {"at": time.strftime("%Y-%m-%d %H:%M"), "from": len(imgs), "kept": len(kept), "target": keep_n,
+            "moved": [str(Path(k).parent / Path(k).name.split(".")[0]) for k in out], "tools": bool(A)}
+    F._save(ds, "rough.json", info)
+    yield (f"✔ Rough sort: kept the best {len(kept)} of {len(imgs)} pictures, {n} moved to _reserve"
+           + (f" ({len(errors)} could not be moved: {errors[0]})" if errors else "") + note + ".")
+    yield "done"
+
+
+def rough_undo(ds) -> str:
+    """The pictures the rough sort moved go back to the repeat folders."""
+    import trim
+    info = rough_info(ds)
+    if not info:
+        return "No rough sort to undo."
+    n, errors = trim.move_back(F.root(ds), set(info.get("moved") or []))
+    (F._flow(ds) / "rough.json").unlink(missing_ok=True)
+    return f"✔ {n} pictures are back in the repeat folders" + (f"; {len(errors)} could not be moved." if errors else ".")
 
 
 # --------------------------------------------------------------------------- 4 Sort

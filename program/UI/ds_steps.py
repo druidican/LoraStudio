@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.271126"  # LoRA Studio version, see version.py
+__version__ = "1.281126c"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -309,9 +309,10 @@ def step4(page):
                     "in step 5. About twice the time of the sort.", value=bool(m.get("detailed_scan")),
                     on_change=lambda e: DSC.set_enabled(ds, e.value))
     status = ui.label("").classes("ls-note")
+    rough = rough_card(ds, lambda: sort(rough_n=rough.keep.value), lambda: sort(rough_n=rough.keep.value, only=True))
     box = ui.html(V.s4_html(ds), sanitize=False).classes("w-full")
 
-    async def sort():
+    async def sort(rough_n=0, only=False):
         mm = F.meta(ds)
         if not mm["types"]:
             status.text = "Set the LoRA type first (step 2, Setup)."
@@ -319,6 +320,15 @@ def step4(page):
         url, model = sd_prepare.oc_settings()
 
         def lines():
+            last = ""
+            if rough_n:                                  # a big dataset: the rough sort first
+                for line in dssort.rough_run(ds, mm["types"], int(rough_n)):
+                    if line == "done":
+                        break
+                    yield line if line.startswith("✔") else f"⏳ {line}"
+                    last = line
+                if F.STOP.is_set() or only or not last.startswith("✔"):
+                    return
             for line in dssort.sort_run(ds, mm["types"], mm["purpose"], mm["wm_removed"], url, model):
                 if line == "done":
                     break
@@ -332,14 +342,58 @@ def step4(page):
                         return
                     yield f"⏳ {line}"
             yield ""
-        await stream(lines(), lambda line: setattr(status, "text", line))
+        await stream(lines(), lambda line: setattr(status, "text", line) if line else None)
         box.content = V.s4_html(ds)
+        rough.draw()
         page.bar.content = V.bar_html(page.s)
         page.draw_menu()
     with ui.row().classes("items-center gap-2"):
         ui.button("Sort" if ol else "Sort (quick pass only)", on_click=sort).props("unelevated dense no-caps color=primary")
         ui.button("Stop", on_click=F.STOP.set).props("flat dense no-caps color=negative")
     ui.button("Continue to Select →", on_click=lambda: page.go(step=5)).props("unelevated no-caps color=primary")
+
+
+class rough_card:
+    """Step 4, big datasets (more than dssort.ROUGH_FROM pictures): the rough sort first, without Ollama."""
+
+    def __init__(self, ds, run_both, run_rough):
+        self.ds = ds
+        self.card = ui.card().props("flat bordered").classes("ls-card w-full gap-2")
+        with self.card:
+            self.title = ui.label("").classes("font-semibold")
+            self.text = note("")
+            with ui.row().classes("items-center gap-2") as self.ask:
+                self.keep = ui.number("Keep", value=dssort.rough_target(ds), min=10, precision=0) \
+                    .props("outlined dense").classes("w-28")
+                ui.button("Rough sort, then the full sort", on_click=run_both) \
+                    .props("unelevated dense no-caps color=primary")
+                ui.button("Rough sort only", on_click=run_rough).props("outline dense no-caps")
+            with ui.row().classes("items-center gap-2") as self.done:
+                ui.button("Put them back", on_click=self.undo).props("outline dense no-caps")
+            self.msg = note("")
+        self.draw()
+
+    def draw(self):
+        info = dssort.rough_info(self.ds)
+        n = len(F.candidates(self.ds))
+        self.card.set_visibility(bool(info) or n > dssort.ROUGH_FROM)
+        self.ask.set_visibility(not info)
+        self.done.set_visibility(bool(info))
+        if info:
+            self.title.text = f"Rough sort: kept {info['kept']} of {info['from']} pictures ({info['at']})"
+            self.text.text = (f"The other {len(info.get('moved') or [])} are in _reserve/. Put them back to sort all of "
+                              "them (the full sort then asks Ollama about every picture).")
+        else:
+            self.title.text = f"A big dataset: {n} pictures"
+            self.text.text = ("The full sort asks Ollama about every picture, which takes hours at this size. The rough "
+                              "sort first keeps the best pictures by quality and variety without Ollama (sharp, big "
+                              "enough, no duplicates, the picture tools' quality score, not many alike) and moves the "
+                              "rest to _reserve/; your pins win. Keep: about twice what Select picks for this LoRA "
+                              "type and purpose, so Select still has a choice.")
+
+    def undo(self):
+        self.msg.text = dssort.rough_undo(self.ds)
+        self.draw()
 
 
 # --------------------------------------------------------------------------- 5 Select

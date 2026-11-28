@@ -148,6 +148,12 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   rescores at once; small face crops in `userdata/gui_cache/facefind/`. Clicks flip a picture (`fftog|path` → route →
   `on_fftog`). *Make the dataset* = `dsflow.create(pictures=…)` (copies, captions too), then step 2; `FF.unload()`
   frees the memory.
+- **Rough sort** (1.281126c, `dssort.rough_run` / `rough_undo`, step 4 `ds_steps.rough_card`): more than
+  `ROUGH_FROM` (300) pictures → offered before the full sort (owner: Ollama per picture takes hours). No Ollama:
+  `DC.technical` + `pictools.analyze` (cached, so the full sort reuses it); score = quality + sharpness/size
+  percentiles, a character wants one person; greedy variety by CLIP embedding (alike > 0.80 costs); pins win; keep =
+  2× the top of `suggest_size`'s range; the rest via `trim.move_to_reserve`, listed in `.lsflow/rough.json`;
+  undo moves back only those (`trim.move_back(only=)`).
 - `tools/make_test_world.py` makes an invented world with a pretend sd-scripts (runs end to end in seconds, writes a
   loss log, so Results and the manual pictures look real).
 - **Class word** (step 2, characters): sentence captions begin "trigger, a <class word>, …" (`captioner.with_class`).

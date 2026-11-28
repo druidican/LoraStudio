@@ -130,6 +130,16 @@ that show the character equally well. Three pictures are asked at once (Ollama a
 up for it, see Settings › AI helpers), about a second or two per picture. Without Ollama only pass 1 runs,
 and step 5 then picks by quality alone.
 
+**A big dataset** (more than 300 pictures): asking Ollama about every picture takes hours, so step 4 offers the
+**rough sort** first. Without Ollama it keeps the best pictures and moves the rest to `_reserve/`. Best means sharp,
+big enough, not a duplicate, a good quality score from the picture tools, and for a character one person in the
+picture; a picture much like one already kept counts less, so the kept ones vary. Your 📌 and ⛔ pins win. *Keep*
+starts at about twice what step 5 (Select) picks for this LoRA type and purpose (100 for a character), so Select
+still has a choice. *Rough sort, then the full sort* runs both; *Rough sort only* stops after it. *Put them back*
+returns the pictures the rough sort moved (only those).
+
+![Step 4: the rough sort of a big dataset](img/rough.jpg)
+
 **Detailed scan** (characters; tick it above *Sort*, it is remembered per dataset): after the sort, LoRA Studio
 looks at the dataset as a whole. Its questions (angle, pose, expression, light, where the face is and a detail worth
 a close-up) are asked together with the sort's, in one look at each picture, so it adds little time; only pictures

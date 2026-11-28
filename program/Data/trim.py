@@ -16,7 +16,7 @@
    (sd-scripts ignores that folder). "Move all back" undoes it.
 """
 from __future__ import annotations
-__version__ = "1.111126g"  # LoRA Studio version, see version.py
+__version__ = "1.281126c"  # LoRA Studio version, see version.py
 
 import hashlib
 import json
@@ -323,8 +323,9 @@ def reserve_list(root: Path) -> list:
     return sorted(p for p in d.rglob("*") if p.is_file() and p.suffix.lower() in DC.IMG_EXT) if d.is_dir() else []
 
 
-def move_back(root: Path) -> tuple:
-    """Every picture in _reserve back to where it came from (or its repeat folder of the same name)."""
+def move_back(root: Path, only=None) -> tuple:
+    """Every picture in _reserve back to where it came from (or its repeat folder of the same name); only: just these
+    pictures (their original paths), with their captions."""
     root = Path(root)
     res_dir = root / RESERVE
     try:
@@ -335,6 +336,8 @@ def move_back(root: Path) -> tuple:
     for f in sorted(p for p in res_dir.rglob("*") if p.is_file() and p.name != MOVED_FILE) if res_dir.is_dir() else []:
         rel = str(f.relative_to(root))
         dest = root / log.get(rel, str(f.relative_to(res_dir)))
+        if only is not None and str(dest.parent / dest.name.split(".")[0]) not in only:
+            continue
         if dest.exists():
             dest = dest.with_name(f"{dest.stem}_back{dest.suffix}")
         try:
