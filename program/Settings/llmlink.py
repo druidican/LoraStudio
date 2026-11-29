@@ -18,7 +18,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.291126"  # LoRA Studio version, see version.py
+__version__ = "1.291126b"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -292,6 +292,11 @@ def register(app: str) -> None:
                                                                    "since": time.time()}), encoding="utf-8")
     import atexit
     atexit.register(unregister)
+    try:
+        if installed():
+            install_menu()
+    except Exception:                                    # noqa: BLE001
+        pass
     if not _APP["watch"]:
         _APP["watch"] = True
         threading.Thread(target=_watch, daemon=True, name="llmlink-idle").start()
@@ -336,10 +341,28 @@ def idle_left() -> float | None:
     return max(0.0, float(_state().get("last_use") or 0) + mins * 60 - time.time())
 
 
+_SEEN = {"count": None}
+
+
+def _activity() -> None:
+    """Any request to the server (also from Lemonade's own page) counts as use: /v1/stats counts them."""
+    try:
+        st = _http("/v1/stats", timeout=3)
+    except Exception:                                    # noqa: BLE001
+        return
+    n = st.get("request_count_total")
+    busy_now = ((st.get("live") or {}).get("active_requests") or 0) > 0
+    if busy_now or (_SEEN["count"] is not None and n != _SEEN["count"]):
+        _set_state(last_use=time.time())
+    _SEEN["count"] = n
+
+
 def _watch() -> None:
     while True:
         time.sleep(30)
         try:
+            if alive():
+                _activity()
             left = idle_left()
             if left is not None and left <= 0 and alive() and not busy():
                 stop()
@@ -714,9 +737,134 @@ def install(then_models: bool = True) -> str:
             raise LLMError("Could not install Lemonade" + (f": {r.stderr.strip()[-300:]}" if r.stderr else "")
                            + "\nRun these in a terminal instead:\n" + install_text())
         msg = "Installed Lemonade."
+    try:
+        install_menu()
+    except Exception:                                    # noqa: BLE001
+        pass
     if then_models:
         msg += " " + setup_defaults()
     return msg
+
+
+# ---- the menu icon: Lemonade's own page in an app window ----------------------------------------------------------
+MENU_VERSION = 1                                         # raise when the icon, the entry or open_page change
+HOME_COPY = (Path(os.environ.get("APPDATA") or HOME / "AppData/Roaming") / "shared-llm" if WINDOWS
+             else Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "shared-llm")
+DESKTOP_FILE = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "applications" / "lemonade-llm.desktop"
+ICON_FILE = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "icons/hicolor/scalable/apps/lemonade-llm.svg"
+ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<circle cx="32" cy="32" r="29" fill="#f2c94c"/><circle cx="32" cy="32" r="24" fill="#fff6c8"/>
+<g fill="#f7d96b" stroke="#fff6c8" stroke-width="2">
+<path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z"/><path d="M32 32 L51 21 A22 22 0 0 1 51 43 Z"/>
+<path d="M32 32 L51 43 A22 22 0 0 1 32 54 Z"/><path d="M32 32 L32 54 A22 22 0 0 1 13 43 Z"/>
+<path d="M32 32 L13 43 A22 22 0 0 1 13 21 Z"/><path d="M32 32 L13 21 A22 22 0 0 1 32 10 Z"/></g>
+<circle cx="32" cy="32" r="3" fill="#fff6c8"/></svg>
+"""
+
+
+def install_menu(force: bool = False) -> str:
+    """Put 'Lemonade (local LLM)' in the app menu (Linux) or the Start menu (Windows). It starts the LLM when it is off
+    and opens Lemonade's own page in an app window; the LLM still stops by itself when unused. Uses a copy of this
+    file, so it works without either program running."""
+    copy = HOME_COPY / "llmlink.py"
+    stamp = HOME_COPY / "menu.json"
+    me = Path(__file__).resolve()
+    if copy.is_file() and copy.resolve() != me and copy.read_bytes() != me.read_bytes():
+        shutil.copyfile(me, copy)                        # a newer program brought a newer llmlink
+    if not force and _read(stamp).get("version", 0) >= MENU_VERSION and copy.is_file() and \
+            (WINDOWS or DESKTOP_FILE.is_file()):
+        return "The menu icon is there."
+    HOME_COPY.mkdir(parents=True, exist_ok=True)
+    if copy.resolve() != me:
+        shutil.copyfile(me, copy)
+    if WINDOWS:
+        py = Path(sys.executable)
+        pyw = py.with_name("pythonw.exe") if py.with_name("pythonw.exe").is_file() else py
+        lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Lemonade (local LLM).lnk"
+        ps = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');$s.TargetPath='{pyw}';"
+              f"$s.Arguments='\"{copy}\" open';$s.Description='Lemonade (local LLM): start it and open its page';$s.Save()")
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    else:
+        ICON_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ICON_FILE.write_text(ICON_SVG, encoding="utf-8")
+        py = "/usr/bin/python3" if Path("/usr/bin/python3").is_file() else (shutil.which("python3") or sys.executable)
+        DESKTOP_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DESKTOP_FILE.write_text(f"""[Desktop Entry]
+Type=Application
+Name=Lemonade (local LLM)
+GenericName=Local LLM
+Comment=Start the local LLM shared by LoRA Studio and RPGAssistant and open its page
+Exec={py} "{copy}" open
+Icon={ICON_FILE}
+Terminal=false
+Categories=Development;Utility;
+Keywords=AI;LLM;Lemonade;Ollama;
+StartupNotify=true
+Actions=stop;
+
+[Desktop Action stop]
+Name=Stop the local LLM
+Exec={py} "{copy}" stop
+""", encoding="utf-8")
+        os.chmod(DESKTOP_FILE, 0o755)
+        if shutil.which("update-desktop-database"):
+            subprocess.run(["update-desktop-database", str(DESKTOP_FILE.parent)], capture_output=True)
+    _write(stamp, {"version": MENU_VERSION, "made": time.time()})
+    return "Added Lemonade to the app menu."
+
+
+def _app_window(link: str) -> None:
+    """Open a page as an app window (no tabs, no address bar) in a Chromium browser; else the normal browser."""
+    if WINDOWS:
+        for exe in (Path(os.environ.get("ProgramFiles(x86)") or "") / "Microsoft/Edge/Application/msedge.exe",
+                    Path(os.environ.get("ProgramFiles") or "") / "Microsoft/Edge/Application/msedge.exe"):
+            if exe.is_file():
+                subprocess.Popen([str(exe), f"--app={link}"])
+                return
+        os.startfile(link)                               # noqa: S606 (Windows only)
+        return
+    for cmd in (["brave-browser"], ["brave"], ["chromium"], ["chromium-browser"], ["google-chrome"],
+                ["microsoft-edge"]):
+        if shutil.which(cmd[0]):
+            subprocess.Popen(cmd + [f"--app={link}"], start_new_session=True, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return
+    if shutil.which("flatpak"):
+        for app in ("com.brave.Browser", "org.chromium.Chromium", "com.google.Chrome"):
+            if subprocess.run(["flatpak", "info", app], capture_output=True).returncode == 0:
+                subprocess.Popen(["flatpak", "run", app, f"--app={link}"], start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+    import webbrowser
+    webbrowser.open(link)
+
+
+def _notify(text: str) -> None:
+    if not WINDOWS and shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-i", str(ICON_FILE), "Lemonade (local LLM)", text], capture_output=True)
+
+
+def open_page() -> str:
+    """The menu icon: start the LLM when it is off, open its page, and keep the idle stop going while neither
+    program runs (a small watcher that ends when the LLM stops)."""
+    if not alive():
+        _notify("Starting the local LLM …")
+    ensure()
+    _app_window(url())
+    if not clients():
+        flags = {"start_new_session": True} if not WINDOWS else \
+            {"creationflags": 0x00000008 | getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "watch"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+    return "Opened Lemonade's page."
+
+
+def watch_alone() -> None:
+    """Keep the idle stop going while no program runs (started by open_page); ends when the LLM is off."""
+    register("Lemonade page")
+    while health(fresh=True) is not None:
+        time.sleep(30)
 
 
 def disable_autostart() -> str:
@@ -770,7 +918,7 @@ def log_tail(lines: int = 80) -> str:
         return "(no log yet)"
 
 
-if __name__ == "__main__":                              # python llmlink.py [status|start|stop|install|discover]
+if __name__ == "__main__":                 # python llmlink.py [status|start|stop|open|menu|install|discover]
     cmd = (sys.argv[1:] or ["status"])[0]
     if cmd == "start":
         print(start())
@@ -784,6 +932,17 @@ if __name__ == "__main__":                              # python llmlink.py [sta
             print(stop())
         if PULL["error"]:
             sys.exit(1)
+    elif cmd == "open":                                # the menu icon
+        try:
+            print(open_page())
+        except LLMError as e:
+            _notify(str(e))
+            print(e)
+            sys.exit(1)
+    elif cmd == "watch":
+        watch_alone()
+    elif cmd == "menu":
+        print(install_menu(force=True))
     elif cmd == "discover":
         print(json.dumps(discover(sys.argv[2:]), indent=2))
     else:

@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-# LoRA Studio version 1.281126d
+# LoRA Studio version 1.291126b
 # LoRA Studio installer: LoRA Studio + sd-scripts + musubi-tuner in ONE folder with ONE Python 3.12 venv.
 #
 #   unzip LoraStudio.zip && cd LoraStudio && ./install.sh
@@ -761,6 +761,7 @@ if [ "$OL_MODE" = install ]; then
         if systemctl is-enabled lemond.service >/dev/null 2>&1; then
             sudo systemctl disable --now lemond.service && ok "Lemonade no longer starts at boot"
         fi
+        "$PY" "$TARGET/program/Settings/llmlink.py" menu >/dev/null 2>&1 && ok "Lemonade (local LLM) is in the app menu"
         if yes_no "Download the two default vision models for the sort and captions now (about 12 GB)?" y; then
             "$PY" "$TARGET/program/Settings/llmlink.py" install && ok "the default model is downloaded" \
                 || warn "the download failed: Settings › AI helpers › Download the default models"

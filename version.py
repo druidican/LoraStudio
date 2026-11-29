@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.291126"
-VERSION = "1.291126"
+__version__ = "1.291126b"
+VERSION = "1.291126b"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.291126",
+    "version.py": "1.291126b",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.291126",
     "program/Training/sd_script.py": "1.281126d",
@@ -51,7 +51,7 @@ RELEASE: dict = {
     "program/Settings/ghupdate.py": "1.011126",
     "program/Settings/hfdownload.py": "1.171126",
     "program/Settings/ollamactl.py": "1.281126d",
-    "program/Settings/llmlink.py": "1.291126",
+    "program/Settings/llmlink.py": "1.291126b",
     "program/Data/datacheck.py": "1.281126d",
     "program/Data/pictools.py": "1.191126b",
     "program/Data/pictools_worker.py": "1.191126b",
@@ -121,11 +121,12 @@ RELEASE: dict = {
     "program/Training/Lora_Datatypes.py": "1.281126d",
     "program/Training/Training_Recommendations.py": "1.211126b",
     "program/Other/lora_studio.css": "1.281126b",
-    "install.sh": "1.281126d",
+    "install.sh": "1.291126b",
     "start.sh": "1.281126d",
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.291126b", "Lemonade (local LLM) in the app menu: starts the LLM when it is off and opens its own page in an app window; it still stops by itself when unused, also when no program runs. Use from Lemonade's own page now counts as use."),
     ("1.291126", "The LLM health check said the chosen model was not downloaded while it was: Lemonade lists names as user.Name:latest; names are now compared without that."),
     ("1.281126d", "The local LLM is now Lemonade, shared with RPGAssistant: off until a step needs it, starts by itself, stops when unused; Settings › AI helpers installs it, shows its state and log, and finds your old models."),
     ("1.281126c", "Step 4: a rough sort for big datasets (more than 300 pictures). Without Ollama it keeps the best pictures by quality and variety (about twice what Select picks, 100 for a character; you can change it) and moves the rest to _reserve; then the full sort only asks Ollama about those. Put them back undoes it."),

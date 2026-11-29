@@ -181,6 +181,10 @@ install, one set of models, one place for its settings (they are shared by both 
 - *Models you already have* lists old Ollama models that have a known replacement, and uses a folder of `.gguf` files
   you already have where it is (nothing is copied).
 - *Log* shows the end of the LLM's log, for when something does not start.
+- **The app menu** has *Lemonade (local LLM)* (put there by the install, or the first time LoRA Studio or
+  RPGAssistant starts): it starts the LLM when it is off and opens Lemonade's own page in an app window (Brave,
+  Chromium or Chrome; else your browser). It still stops by itself when unused, also when no program runs. Right-click
+  the icon for *Stop the local LLM*.
 
 The top bar always shows the LLM's state: **● LLM: model** (in video memory), **○ LLM: on, no model**, **○ LLM: off**
 (starts when needed) or **– LLM missing**.

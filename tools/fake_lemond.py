@@ -11,6 +11,7 @@ port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 
 MODELS = {"user.Qwen2.5-VL-7B-abliterated": True}
 LOADED = []
 JOBS = {}
+COUNT = [0]
 
 
 class H(BaseHTTPRequestHandler):
@@ -33,6 +34,8 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/v1/health"):
             return self._send(200, {"status": "ok", "version": "fake", "model_loaded": LOADED[-1] if LOADED else None,
                                     "all_models_loaded": [{"model_name": m} for m in LOADED]})
+        if self.path.startswith("/v1/stats"):
+            return self._send(200, {"request_count_total": COUNT[0], "live": {"active_requests": 0}})
         if self.path.startswith("/api/tags"):
             return self._send(200, {"models": [{"name": m + ":latest", "model": m + ":latest", "size": 6e9}
                                                for m in MODELS]})
@@ -49,6 +52,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         d = self._body()
         p = self.path
+        COUNT[0] += 1
         if p.startswith("/api/chat") or p.startswith("/api/generate"):
             m = d.get("model", "").removesuffix(":latest")
             if m not in MODELS:
