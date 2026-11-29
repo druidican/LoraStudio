@@ -104,7 +104,7 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   the pictures into `cache/<name>/images/<repeat folder>` with the chosen captions as IMG.txt (`CAPTION_EXT`).
 - **Step order** (1.111126h): 1 Folder, 2 Setup, 3 Usable scan, 4 Sort, 5 Select, 6 Watermarks and size, 7 Captions,
   8 Review, 9 Train. Setup comes first because the scan judges sizes for the LoRA types; its card shows missing model
-  files (downloaded in the background by `hfdownload.start_background`, also used by step 9) and Ollama's state.
+  files (downloaded in the background by `hfdownload.start_background`, also used by step 9) and the LLM's state.
   The redesign plan (moderate + bold) is in the walkthrough document's Usability tab; built release by release.
 - **NiceGUI pages** (1.131126c): each page is `UI/pg_<key>.py` with `build(shell)` returning an object with
   `on_show(**kw)`; `shell.go(key, **kw)` switches tabs. The old HTML renderers (`datasets_ui`, `training_ui`,
@@ -136,7 +136,7 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   It replaced Results' Keep this one / Copy a file (removed).
 - **Fixed features** (1.271126, `Data/fixedfeat.py`, step 2 card `ds_steps.FixedCard`, step 8 `fixed_check_card`):
   your word + wrong words, meta `fixed`; always "part of the trigger": taken out of every caption when written
-  (`dscaptions.write_set` / WD write via `FX.strip`, `sd_prepare.oc_preview`), Ollama told (`captioner.PURPOSE["fixed"]`,
+  (`dscaptions.write_set` / WD write via `FX.strip`, `sd_prepare.oc_preview`), the LLM told (`captioner.PURPOSE["fixed"]`,
   `dscaptions.tell_fixed`); a gender word among them drops the class word (`FX.class_word`). Never suggest features.
 - **Find a person** (1.281126b, `Data/facefind.py`, card `UI/ds_newface.py`, a toggle on the New dataset page): the
   InsightFace buffalo_l models (SCRFD det_10g + ArcFace w600k_r50, ~190 MB in `userdata/pictools_models/faces/`,
@@ -149,7 +149,7 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   `on_fftog`). *Make the dataset* = `dsflow.create(pictures=…)` (copies, captions too), then step 2; `FF.unload()`
   frees the memory.
 - **Rough sort** (1.281126c, `dssort.rough_run` / `rough_undo`, step 4 `ds_steps.rough_card`): more than
-  `ROUGH_FROM` (300) pictures → offered before the full sort (owner: Ollama per picture takes hours). No Ollama:
+  `ROUGH_FROM` (300) pictures → offered before the full sort (owner: the LLM per picture takes hours). No LLM:
   `DC.technical` + `pictools.analyze` (cached, so the full sort reuses it); score = quality + sharpness/size
   percentiles, a character wants one person; greedy variety by CLIP embedding (alike > 0.80 costs); pins win; keep =
   2× the top of `suggest_size`'s range; the rest via `trim.move_to_reserve`, listed in `.lsflow/rough.json`;
@@ -157,13 +157,13 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
 - `tools/make_test_world.py` makes an invented world with a pretend sd-scripts (runs end to end in seconds, writes a
   loss log, so Results and the manual pictures look real).
 - **Class word** (step 2, characters): sentence captions begin "trigger, a <class word>, …" (`captioner.with_class`).
-- **Detailed scan** (`Data/detailscan.py`, characters, on per dataset in step 4): an extra Ollama question per
+- **Detailed scan** (`Data/detailscan.py`, characters, on per dataset in step 4): an extra LLM question per
   picture, coverage over the kept pictures, suggestions in step 5 (add / upscale / sharpen / crop into a new picture),
   done only when ticked. Upscales go through the owner's ComfyUI workflow (`Training/comfyupscale.py`: UI or API
   format, SeedVR2 size and noise set per picture), else the picture tools. Judges visibility, never identity.
 - **Your pictures made with the LoRA** (1.201126f, step 5, every purpose, `gapfill.own_pictures` / `own_scan` /
   `own_add`, card `ds_gapfill.own_card`): your ComfyUI pictures with this dataset's LoRA alone (Collection picture
-  index); you tick which Ollama scans (the sort's questions, answers in `.lsflow/gapfill/found_cache.json`), then which
+  index); you tick which the LLM scans (the sort's questions, answers in `.lsflow/gapfill/found_cache.json`), then which
   join the repeat folder as copies `own_<framing>_N`, pinned keep, counted as LoRA-made (`share_note` warns > 25 %).
 - **Speed test**: `Training/speedtest.py` (terminal, one launch script) and `Training/speedjobs.py` (Settings ›
   Speed test, per LoRA type, invented dataset in `userdata/speedtest/`, results.json, use.json applied in
@@ -183,7 +183,7 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   their loader nodes (`unet_node` / `clip_node`, GGUF) and shift (`ModelSamplingAuraFlow`). `check_models` finds
   renamed or moved model files (1.211126). Turbo recs v1.3: `shift` per purpose (3.0 character/concept, 2.0 style),
   tried by the owner: works, at strength 1.3 (`comfytest.STRENGTH`).
-- **The look of the result** (`Data/lean.py`, 1.191126e): the sort asks Ollama the kind of each picture (photo,
+- **The look of the result** (`Data/lean.py`, 1.191126e): the sort asks the LLM the kind of each picture (photo,
   drawing, 3D, painting → `.lsflow/medium.json`); training adds words for that kind behind every caption
   (`--caption_suffix`, musubi `CAPTION_SUF`; Pony photos lose `source_anime`); per LoRA type a lean (step 7 card, step 9
   row, meta `lean`) puts those words in the negative (own style) or the prompt (Photo) of test and sample pictures.
@@ -206,9 +206,40 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   other VAE before it starts (1.261126). musubi types check their files in stage 1 (1.211126c).
 - **Never sample without prompts:** sd-scripts crashes at the first sample when `--sample_every_n_epochs` has no
   `--sample_prompts`; `sdgui.fix_flags` removes it when saving, when a form field is applied and when a script runs.
-- **Training stops Ollama** to free video memory and does not start it again.
+- **Training stops the LLM** to free video memory (`llmlink.free_vram`); it starts again when a step needs it.
 - Model choice matters as much as settings: the owner trains and generates Illustrious LoRAs on
   Illustrious-XL v0.1 by choice. Watermarks in training pictures are learned; step 6 removes them, but check.
+
+## The shared local LLM (Lemonade, since 1.281126d)
+
+- Ollama is gone (removed from Odin by the owner). The local LLM is **Lemonade** (AMD's open-source server, llama.cpp
+  with Vulkan or ROCm), shared with **RPGAssistant**. `program/Settings/llmlink.py` is the SAME file as RPGAssistant's
+  `app/llmlink.py` (only the header lines differ): change both together, and release both programs. `ollamactl.py`
+  kept its name and functions on top of it; the features key stays `"ollama"`.
+- **Off by default:** nothing at boot (the package's `lemond.service` is disabled). `llmlink.urlopen` (used by
+  `captioner._req`, the one way every LLM request goes) starts it for a question and never for a model list (answered
+  from the last list seen). It stops after the idle minutes (default 10; any request, also from Lemonade's own page,
+  counts via `/v1/stats`) or when the last program closes (`register` in `lora_studio.main`, one file per program in
+  `clients/`). A server not started by the programs is only emptied, never stopped.
+- Shared files: `~/.config/shared-llm/` (`settings.json`: port 13305, backend vulkan, ctx_size 8192, idle_minutes,
+  default models, roles; `state.json`; `clients/`; `lemond.log`). llmlink writes our keys into Lemonade's own
+  `~/.config/lemonade/config.json` before it starts `lemond` as the user.
+- Requests stay Ollama's API (Lemonade answers `/api/chat`, `/api/tags` …). `urlopen` points them at the shared server,
+  maps old Ollama names and unknown names to the defaults (`resolve`), downloads a missing default model first, and
+  sends `/api/generate` as `/api/chat`. Compare names with `llmlink.same` / `find`: Lemonade lists `user.Name:latest`
+  (1.291126 fixed a health check that said the model was missing).
+- **Default models** (the two the owner had in Ollama): `user.Qwen2.5-VL-7B-abliterated` (default, mradermacher
+  Q4_K_M + mmproj) and `user.Qwen2.5-VL-7B-Instruct` (ggml-org Q4_K_M + mmproj). One model in video memory at a time.
+- **Install:** `install.sh` (PPA `ppa:lemonade-team/stable`, service disabled, `llmlink.py install` for the models,
+  `llmlink.py menu`), the setup page step 6, Settings › AI helpers › Install Lemonade (`llmlink.install`, pkexec).
+- **Menu icon** *Lemonade (local LLM)* (1.291126b, `llmlink.install_menu`, also on every start): a copy of llmlink in
+  `~/.local/share/shared-llm/`, `.desktop` + own lemon SVG, action "Stop the local LLM". `llmlink.py open` starts the
+  LLM and opens its page in an app window (Brave / Chromium / Chrome, flatpak too); `llmlink.py watch` keeps the idle
+  stop when no program runs.
+- Settings › AI helpers (`set_panels.panel_ai`): status, start/stop, idle, backend, context, models, old models found
+  (`llmlink.discover`), log. The manual picture `set_ai.jpg` still shows the old Ollama panel: retake it from the
+  demo world. Ideas for later Lemonade features (model search, Vulkan/ROCm speed check, upscale fallback, image
+  drafts): only when the owner asks.
 
 ## Speed
 
@@ -241,8 +272,8 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
 
 - `python selftest.py` (use the program's venv). It also starts the program once with `LS_PAGE_CHECK=1` (no login,
   queue or updates) and opens the page.
-- `tools/run_test_app.sh <work folder> [port]`: a copy of the app with its own HOME and a pretend Ollama
-  (`tools/fake_ollama.py`); `tools/fake_comfy.py` and `tools/fake_github.py` pretend ComfyUI and a GitHub release.
+- `tools/run_test_app.sh <work folder> [port]`: a copy of the app with its own HOME, a pretend Lemonade
+  (`tools/fake_lemond.py`, put on PATH as `lemond`) and the old pretend Ollama (`tools/fake_ollama.py`); `tools/fake_comfy.py` and `tools/fake_github.py` pretend ComfyUI and a GitHub release.
 - Browser checks with Playwright (chromium). Don't use `pkill -f` / `pgrep -f` with a pattern that also matches
   your own shell command; it kills the shell. Use `fuser -k <port>/tcp` or `ps … | awk` with a precise pattern.
 
