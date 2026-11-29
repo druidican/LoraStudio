@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.291126"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -895,6 +895,10 @@ def _llmlink():
             need(L.resolve("huihui_ai/qwen2.5-vl-abliterated:7b", True) == "user.Qwen2.5-VL-7B-abliterated",
                  "an old Ollama name is not mapped")
             need(L.resolve("something-else", True) == L.settings()["roles"]["vision"], "unknown names: not the default")
+            need(L.same("user.Qwen2.5-VL-7B-abliterated:latest", "Qwen2.5-VL-7B-abliterated"),
+                 "names with Lemonade's :latest / user. are not the same model")
+            need(L.resolve("Qwen2.5-VL-7B-abliterated", True) == "user.Qwen2.5-VL-7B-abliterated",
+                 "a name without user. is not found")
             try:
                 L.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/chat", data=b'{"model": "x"}'), timeout=2)
                 need(False, "a question without Lemonade must say it is not installed")

@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.291126"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -213,7 +213,7 @@ def setup_card(types, purpose="character") -> tuple[str, bool]:
                         '<li class="r-warn">The LLM has no model that reads pictures: Settings › AI helpers › Get '
                         'another model</li>')
         except Exception:                                  # noqa: BLE001
-            rows.append('<li class="r-warn">The LLM does not answer: start it before the sort (step 4)</li>')
+            rows.append('<li class="r-warn">The LLM did not answer: see Settings › AI helpers (its log)</li>')
     if HD.BG["running"]:
         missing = False                                    # the download is already on its way
     return (f'<div class="ls-card"><b>Ready for these LoRA types?</b><ul class="ds-ready">{"".join(rows)}</ul></div>',

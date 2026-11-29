@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.291126"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -1350,7 +1350,7 @@ def ai_models_html(url) -> str:
         n = html.escape(m["name"])
         q = m["name"].replace("\\", "\\\\").replace("'", "\\'")
         vis = m.get("vision")
-        radio = (f'<input type="radio" name="ai_use" aria-label="Use {n}" {"checked" if m["name"] == use else ""} '
+        radio = (f'<input type="radio" name="ai_use" aria-label="Use {n}" {"checked" if oc.L.same(m["name"], use) else ""} '
                  f'onclick="lsSend(\'ai_box\', \'use|{q}\')">' if vis else
                  f'<input type="radio" name="ai_use" disabled aria-label="{n} cannot read pictures">')
         if m["name"] in now:
@@ -1359,7 +1359,7 @@ def ai_models_html(url) -> str:
         else:
             state = '<span class="ai-off">not loaded</span>'
             btn = f'<button class="ai-btn" onclick="lsSend(\'ai_box\', \'start|{q}\')">Load</button>'
-        chip = ' <span class="ls-chip ok">default</span>' if m["name"] == use else ""
+        chip = ' <span class="ls-chip ok">default</span>' if oc.L.same(m["name"], use) else ""
         rows.append(f'<tr><td>{radio}</td><td class="ai-name"><b>{n}</b>{chip}</td><td>{m.get("size_gb") or "–"} GB</td>'
                     f'<td>{"yes" if vis else "no, text only"}</td><td>{state}</td><td>{btn}</td></tr>')
     return (f'<div class="ai-head"><b>Models of the local LLM · {len(ms)}</b><span>In video memory: '

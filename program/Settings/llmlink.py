@@ -18,7 +18,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.291126"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -388,30 +388,43 @@ def model_names() -> list[str]:
     return list(_state().get("models") or [])
 
 
+def key(name: str | None) -> str:
+    """A model name for comparing: Lemonade lists 'user.Name:latest', settings may hold 'Name' or 'user.Name'."""
+    n = (name or "").strip().lower().removesuffix(":latest")
+    return n.removeprefix("user.")
+
+
+def same(a: str | None, b: str | None) -> bool:
+    return bool(a) and bool(b) and key(a) == key(b)
+
+
+def find(name: str | None, names: list[str]) -> str | None:
+    """The entry of `names` that is the same model as `name`, or None."""
+    return next((n for n in names if same(n, name)), None)
+
+
 def resolve(name: str | None, images: bool = False) -> str:
     """The model to use for a request that asked for `name` (an old Ollama name is mapped; unknown -> the role's
     default)."""
     s = settings()
     have = model_names()
     n = (name or "").removesuffix(":latest")
-    if n and n in have:
-        return n
+    hit = find(n, have)
+    if hit:
+        return hit
     base = n.split(":")[0]
-    if KNOWN.get(base) and (KNOWN[base] in have or not have):
-        return KNOWN[base]
-    for h in have:
-        if h.lower() == n.lower() or h.lower() == "user." + n.lower():
-            return h
+    if KNOWN.get(base):
+        return find(KNOWN[base], have) or KNOWN[base]
     if n and not have:
         return n
     role = s["roles"].get("vision" if images else "text") or s["roles"].get("vision")
-    return role or n
+    return (find(role, have) or role) if role else n
 
 
 def _have_or_pull(name: str) -> None:
     """A default model that is not downloaded yet is downloaded first (once), so the first question just waits."""
-    spec = next((m for m in settings()["models"] if m["name"] == name), None)
-    if spec is None or name in model_names():
+    spec = next((m for m in settings()["models"] if same(m["name"], name)), None)
+    if spec is None or find(name, model_names()):
         return
     if not PULL["done"] and PULL["name"] == name:
         while not PULL["done"]:
@@ -471,7 +484,7 @@ def urlopen(req, timeout: float = 60.0):
             return _Answer(b'{"models": []}')
         if base == "/api/show":
             body = json.loads(req.data or b"{}") if isinstance(req, urllib.request.Request) else {}
-            vis = any(m.get("vision") and m["name"] == resolve(body.get("model"), True) for m in settings()["models"])
+            vis = any(m.get("vision") and same(m["name"], resolve(body.get("model"), True)) for m in settings()["models"])
             return _Answer(json.dumps({"capabilities": ["completion"] + (["vision"] if vis else [])}).encode())
         if base == "/api/version":
             return _Answer(b'{"version": "lemonade (off)"}')
@@ -527,7 +540,7 @@ def _spec(name_or_spec) -> dict:
         return name_or_spec
     n = (name_or_spec or "").strip()
     for m in settings()["models"]:
-        if m["name"] == n:
+        if same(m["name"], n):
             return m
     if KNOWN.get(n.split(":")[0]):
         return _spec(KNOWN[n.split(":")[0]])
@@ -596,8 +609,8 @@ def pull_text() -> str:
 
 
 def missing_defaults() -> list[dict]:
-    have = set(model_names())
-    return [m for m in settings()["models"] if m["name"] not in have]
+    have = model_names()
+    return [m for m in settings()["models"] if not find(m["name"], have)]
 
 
 def setup_defaults(background: bool = True) -> str:

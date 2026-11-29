@@ -11,7 +11,7 @@ Only the Python standard library is used (urllib); Pillow is used to shrink the 
 Run it on its own to test the connection:   python3 captioner.py [--url http://127.0.0.1:11434] [image.jpg]
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.291126"  # LoRA Studio version, see version.py
 
 import base64
 import io
@@ -190,7 +190,7 @@ def list_models(url: str = DEFAULT_URL) -> list[dict]:
     """[{'name', 'vision': True/False/None, 'size_gb'}] for every model in the LLM, vision models first."""
     out = []
     for m in _req(url, "/api/tags").get("models", []):
-        name = m.get("name") or m.get("model") or ""
+        name = (m.get("name") or m.get("model") or "").removesuffix(":latest")   # Lemonade adds :latest
         vision = None
         try:
             caps = _req(url, "/api/show", {"model": name}).get("capabilities")

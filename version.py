@@ -14,22 +14,22 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.281126d"
-VERSION = "1.281126d"
+__version__ = "1.291126"
+VERSION = "1.291126"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.281126d",
+    "version.py": "1.291126",
     "program/lspaths.py": "1.201126e",
-    "program/Training/sdgui.py": "1.281126d",
+    "program/Training/sdgui.py": "1.291126",
     "program/Training/sd_script.py": "1.281126d",
     "program/Data/sd_prepare.py": "1.281126d",
     "program/Training/sd_settings.py": "1.221126",
-    "program/Data/datasets_ui.py": "1.281126d",
+    "program/Data/datasets_ui.py": "1.291126",
     "program/Data/dsflow.py": "1.281126d",
     "program/Data/facefind.py": "1.281126b",
     "program/Training/training_ui.py": "1.271126b",
-    "program/Settings/settings_ui.py": "1.281126d",
+    "program/Settings/settings_ui.py": "1.291126",
     "program/Gallery/lora_library.py": "1.271126b",
     "program/Training/comfytest.py": "1.271126e",
     "program/Training/speedtest.py": "1.281126d",
@@ -46,12 +46,12 @@ RELEASE: dict = {
     "program/UI/cmp_ui.py": "1.261126b",
     "program/UI/scan_panel.py": "1.191126d",
     "program/Data/detailscan.py": "1.281126d",
-    "program/Data/captioner.py": "1.281126d",
+    "program/Data/captioner.py": "1.291126",
     "program/Data/wdtagger.py": "1.281126d",
     "program/Settings/ghupdate.py": "1.011126",
     "program/Settings/hfdownload.py": "1.171126",
     "program/Settings/ollamactl.py": "1.281126d",
-    "program/Settings/llmlink.py": "1.281126d",
+    "program/Settings/llmlink.py": "1.291126",
     "program/Data/datacheck.py": "1.281126d",
     "program/Data/pictools.py": "1.191126b",
     "program/Data/pictools_worker.py": "1.191126b",
@@ -108,7 +108,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.281126d",
+    "selftest.py": "1.291126",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
@@ -126,6 +126,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.291126", "The LLM health check said the chosen model was not downloaded while it was: Lemonade lists names as user.Name:latest; names are now compared without that."),
     ("1.281126d", "The local LLM is now Lemonade, shared with RPGAssistant: off until a step needs it, starts by itself, stops when unused; Settings › AI helpers installs it, shows its state and log, and finds your old models."),
     ("1.281126c", "Step 4: a rough sort for big datasets (more than 300 pictures). Without Ollama it keeps the best pictures by quality and variety (about twice what Select picks, 100 for a character; you can change it) and moves the rest to _reserve; then the full sort only asks Ollama about those. Put them back undoes it."),
     ("1.281126b", "New dataset › Find a person: pick the person's face in one or more reference pictures, scan a folder and its subfolders, and the pictures with that face are suggested (slider for looser or stricter, click to change one by hand). Name the dataset and Make: the chosen pictures are copied into a new dataset and you go on with step 2. The face models (InsightFace buffalo_l, non-commercial use) are downloaded the first time; it runs on the processor. Needs the new package onnxruntime: start.sh installs it by itself."),

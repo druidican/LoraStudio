@@ -11,7 +11,7 @@ The Health check lists what is set and working, what needs a look and what is mi
 opens the panel where it is fixed.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.291126"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -164,11 +164,12 @@ def checks() -> list[dict]:
         else:
             names = {m["name"]: m for m in ollamactl.installed(url)}
             state = "on" if llmlink.alive() else "off, starts when needed"
+            hit = llmlink.find(model, list(names))
             if not model:
                 add("warn", "LLM", "no model chosen for pictures", "ai", "Choose one")
-            elif names and model not in names:
+            elif names and not hit:
                 add("warn", "LLM", f"{model} is not downloaded", "ai")
-            elif names.get(model, {}).get("vision") is False:
+            elif names.get(hit or "", {}).get("vision") is False:
                 add("warn", "LLM", f"{model} cannot read pictures", "ai")
             else:
                 add("ok", "LLM", f"{model} · {state}", "ai")
