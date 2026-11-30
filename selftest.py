@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126f"  # LoRA Studio version, see version.py
+__version__ = "1.301126g"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -656,6 +656,14 @@ def _moss():
           r["negative"], r.get("attention")) == ("m.safetensors", "moss_image", 20, 3.0, "er_sde", "sgm_uniform", 1280,
                                                  1920, "worst quality", "comfy kitchen attention"), f"API read: {r}")
     need(CT.graph(r, "x.safetensors", "pip", 1, "t")["5a"]["class_type"] == "ModelAttentionBackend", "attention node")
+    ui = {"nodes": [{"id": 1, "type": "KSampler", "inputs": [{"name": "negative", "link": 1}],
+                     "widgets_values_named": {"steps": 20, "denoise": 1}},
+                    {"id": 2, "type": "CLIPTextEncode", "inputs": [{"name": "text", "link": 2}],
+                     "outputs": [{"name": "CONDITIONING"}], "widgets_values_named": {}},
+                    {"id": 3, "type": "PrimitiveNode", "outputs": [{"name": "STRING"}],
+                     "widgets_values_named": {"value": "blurry"}}],
+          "links": [[1, 2, 0, 1, 2, "CONDITIONING"], [2, 3, 0, 2, 1, "STRING"]]}
+    need(CT.read_workflow(ui)["negative"] == "blurry", "negative from a primitive node")
     return "DiT / int8 / W4A8 told apart, script, test graph, API workflow read"
 
 

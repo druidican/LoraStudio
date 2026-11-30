@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.301126f"  # LoRA Studio version, see version.py
+__version__ = "1.301126g"  # LoRA Studio version, see version.py
 
 import contextlib
 import json
@@ -192,7 +192,7 @@ def _text_into(nodes, links, node, name, depth=0):
     if src is None:
         return str(_named(node).get(name) or "")
     w = _named(src)
-    for k in ("text", "positive", "negative", "text_g", "string", "prompt"):
+    for k in ("text", "positive", "negative", "text_g", "string", "prompt", "value"):   # value: a PrimitiveNode
         if isinstance(w.get(k), str) and w[k].strip():
             return w[k]
     if depth < 3:
