@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126j"  # LoRA Studio version, see version.py
+__version__ = "1.301126k"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -981,8 +981,10 @@ def _llmlink():
     import urllib.request
     import llmlink as L
     keep = (L.CONF, L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE, L.server_exe, L.health)
+    claude = L.CLAUDE                                        # the real choice of this computer (macOS / Windows: Claude)
     with tempfile.TemporaryDirectory() as td:
         L.CONF = Path(td)
+        L.CLAUDE = False                                     # the Lemonade part is tested as on Linux, everywhere
         L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE = (L.CONF / "s.json", L.CONF / "st.json",
                                                                L.CONF / "c", L.CONF / "l.log")
         L.health = lambda fresh=False: None                  # the server is off
@@ -1007,12 +1009,13 @@ def _llmlink():
                 need("not installed" in str(e), f"wrong message: {e}")
             # the operating system decides (30 Nov 2026): macOS and Windows Claude, Linux Lemonade; an old saved
             # "another computer" setting is ignored
-            need(L.CLAUDE == (L.MAC or L.WINDOWS or os.environ.get("LLMLINK_CLAUDE") == "1"), "the OS rule")
+            need(claude == (L.MAC or L.WINDOWS or os.environ.get("LLMLINK_CLAUDE") == "1"), "the OS rule")
             L.save_settings(where="other", server="192.168.1.20", share=True)
             need(L.url().startswith("http://127.0.0.1") and "another computer" not in L.status_line(),
                  "an old 'another computer' setting is still used")
         finally:
             L.CONF, L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE, L.server_exe, L.health = keep
+            L.CLAUDE = claude
     return "lists from the last list seen, names mapped, a clear message when it is missing, the OS decides"
 
 
