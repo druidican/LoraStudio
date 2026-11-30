@@ -49,7 +49,7 @@ How sd-scripts counts (this script mirrors it):
     (approximate: sd-scripts buckets images, so the real number can be a bit higher;
      check the step count it prints at startup.)
 """
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import argparse
 import math
@@ -617,6 +617,56 @@ PRESETS.update({
         "template": True,
     },
 })
+
+# MOSS-Image (OpenMOSS, 2026-10): a 5B single-stream DiT (42 blocks), Qwen3.5-9B text encoder, the FLUX.2 VAE (32
+# channels). sd-scripts trains it with moss_image_train_network.py (docs/moss_image_train_network.md, sd-scripts from
+# 2026-11). The ComfyUI ConvRot INT8 files (*_int8_convrot.safetensors) are read as they are: DiT + text encoder in
+# int8 is about 9 GB while training, so it fits 16 GB. The W4A8 GPTQ text encoder (qwen3.5_9b_w4a8_gptq) works in
+# ComfyUI but NOT in sd-scripts: training needs qwen3.5_9b_int8_convrot (or the official bf16 shards).
+PRESETS["moss"] = {
+    "label": "MOSS-Image (DiT)", "suffix": "MOSS", "max_batch": 1,
+    "steps": 2000, "epochs": 10, "views": 45, "targets": (1400, 2000, 2800),
+    "lr": "1e-4", "optimizer": "AdamW8bit", "scheduler": "cosine", "warmup": 80,
+    "script": "moss_image_train_network.py",
+    # the official sampler: Euler, CFG 3, flow shift 5 (--fs), empty negative by default; 28 steps instead of 50
+    "sample_args": "--w 1024 --h 1024 --s 28 --l 3.0 --fs 5.0",
+    "negative": "worst quality, low quality, blurry, watermark",
+    "prompts_name": "MOSSprompts.txt", "script_name": "{name}MOSS_lora.sh",
+    "model_args": [("--pretrained_model_name_or_path", _PH + "moss_image_base_int8_convrot.safetensors"),
+                   ("--text_encoder", _PH + "qwen3.5_9b_int8_convrot.safetensors"),
+                   ("--vae", _PH + "flux2-vae_small.safetensors")],
+    "flags": [
+        "--resolution 1024,1024",
+        "--enable_bucket --min_bucket_reso 512 --max_bucket_reso 1536 --bucket_reso_steps 64",
+        "--network_module networks.lora_generic", "--network_dim 32 --network_alpha 32",
+        "--mixed_precision bf16 --save_precision bf16",
+        "--attn_mode torch --gradient_checkpointing",
+        "--cache_latents --cache_latents_to_disk",
+        # the text encoder is frozen (the MOSS team's advice): its outputs are cached, so it leaves the GPU
+        "--cache_text_encoder_outputs --cache_text_encoder_outputs_to_disk",
+        "--network_train_unet_only", "--max_grad_norm 1.0",
+        # the timestep spread of MOSS-Image's own pre-training (sd-scripts' guide)
+        "--timestep_sampling truncated_logit_normal --logit_mean -1.09 --logit_std 0.95 --discrete_flow_shift 1.0",
+    ],
+    "save_every": 2,
+    "save_flags": "--save_last_n_epochs_state 2 --save_state",
+    "sample_extra": "", "env": _BIG_ENV, "workers": 2,
+    "captions": "natural", "min_side": 896,
+    "notes": [
+        "Model files: the DiT (Base or SFT, bf16 or the ComfyUI int8_convrot file), the text encoder "
+        "qwen3.5_9b_int8_convrot.safetensors and the FLUX.2 VAE (flux2-vae or MOSS's flux2-vae_small). The int8 files "
+        "are found by sd-scripts itself: no extra option. The W4A8 GPTQ text encoder that ComfyUI uses cannot be read by "
+        "sd-scripts; LoRA Studio stops the run before it starts if it is chosen.",
+        "Train on Base when you have it (the MOSS team's advice); the LoRA is then used on SFT in ComfyUI. Training on "
+        "SFT also works.",
+        "A bf16 DiT (10 GB) on 16 GB: add --convrot_int8 (More settings › extra options), or --blocks_to_swap 20.",
+        "Needs sd-scripts from late November 2026 or newer (moss_image_train_network.py). If Check flags reports "
+        "truncated_logit_normal or lora_generic as unknown, update sd-scripts.",
+        "Captions: sentences, trigger word first (Qwen3.5 reads long descriptions). Line breaks are fine.",
+        "Out of memory while caching the text encoder? Add --text_encoder_blocks_to_swap 28.",
+    ],
+    "template": True,
+}
 
 
 VIEWS_LOW, VIEWS_HIGH = 20, 100  # rough guide only, not a rule

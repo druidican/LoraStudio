@@ -111,10 +111,12 @@ scripts use them. *Refresh file lists* reads the folders again; *training_settin
 > with "The model does not fit this LoRA type".
 
 > **Don't** pick ComfyUI's small int8 / fp8 / GGUF files (`…_int8_convrot`, `…_fp8_mixed`, `.gguf`) for training:
-> they are for making pictures. musubi-tuner types (Z-Image, Qwen-Image, FLUX.2) stop at stage 1 *Check files* with
+> they are for making pictures (MOSS-Image is the exception: sd-scripts trains on its `…_int8_convrot` files). musubi-tuner types (Z-Image, Qwen-Image, FLUX.2) stop at stage 1 *Check files* with
 > the file's name; use the full bf16 file (musubi makes it smaller in memory itself with fp8, see Speed test). Z-Image
 > needs plain Qwen3 4B as its text encoder (`qwen_3_4b.safetensors`), not Qwen3-VL. A VAE with a similar name can
 > be another VAE: Anima and Qwen-Image train with `qwen_image_vae.safetensors`, Z-Image with the FLUX `ae.safetensors`.
+> MOSS-Image trains with `qwen3.5_9b_int8_convrot.safetensors`, not the W4A8 GPTQ text encoder ComfyUI uses: a run with
+> that one is stopped before it starts.
 
 ## Trainers and GPU
 
@@ -205,8 +207,8 @@ by you and masked in the run log. It is never written into a launch script (they
 ![Settings › Test pictures](img/set_comfy.jpg)
 
 The ComfyUI address (*Test* checks it) and your LoRA folder as ComfyUI sees it. Import your own ComfyUI workflow per
-model family once (Workflow › Save in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima and
-Z-Image each have their own (a GGUF loader in your workflow is kept). Z-Image Turbo LoRAs are tested at strength 1.3: trained with the training adapter, which is not in the
+model family once (Workflow › Save in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima,
+Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). Z-Image Turbo LoRAs are tested at strength 1.3: trained with the training adapter, which is not in the
 finished file, they come through weaker at 1.0 (the LoRA page's *How to use it* says so too). A family without one uses your SDXL workflow (and its fixed tags), as before. **Use LoRA
 Studio's workflow** sets one up with the model card's advice, at 832×1216, with the checkpoint set for that LoRA
 type in Settings › Training:
@@ -219,6 +221,7 @@ type in Settings › Training:
 | NoobAI-XL EPS | masterpiece, best quality, newest, absurdres, highres, safe | worst quality, old, early, low quality, lowres, signature, username, logo, bad hands, mutated hands | Euler a, 5.5, 28 |
 | NoobAI-XL V-pred | as EPS | as EPS | Euler, 5, 28, v-prediction with zero terminal SNR |
 | Z-Image Turbo | – | – (CFG 1 ignores it) | res_multistep, simple, 1, 8 steps, shift 3; set up from the files your ComfyUI has (int8 / fp8 first) |
+| MOSS-Image | – | worst quality, low quality, blurry, watermark, jpeg artifacts | er_sde, simple, 2.5, 25 steps, 1024×1024, block 22 skipped in the negative half for the first half of the steps (ComfyUI's own MOSS workflow); the SFT model when ComfyUI has it (int8 first), any Qwen3.5 9B text encoder, the FLUX.2 VAE |
 
 When you rename a model file or move it to another subfolder of ComfyUI after reading the workflow, LoRA Studio finds it again (same name in another folder, or the same name written differently, like `novaFurryAM_v30` and `NovaFurryAMV30`) and remembers ComfyUI's new name. When the file is really gone, the test pictures stop with its name: pick the model again in ComfyUI, save the workflow and read it again here.
 

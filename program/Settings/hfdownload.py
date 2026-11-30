@@ -15,7 +15,7 @@ Gated repos (FLUX.1-dev, FLUX.2-dev, SD 3.5): accept the licence once on the rep
 huggingface.co, with the account the token belongs to.
 """
 from __future__ import annotations
-__version__ = "1.171126"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import os
 import re
@@ -80,6 +80,11 @@ KNOWN: dict[str, dict[str, tuple]] = {
     "qwenimage": {"dit": ("Comfy-Org/Qwen-Image_ComfyUI", "split_files/diffusion_models/qwen_image_bf16.safetensors", 1),
                   "text_encoder": ("Comfy-Org/Qwen-Image_ComfyUI", "split_files/text_encoders/qwen_2.5_vl_7b.safetensors", 1),
                   "vae": ("Comfy-Org/Qwen-Image_ComfyUI", "split_files/vae/qwen_image_vae.safetensors", 1)},
+    # MOSS-Image: ComfyUI's int8 files (sd-scripts reads them as they are; 5 + 9 GB instead of 10 + 18)
+    "moss": {"pretrained_model_name_or_path": ("Comfy-Org/MOSS-Image",
+                                               "diffusion_models/moss_image_base_int8_convrot.safetensors", 1),
+             "text_encoder": ("Comfy-Org/MOSS-Image", "text_encoders/qwen3.5_9b_int8_convrot.safetensors", 1),
+             "vae": ("Comfy-Org/MOSS-Image", "vae/flux2-vae_small.safetensors", 1)},
     "flux2": {"dit": ("black-forest-labs/FLUX.2-klein-base-4B", "flux-2-klein-base-4b.safetensors", 1),
               "vae": ("black-forest-labs/FLUX.2-dev", "ae.safetensors", 1),
               "text_encoder": ("black-forest-labs/FLUX.2-klein-base-4B", "text_encoder/model-00001-of-00002.safetensors", 2)},

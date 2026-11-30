@@ -23,7 +23,7 @@ dataset (LoraManager/<name>.metadata.json), never into the .safetensors file.
 """
 
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -128,6 +128,7 @@ DEFAULT_BASES = [
     ("Illustrious", "illustrious, nova"),
     ("Pony", "pony"),
     ("Anima", "anima"),
+    ("MOSS-Image", "moss_image, mossimage, moss-image"),
     ("Chroma", "chroma"),        # before Flux: Chroma LoRAs are trained with networks.lora_flux
     ("Qwen-Image", "qwen_image, qwenimage, qwen-image, qwi"),   # before Flux and the generic names
     ("Flux.2", "flux2, flux.2, flux_2, klein, f2k"),             # before Flux: "flux2" also contains "flux"
@@ -293,7 +294,8 @@ def load_settings() -> dict:
         # settings from before Chroma existed: add it in front of Flux (saved with the next Settings save)
         at = next((i for i, (n, kws) in enumerate(bases) if "flux" in kws or n.lower() == "flux"), len(bases))
         bases.insert(at, ("Chroma", ["chroma"]))
-    for new_name, kw in (("Qwen-Image", ["qwen_image", "qwenimage", "qwen-image", "qwi"]),
+    for new_name, kw in (("MOSS-Image", ["moss_image", "mossimage", "moss-image"]),
+                         ("Qwen-Image", ["qwen_image", "qwenimage", "qwen-image", "qwi"]),
                          ("Flux.2", ["flux2", "flux.2", "flux_2", "klein", "f2k"])):
         # settings from before this type existed: add it in front of Flux (saved with the next Settings save)
         if bases and not any(n.lower() == new_name.lower() for n, _ in bases):
@@ -701,7 +703,7 @@ def main_file(files: list) -> tuple[Path, bool, list]:
 
 def strip_base_suffix(name: str, bases: list[str]) -> str:
     tokens = ["sdxl", "ill", "illustrious", "noob", "noobvp", "noobai", "ani", "anima", "pony", "flux", "zit", "zib", "zimage", "qwi", "f2k",
-              "lora", "xl"] + [b.lower().replace("-", "") for b in bases]
+              "moss", "lora", "xl"] + [b.lower().replace("-", "") for b in bases]
     s = name
     changed = True
     while changed and s:
@@ -1345,12 +1347,13 @@ class Library:
 
     def _match_scripts(self, lora: Lora, scripts: list[dict]) -> list:
         name = lora.output_name
-        trainer = {"Anima": "anima_train", "Flux": "flux_train"}.get(lora.base, "")
+        own = {"Anima": "anima_train", "Flux": "flux_train", "MOSS-Image": "moss_image_train"}
+        trainer = own.get(lora.base, "")
         literal, by_char, same_trainer = [], [], []
         for s in scripts:
             if trainer and trainer not in s["text"]:
                 continue
-            if not trainer and ("anima_train" in s["text"] or "flux_train" in s["text"]):
+            if not trainer and any(t in s["text"] for t in own.values()):
                 continue
             same_trainer.append((s["path"], s["logging"]))
             if re.search(rf"(?<![\w]){re.escape(name)}(?![\w])", s["text"]):

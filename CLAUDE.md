@@ -205,8 +205,16 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   16 epochs, text encoders trained, no `--clip_skip` (does nothing for these LoRAs; `fix_flags` leaves a hand-written
   one alone); FLUX / Chroma characters rank 32/32, 1600-3000 steps; Z-Image Base is its own
   type (no adapter).
+- **MOSS-Image** (1.301126e, type `moss`, sd-scripts `moss_image_train_network.py`, `networks.lora_generic`): the
+  ComfyUI `*_int8_convrot` files ARE trainable here (sd-scripts detects them; DiT + TE ≈ 9 GB), a bf16 DiT gets
+  `--convrot_int8` (`Training_Recommendations.apply`). The W4A8 GPTQ text encoder (ComfyUI's default) is not:
+  `model_guide` kinds `moss_image` / `qwen35_9b` / `qwen35_gptq` (+ `quant`, IDENT_VERSION 8), and
+  `sdgui.MODEL_NEEDS` (was VAE_NEEDS) refuses the run. Downloads: Comfy-Org/MOSS-Image (base int8, qwen3.5 int8, VAE
+  small). Test pictures: `comfytest.moss_builtin` (owner's ComfyUI MOSS workflow settings only: SFT int8, er_sde/simple,
+  25 steps, CFG 2.5, SkipLayerGuidanceDiTSimple 22 for 0-0.5, EmptyFlux2LatentImage; wf keys `latent_node`, `slg`).
+  Character recs 32/32, 1e-4, 1400-2800 steps: untested (template).
 - **Wrong VAE checks**: `model_guide.identify` calls a 5-D VAE `qwen_vae` only with 16 latent channels (the 64-channel
-  `qwen_image_2.1_vae` is "unknown", IDENT_VERSION 7); `sdgui.model_problem` (VAE_NEEDS) refuses an Anima run with any
+  `qwen_image_2.1_vae` is "unknown", IDENT_VERSION 7); `sdgui.model_problem` (MODEL_NEEDS) refuses an Anima run with any
   other VAE before it starts (1.261126). musubi types check their files in stage 1 (1.211126c).
 - **Never sample without prompts:** sd-scripts crashes at the first sample when `--sample_every_n_epochs` has no
   `--sample_prompts`; `sdgui.fix_flags` removes it when saving, when a form field is applied and when a script runs.

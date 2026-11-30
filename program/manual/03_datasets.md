@@ -372,6 +372,7 @@ their sample prompts. Their test pictures have their own workflows in Settings �
 | FLUX.1, Chroma | 32 / 32 | 1e-4 | 1600–3000 | without `--fp8_base` and with block swapping if results stay blurry |
 | Z-Image › Turbo | 32 / 32 | 1e-4 | 1600–3000 | with the training adapter; flow shift 3.0 (styles 2.0); a first set to try, not yet tested |
 | Z-Image › Base | 32 / 32 | 1e-4 | 1600–3000 | no adapter; the LoRA also works on Turbo (strength 1.0–1.5) |
+| MOSS-Image | 32 / 32 | 1e-4 | 1400–2800 | text encoder frozen; a first set to try, not yet tested |
 
 Alpha is always the same as the rank: a lower alpha makes the LoRA learn at a fraction of its strength.
 
@@ -383,6 +384,15 @@ memory: `z_image_turbo_int8_convrot.safetensors` (Comfy-Org/z_image_turbo) or `z
 (jayn7/Z-Image-Turbo-GGUF, with ComfyUI-GGUF), `qwen_3_4b_fp8_mixed.safetensors` and the same `ae.safetensors`. A
 Z-Image LoRA's test pictures are made on Turbo (8 steps, CFG 1, shift 3; Settings › Test pictures), also for a Base
 LoRA.
+
+**MOSS-Image** (OpenMOSS, a 5B model that reads sentences through Qwen3.5 9B) trains with sd-scripts'
+`moss_image_train_network.py` (sd-scripts from late November 2026; update it in Settings › Updates). It needs three
+files: the model (`moss_image_base_int8_convrot.safetensors`, or the SFT one, or a bf16 file), the text encoder
+`qwen3.5_9b_int8_convrot.safetensors` and the FLUX.2 VAE (`flux2-vae_small.safetensors`); *Download the missing model
+files* gets them from Comfy-Org/MOSS-Image. Unlike the musubi types, sd-scripts trains on ComfyUI's int8 files as they
+are, which keeps a run at about 9 GB of video memory; a bf16 model file gets `--convrot_int8` added. The W4A8 GPTQ text
+encoder (`qwen3.5_9b_w4a8_gptq`) is for ComfyUI only: a run with it is stopped before it starts. Train on Base when you
+have it; the LoRA is then used on SFT, where its test pictures are made.
 
 **Caption set for this launch script** (only when the dataset has a tag set and a sentence set that this LoRA type
 can read): pick *Tags (IMG.txt)* or *Sentences (IMG.sentences.txt)*. It is written into the script

@@ -4,7 +4,7 @@
 the CSS of all of them (added to the page by shell.py). The data comes from lora_library.py (LIB).
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -162,7 +162,7 @@ def render_dataset_only(ds: LL.Dataset) -> str:
             f'<span class="ll-warn-text">No trained LoRA found</span></div>')
 
 
-BASE_ABBR = {"illustrious": "ILL", "noobai": "NOOB", "noobaivpred": "NOOBVP", "pony": "PO", "anima": "ANI", "flux": "F1", "chroma": "CHR", "zimage": "ZI", "zimagebase": "ZIB", "qwenimage": "QWI", "flux2": "F2", "sdxl": "XL",
+BASE_ABBR = {"illustrious": "ILL", "noobai": "NOOB", "noobaivpred": "NOOBVP", "pony": "PO", "anima": "ANI", "flux": "F1", "chroma": "CHR", "zimage": "ZI", "zimagebase": "ZIB", "qwenimage": "QWI", "flux2": "F2", "mossimage": "MOSS", "moss": "MOSS", "sdxl": "XL",
              "sd15": "15", "sd3": "SD3", "lumina": "LUM", "hunyuan": "HY", "hunyuanimage": "HY", "unknown": "?"}
 
 

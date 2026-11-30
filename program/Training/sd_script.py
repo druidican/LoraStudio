@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.301126"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -149,7 +149,7 @@ FORM_GROUPS = [
         ("sample_every_n_epochs", "Sample every N epochs"), ("max_data_loader_n_workers", "Data loader workers"),
         ("logging_dir", "Logging dir (TensorBoard)")]),
     ("Advanced", [
-        ("network_module", "Network module"), ("attn_mode", "Attn mode (Anima)"),
+        ("network_module", "Network module"), ("attn_mode", "Attn mode (Anima, MOSS)"),
         ("noise_offset", "Noise offset"), ("min_snr_gamma", "Min SNR gamma"),
         ("text_encoder_lr", "Text encoder LR"), ("max_grad_norm", "Max grad norm"), ("keep_tokens", "Keep tokens"), ("weighting_scheme", "Weighting scheme"),
         ("model_version", "Model version (FLUX.2 / Qwen)"),

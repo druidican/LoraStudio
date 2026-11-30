@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -598,6 +598,50 @@ def _anima_vae():
         need(G.model_problem(f'accelerate launch anima_train_network.py --vae "{good}"') == "", "right VAE refused")
         need("qwen_image_vae" in G.model_problem(f'accelerate launch anima_train_network.py --vae "{bad}"'), "wrong VAE let through")
     return "64-channel VAE refused, Qwen-Image VAE accepted"
+
+
+@check("MOSS-Image: files recognised, the W4A8 text encoder refused, script, test pictures")
+def _moss():
+    import json, struct, tempfile
+    import sdgui as G
+    import model_guide as MG
+    import sd_script
+    import comfytest as CT
+
+    with tempfile.TemporaryDirectory() as d:
+        def mk(name, keys):
+            h = json.dumps({k: {"dtype": "BF16", "shape": [4096, 4096], "data_offsets": [0, 2]} for k in keys}).encode()
+            p = Path(d) / name
+            p.write_bytes(struct.pack("<Q", len(h)) + h + b"\0\0")
+            return p
+        dit = mk("moss_image_sft_int8_convrot.safetensors", ["video_embedder.weight", "text_embedder.proj.weight",
+                                                               "layers.0.proj.qkv.weight", "layers.0.proj.qkv.comfy_quant"])
+        te = mk("qwen3.5_9b_int8_convrot.safetensors", ["model.language_model.embed_tokens.weight",
+                                                        "model.language_model.layers.0.linear_attn.in_proj_qkv.weight",
+                                                        "model.language_model.layers.0.linear_attn.in_proj_qkv.comfy_quant"])
+        gq = mk("qwen3.5_9b_w4a8_gptq.safetensors", ["model.language_model.layers.0.linear_attn.in_proj_qkv.qweight",
+                                                     "model.language_model.layers.0.linear_attn.in_proj_qkv.scales"])
+        kinds = [MG.identify(str(p)).get("kind") for p in (dit, te, gq)]
+        need(kinds == ["moss_image", "qwen35_9b", "qwen35_gptq"], f"kinds: {kinds}")
+        need(MG.identify(str(dit)).get("quant") == "int8_convrot", "int8 file not marked")
+        cmd = 'accelerate launch moss_image_train_network.py --text_encoder "{}" --vae x'
+        need(G.model_problem(cmd.format(te)) == "", "int8 text encoder refused")
+        need("qwen3.5_9b_int8_convrot" in G.model_problem(cmd.format(gq)), "W4A8 text encoder let through")
+    t = sd_script.make_plan(DS, "moss")["script_text"]
+    for x in ("moss_image_train_network.py", "networks.lora_generic", "--cache_text_encoder_outputs",
+              "--network_train_unet_only", "truncated_logit_normal"):
+        need(x in t, f"script lacks {x}")
+    need(CT.family("moss") == "moss", "no test-picture family")
+    wf = {"kind": "unet", "unet": "m.safetensors", "clip": "q.safetensors", "clip_type": "moss_image", "vae": "v",
+          "steps": 25, "cfg": 2.5, "sampler": "er_sde", "scheduler": "simple", "width": 1024, "height": 1024,
+          "latent_node": "EmptyFlux2LatentImage",
+          "slg": {"double_layers": "", "single_layers": "22", "start_percent": 0.0, "end_percent": 0.5}}
+    g = CT.graph(wf, "x.safetensors", "pip", 1, "t")
+    need(g["8"]["class_type"] == "EmptyFlux2LatentImage", "latent node")
+    need(g["9"]["inputs"]["model"] == ["5g", 0] and g["5g"]["inputs"]["model"] == ["5", 0], "skip-layer node")
+    need(CT._pick(["moss/moss_image_base_bf16.safetensors", "moss_image_sft_int8_convrot.safetensors"], ("moss",),
+                  ("sftint8", "sft", "int8", "")) == "moss_image_sft_int8_convrot.safetensors", "SFT int8 first")
+    return "DiT / int8 / W4A8 told apart, script and test graph"
 
 
 @check("settings profiles: import checks, apply, export")

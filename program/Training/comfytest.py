@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.271126e"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import contextlib
 import json
@@ -45,9 +45,10 @@ POSITIVE = {
     "noobai": "masterpiece, best quality, newest, absurdres, highres, safe",
     "vpred": "masterpiece, best quality, newest, absurdres, highres, safe",
     "zimage": "",
+    "moss": "",
 }
 BUILTIN = {"sdxl": "sdxl.json", "illustrious": "illustrious.json", "pony": "pony.json",
-           "noobai": "noobai_eps.json", "vpred": "noobai_vpred.json", "zimage": ""}   # zimage: made in code
+           "noobai": "noobai_eps.json", "vpred": "noobai_vpred.json", "zimage": "", "moss": ""}  # "": made in code
 BUILTIN_NOTE = {
     "sdxl": "SDXL 1.0: no quality words, negative 'worst quality, low quality, blurry', DPM++ 2M Karras, CFG 7, "
             "28 steps",
@@ -59,13 +60,16 @@ BUILTIN_NOTE = {
              "zero terminal SNR",
     "zimage": "Z-Image Turbo: the Turbo model (int8 / fp8 when ComfyUI has one), Qwen3 4B, the FLUX AE, res_multistep, "
               "CFG 1, 8 steps, shift 3, no negative prompt (CFG 1 ignores it). A Z-Image Base LoRA is tested on Turbo too",
+    "moss": "MOSS-Image: the SFT model (int8 first), the Qwen3.5 9B text encoder ComfyUI has, the FLUX.2 VAE; er_sde / "
+            "simple, 25 steps, CFG 2.5, block 22 skipped in the negative half for the first half of the steps (ComfyUI's "
+            "own MOSS workflow), a short negative prompt, 1024×1024",
 }
 TYPE_OF = {"sdxl": "sdxl", "illustrious": "illustrious", "pony": "", "noobai": "noobai", "vpred": "noobai_vpred",
-           "zimage": "zimage"}
+           "zimage": "zimage", "moss": "moss"}
 FAMILIES = {"sdxl": "SDXL", "illustrious": "Illustrious", "pony": "Pony", "noobai": "NoobAI-XL EPS",
-            "vpred": "NoobAI-XL V-pred", "anima": "Anima", "zimage": "Z-Image"}
+            "vpred": "NoobAI-XL V-pred", "anima": "Anima", "zimage": "Z-Image", "moss": "MOSS-Image"}
 FAMILY_OF = {"illustrious": "illustrious", "sdxl": "sdxl", "pony": "pony", "noobai_vpred": "vpred", "noobai": "noobai",
-             "anima": "anima", "zimage": "zimage"}      # zimagebase starts with zimage: Base LoRAs are tested on Turbo
+             "anima": "anima", "zimage": "zimage", "moss": "moss"}      # zimagebase starts with zimage: Base LoRAs are tested on Turbo
 # a family without a workflow of its own uses this one's (before 1.171126d SDXL, Illustrious, Pony and NoobAI shared one)
 FALLBACK = {"illustrious": "sdxl", "pony": "sdxl"}
 # NoobAI has no fallback: its model and its advice differ too much; without a workflow of its own LoRA Studio's is set
@@ -110,7 +114,7 @@ def workflow(cfg: dict, fam: str | None) -> tuple[dict | None, str]:
     fams = cfg.get("families") or {}
     if fam and fams.get(fam):
         return fams[fam], fam
-    if fam in ("noobai", "vpred", "zimage"):
+    if fam in ("noobai", "vpred", "zimage", "moss"):
         try:
             wf, _ = use_builtin(fam)
             return wf, fam
@@ -235,10 +239,14 @@ def read_workflow(d: dict) -> dict:
             out["vpred"], out["zsnr"] = True, bool(w.get("zsnr"))
         if t == "CLIPSetLastLayer":
             out["clip_skip"] = int(w.get("stop_at_clip_layer") or 0)
+        if t in ("EmptyFlux2LatentImage", "EmptySD3LatentImage"):
+            out["latent_node"] = t                          # a model with its own latent (MOSS-Image: FLUX.2's)
+        if t == "SkipLayerGuidanceDiTSimple":
+            out["slg"] = {k: w[k] for k in ("double_layers", "single_layers", "start_percent", "end_percent") if k in w}
         if isinstance(w.get("resolution_ui"), dict):
             r = w["resolution_ui"]
             out["width"], out["height"] = int(r.get("w") or 1024), int(r.get("h") or 1024)
-        elif t in ("EmptyLatentImage", "EmptySD3LatentImage") and w.get("width") and not any(
+        elif t in ("EmptyLatentImage", "EmptySD3LatentImage", "EmptyFlux2LatentImage") and w.get("width") and not any(
                 isinstance(_named(x).get("resolution_ui"), dict) for x in nodes.values()):
             out["width"], out["height"] = int(w["width"]), int(w["height"])
     # the main sampler: the KSampler with full denoise (the others refine)
@@ -330,9 +338,42 @@ def zimage_builtin() -> tuple[dict, str]:
     return wf, f"✔ Z-Image Turbo workflow set: `{unet}`, `{clip}`, `{vae}`."
 
 
+MOSS_NEGATIVE = "worst quality, low quality, blurry, watermark, jpeg artifacts"
+
+
+def moss_builtin() -> tuple[dict, str]:
+    """LoRA Studio's MOSS-Image test workflow, made from the files ComfyUI has: the SFT model (int8 first; a LoRA trained
+    on Base works on it), the Qwen3.5 9B text encoder (any: ComfyUI reads the W4A8 one too), the FLUX.2 VAE; the
+    settings of ComfyUI's own MOSS workflow (er_sde, simple, 25 steps, CFG 2.5, block 22 skipped in the negative half
+    for the first half of the steps, an empty Flux 2 latent)."""
+    url = settings()["url"]
+    unets, clips, vaes = (model_names(url, k) for k in ("unet", "clip", "vae"))
+    unet = _pick(unets, ("moss",), ("sftint8", "sft", "int8", "")) or "moss_image_sft_int8_convrot.safetensors"
+    clip = _pick(clips, ("qwen35", "9b"), ("w4a8", "int8", "")) or _pick(clips, ("qwen35",), ("",)) \
+        or "qwen3.5_9b_w4a8_gptq.safetensors"
+    vae = _pick(vaes, ("flux2", "vae"), ("small", "")) or "flux2-vae_small.safetensors"
+    wf = {"kind": "unet", "ckpt": "", "unet": unet, "unet_node": "UNETLoader", "clip": clip, "clip_node": "CLIPLoader",
+          "clip_type": "moss_image", "vae": vae, "clip_skip": 0, "steps": 25, "cfg": 2.5, "sampler": "er_sde",
+          "scheduler": "simple", "width": 1024, "height": 1024, "negative": MOSS_NEGATIVE, "fixed": "",
+          "vpred": False, "zsnr": False, "latent_node": "EmptyFlux2LatentImage",
+          "slg": {"double_layers": "", "single_layers": "22", "start_percent": 0.0, "end_percent": 0.5}}
+    found = bool(unets)
+    if found:                                            # kept only when made from ComfyUI's own files
+        s = settings()
+        s["families"]["moss"] = wf
+        s["fixed"]["moss"] = ""
+        save_settings(families=s["families"], fixed=s["fixed"])
+    if not found:
+        return wf, ("❌ ComfyUI did not list its models (is it running?). Start it and press the button again: the "
+                    "workflow is made from the files your ComfyUI has.")
+    return wf, f"✔ MOSS-Image workflow set: `{unet}`, `{clip}`, `{vae}`."
+
+
 def use_builtin(fam: str) -> tuple[dict, str]:
     if fam == "zimage":
         return zimage_builtin()
+    if fam == "moss":
+        return moss_builtin()
     return _use_file(fam)
 
 
@@ -526,9 +567,13 @@ def graph(wf: dict, lora_name: str, positive: str, seed: int, prefix: str) -> di
                                                      "strength_clip": float(wf.get("lora_strength") or 1.0)}}
     g["6"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["5", 1], "text": positive}}
     g["7"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["5", 1], "text": wf.get("negative") or ""}}
-    g["8"] = {"class_type": "EmptyLatentImage", "inputs": {"width": int(wf["width"]), "height": int(wf["height"]),
-                                                           "batch_size": 1}}
-    g["9"] = {"class_type": "KSampler", "inputs": {"model": ["5", 0], "positive": ["6", 0], "negative": ["7", 0],
+    g["8"] = {"class_type": wf.get("latent_node") or "EmptyLatentImage",
+              "inputs": {"width": int(wf["width"]), "height": int(wf["height"]), "batch_size": 1}}
+    sampled = ["5", 0]
+    if wf.get("slg"):                                   # MOSS-Image: a block skipped in the negative half (its own way)
+        g["5g"] = {"class_type": "SkipLayerGuidanceDiTSimple", "inputs": {"model": sampled, **wf["slg"]}}
+        sampled = ["5g", 0]
+    g["9"] = {"class_type": "KSampler", "inputs": {"model": sampled, "positive": ["6", 0], "negative": ["7", 0],
                                                    "latent_image": ["8", 0], "seed": int(seed), "steps": int(wf["steps"]),
                                                    "cfg": float(wf["cfg"]), "sampler_name": wf["sampler"],
                                                    "scheduler": wf["scheduler"], "denoise": 1.0}}
@@ -699,7 +744,8 @@ def prepare(dataset: str, tkey: str, type_label: str = "") -> tuple:
     wf, ffam = workflow(cfg, fam)
     if not fam or not wf:
         raise RuntimeError(f"No workflow for {type_label or tkey} yet: add one in Settings › Test pictures." if fam else
-                           f"Test pictures are not made for {type_label or tkey} yet (SDXL, Illustrious, Pony, Anima).")
+                           f"Test pictures are not made for {type_label or tkey} yet (SDXL, Illustrious, Pony, NoobAI, Anima, "
+                           "Z-Image, MOSS-Image).")
     url = cfg["url"]
     if not alive(url):
         raise RuntimeError(f"ComfyUI does not answer at {url}. Start it; the test pictures are made when it answers.")

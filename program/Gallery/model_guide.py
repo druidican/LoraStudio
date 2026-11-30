@@ -15,7 +15,7 @@ Results of identify() are cached in model_ids.json (keyed by path, size and modi
 """
 
 from __future__ import annotations
-__version__ = "1.261126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import html
 import json
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import lspaths as _LP  # noqa: E402  (program/lspaths.py: ROOT, PROG, USER)
 CACHE_FILE = _LP.USER / "model_ids.json"
-IDENT_VERSION = 7      # bump when identify() learns new kinds, so cached answers for old files are redone
+IDENT_VERSION = 8      # bump when identify() learns new kinds, so cached answers for old files are redone
 _CACHE: dict | None = None
 
 # What each kind is called in the UI
@@ -37,6 +37,8 @@ KIND_LABEL = {
     "flux_schnell": "FLUX.1-schnell diffusion model", "sdxl_ckpt": "SDXL checkpoint (SDXL / Illustrious / Pony / NoobAI)",
     "sd15_ckpt": "SD 1.5 checkpoint", "sd2_ckpt": "SD 2.x checkpoint", "sd3": "SD3 / SD3.5 model",
     "lumina": "Lumina Image 2.0 model", "hunyuan": "HunyuanImage model", "anima": "Anima model",
+    "moss_image": "MOSS-Image model (Base or SFT)", "qwen35_9b": "Qwen3.5 9B text encoder (MOSS-Image)",
+    "qwen35_gptq": "Qwen3.5 9B text encoder, W4A8 GPTQ (ComfyUI only: sd-scripts cannot train with it)",
     "t5xxl": "T5-XXL text encoder", "clip_l": "CLIP-L text encoder", "clip_g": "CLIP-G text encoder",
     "qwen_image": "Qwen-Image model", "flux2": "FLUX.2 model", "flux2_vae": "FLUX.2 AE (32-channel VAE)",
     "qwen3_8b": "Qwen3 8B text encoder (FLUX.2 klein 9B)",
@@ -69,12 +71,15 @@ REQUIREMENTS = {
 }
 REQUIREMENTS["zimagebase"] = {"dit": ["zimage"], "vae": ["flux_ae"], "text_encoder": ["qwen3_4b"]}   # no adapter
 REQUIREMENTS["qwenimage"] = {"dit": ["qwen_image"], "vae": ["qwen_vae"], "text_encoder": ["qwen25vl"]}
+REQUIREMENTS["moss"] = {"pretrained_model_name_or_path": ["moss_image"], "text_encoder": ["qwen35_9b"],
+                        "vae": ["flux2_vae"]}
 REQUIREMENTS["flux2"] = {"dit": ["flux2"], "vae": ["flux2_vae"], "text_encoder": ["qwen3_4b", "qwen3_8b"]}
 BASE_FLAGS = ("pretrained_model_name_or_path", "dit")      # the slot that holds the diffusion model
 # Which LoRA type to pick when the base model is of another family
 KIND_TO_TYPE = {"chroma": "chroma", "flux_dev": "flux", "flux_schnell": "flux", "sdxl_ckpt": "sdxl",
                 "sd15_ckpt": "sd15", "sd2_ckpt": "sd15", "sd3": "sd3", "lumina": "lumina", "anima": "anima",
-                "hunyuan": "hunyuan", "zimage": "zimage", "qwen_image": "qwenimage", "flux2": "flux2"}
+                "hunyuan": "hunyuan", "zimage": "zimage", "qwen_image": "qwenimage", "flux2": "flux2",
+                "moss_image": "moss"}
 
 # Official model pages, used by the online lookup next to a search for the file's own name
 OFFICIAL_HF = {
@@ -84,6 +89,7 @@ OFFICIAL_HF = {
     "lumina": ["Alpha-VLLM/Lumina-Image-2.0"], "hunyuan": ["tencent/HunyuanImage-2.1"],
     "qwen_image": ["Comfy-Org/Qwen-Image_ComfyUI", "Qwen/Qwen-Image"],
     "flux2": ["black-forest-labs/FLUX.2-klein-base-4B", "black-forest-labs/FLUX.2-klein-base-9B", "black-forest-labs/FLUX.2-dev"],
+    "moss_image": ["OpenMOSS-Team/MOSS-Image-Base", "Comfy-Org/MOSS-Image"],
     "zimage": ["Tongyi-MAI/Z-Image-Turbo", "Comfy-Org/z_image_turbo", "ostris/zimage_turbo_training_adapter",
                "Tongyi-MAI/Z-Image", "Comfy-Org/z_image"],
 }
@@ -102,6 +108,7 @@ SD_SCRIPTS_DOCS = {
     "zimagebase": "https://github.com/kohya-ss/musubi-tuner/blob/main/docs/zimage.md",
     "qwenimage": "https://github.com/kohya-ss/musubi-tuner/blob/main/docs/qwen_image.md",
     "flux2": "https://github.com/kohya-ss/musubi-tuner/blob/main/docs/flux_2.md",
+    "moss": "https://github.com/kohya-ss/sd-scripts/blob/main/docs/moss_image_train_network.md",
 }
 
 SKIP_DIRS = {"loras", "lora", "lycoris", "controlnet", "upscale_models", "embeddings", "clip_vision", "ipadapter",
@@ -166,6 +173,10 @@ def _identify_head(head: dict, name: str) -> dict:
     out = {"kind": "unknown", "dtype": _dtype_summary(head), "scaled": False, "bundle": [], "note": ""}
     out["scaled"] = any(k.endswith((".scale_weight", ".scale_input")) or k == "scaled_fp8" for k in keys)
     out["about"] = about_text(meta, keys)
+    if any(k.endswith(".comfy_quant") for k in keys):
+        out["quant"] = "int8_convrot"                   # ComfyUI's pre-quantized int8 (sd-scripts reads these)
+    elif any(k.endswith((".qweight", ".qzeros", ".g_idx")) for k in keys) or re.search(r"gptq|w4a8|awq", name.lower()):
+        out["quant"] = "gptq"                           # 4-bit GPTQ / AWQ: ComfyUI only
     parts = []
     if any(k.startswith(("model.diffusion_model.", "diffusion_model.")) for k in keys):
         parts.append("diffusion model")
@@ -188,6 +199,11 @@ def _identify_head(head: dict, name: str) -> dict:
 
     # --- diffusion models / checkpoints
     flat0 = low.replace("_", "").replace("-", "")
+    if any(k.startswith("video_embedder.") for k in sk) and any(k.startswith("text_embedder.") for k in sk):
+        out["kind"] = "moss_image"                      # MOSS-Image: one stream, layers.N.proj, its own text embedder
+        if out.get("quant"):
+            out["note"] = "ConvRot int8 (ComfyUI's file): sd-scripts trains with it as it is"
+        return out
     if has("double_stream_modulation") or (("flux2" in flat0 or "klein" in flat0)
                                             and any(k.startswith(("double_blocks.", "single_blocks.")) for k in sk)):
         out["kind"] = "flux2"                           # FLUX.2: shared modulation layers instead of per-block ones
@@ -256,6 +272,15 @@ def _identify_head(head: dict, name: str) -> dict:
         return out
 
     # --- text encoders
+    if has("linear_attn.") or (re.search(r"qwen3[._-]?5", low) and any(".layers." in k or k.startswith("layers.")
+                                                                         for k in keys)):
+        if out.get("quant") == "gptq":                  # MOSS-Image's ComfyUI W4A8 file: sd-scripts cannot read it
+            out["kind"] = "qwen35_gptq"
+            out["note"] = ("W4A8 GPTQ: ComfyUI reads it, sd-scripts does not. Training needs "
+                           "qwen3.5_9b_int8_convrot.safetensors (or the official bf16 files)")
+        else:
+            out["kind"] = "qwen35_9b"                   # Qwen3.5: Gated DeltaNet (linear_attn) layers
+        return out
     t5_shared = _shape(head, "shared.weight") or _shape(head, "encoder.embed_tokens.weight")
     wi = _shape(head, "encoder.block.0.layer.1.DenseReluDense.wi_0.weight") or _shape(
         head, "encoder.block.0.layer.1.DenseReluDense.wi.weight")

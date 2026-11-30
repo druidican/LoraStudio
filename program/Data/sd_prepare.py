@@ -4,7 +4,7 @@
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -68,6 +68,7 @@ OC_FAMILY = {
     "zimagebase": ("sentences", "Qwen3 4B", "a language model: sentences, not booru tags"),
     "qwenimage": ("sentences", "Qwen2.5-VL 7B", "a language model trained on long descriptions: sentences"),
     "flux2": ("sentences", "Qwen3", "a language model: sentences"),
+    "moss": ("sentences", "Qwen3.5 9B", "a language model trained on long descriptions written by an LLM: sentences"),
 }
 
 

@@ -24,7 +24,7 @@ Run it on its own to print the table:  python Training_Recommendations.py
 """
 
 from __future__ import annotations
-__version__ = "1.211126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126e"  # LoRA Studio version, see version.py
 
 import os
 import re
@@ -35,6 +35,7 @@ HARDWARE = "AMD Radeon RX 9070 XT, 16 GB VRAM, ROCm (PyTorch 2.13 + ROCm 10), 32
 
 SOURCES = [
     "sd-scripts docs: flux_train_network.md (FLUX.1 + Chroma), sd3_train_network.md, lumina_train_network.md, "
+    "moss_image_train_network.md, "
     "hunyuan_image_train_network.md, anima_train_network.md, train_network.md (github.com/kohya-ss/sd-scripts)",
     "Chroma1-HD model card (huggingface.co/lodestones/Chroma1-HD): T5-XXL + FLUX AE, T5 padding masked, CFG ~3-4",
     "Anima model card (huggingface.co/circlestone-labs/Anima): train on Anima-Base, keep the LLM adapter frozen, "
@@ -54,7 +55,7 @@ PRIORITIES = {"balanced": "Balanced", "quality": "Best quality", "fast": "Fastes
 # LoRA type -> family (subtypes such as Pony use their base type)
 FAMILY = {"sdxl": "sdxl", "illustrious": "sdxl", "noobai": "sdxl", "noobai_vpred": "sdxl", "sd15": "sd15", "flux": "flux", "chroma": "chroma",
           "anima": "anima", "sd3": "sd3", "lumina": "lumina", "hunyuan": "hunyuan", "zimage": "zimage", "zimagebase": "zimagebase",
-          "qwenimage": "qwenimage", "flux2": "flux2"}
+          "qwenimage": "qwenimage", "flux2": "flux2", "moss": "moss"}
 
 # ---------------------------------------------------------------------------------------------------------------
 # Per family and purpose. views = views per image over the whole run; steps_min/steps_max bound the step target;
@@ -175,6 +176,21 @@ RECS["flux2"] = {
     "style": dict(views=30, steps_min=1500, steps_max=3000, epochs=10, lr="1e-4", dim=32, alpha=32, notes=[]),
     "concept": dict(views=40, steps_min=1200, steps_max=2200, epochs=10, lr="1e-4", dim=32, alpha=32, notes=[]),
 }
+RECS["moss"] = {
+    # MOSS-Image through sd-scripts (docs/moss_image_train_network.md: rank 16, LR 1e-4 at alpha 1, frozen text encoder).
+    # Characters as for the other big DiTs here (FLUX, Chroma, Z-Image): rank 32 = alpha, 1e-4; rank 16 gave weak
+    # likeness on those. Untested on MOSS: save points every 2 epochs get test pictures, so the best one can be picked.
+    "character": dict(views=45, steps_min=1400, steps_max=2800, epochs=10, lr="1e-4", dim=32, alpha=32,
+                      notes=["First settings for MOSS-Image (not tested on your machine yet): rank 32 = alpha, LR 1e-4, "
+                             "the text encoder frozen. Over-baked or stiff at the last save point? Pick an earlier one, or "
+                             "retrain at 5e-5. Weak likeness? Retrain at 2e-4 before adding steps.",
+                             "Captions: sentences that start with the trigger word, then the class word; leave out what "
+                             "never changes about the character so the trigger word learns it.",
+                             "Test pictures use the SFT model when ComfyUI has it: a LoRA trained on Base works on SFT."]),
+    "style": dict(views=30, steps_min=1500, steps_max=3000, epochs=10, lr="1e-4", dim=32, alpha=32,
+                  notes=["Describe what is IN each picture, not the style."]),
+    "concept": dict(views=40, steps_min=1200, steps_max=2200, epochs=10, lr="1e-4", dim=16, alpha=16, notes=[]),
+}
 RECS["chroma"] = RECS["flux"]          # same family, same numbers; Chroma-specific flags live in Lora_Datatypes.py
 
 # Training resolution per family and priority (None = keep the preset's)
@@ -191,14 +207,15 @@ RESOLUTION = {
     "flux2": {"balanced": None, "quality": None, "fast": 768},
     "zimage": {"balanced": None, "quality": None, "fast": 768},     # preset is 1024; musubi: written into dataset.toml
     "zimagebase": {"balanced": None, "quality": None, "fast": 768},
+    "moss": {"balanced": None, "quality": None, "fast": 768},
 }
 
 # Images smaller than about side x side pixels get upscaled by bucketing (the analysis warns about them)
 MIN_SIDE = {"sdxl": 896, "sd15": 448, "flux": 896, "chroma": 896, "anima": 768, "sd3": 896, "lumina": 896,
-            "hunyuan": 1536, "zimage": 896, "zimagebase": 896, "qwenimage": 896, "flux2": 896}
+            "hunyuan": 1536, "zimage": 896, "zimagebase": 896, "qwenimage": 896, "flux2": 896, "moss": 896}
 # Caption style the analysis checks for ("natural" = warn when captions are only short tag lists)
 CAPTIONS = {"flux": "natural", "chroma": "natural", "sd3": "natural", "lumina": "natural", "hunyuan": "natural",
-            "zimage": "natural", "zimagebase": "natural", "qwenimage": "natural", "flux2": "natural"}
+            "zimage": "natural", "zimagebase": "natural", "qwenimage": "natural", "flux2": "natural", "moss": "natural"}
 
 # Flags to add or remove per family (on top of Lora_Datatypes.py), and why
 FLAGS = {
@@ -323,6 +340,11 @@ def apply(tkey: str, cfg: dict, purpose: str = "character", priority: str = "bal
             if fam == "sd3" and size_gb > 10 and not any("--blocks_to_swap" in x for x in flags):
                 out["flags"] = flags + ["--blocks_to_swap 24"]
                 notes.append(f"The base model is {size_gb:.0f} GB (SD3.5 Large): added --blocks_to_swap 24 to fit 16 GB.")
+            if fam == "moss" and not info.get("quant") and size_gb > 6 \
+                    and not any(re.search(r"--convrot_int8(\s|$)", x) or "--blocks_to_swap" in x for x in flags):
+                out["flags"] = flags = flags + ["--convrot_int8"]
+                notes.append(f"The MOSS-Image model is a {size_gb:.0f} GB bf16 file: added --convrot_int8 (made int8 "
+                             "while loading) so it fits 16 GB. Your ComfyUI int8_convrot file needs no option.")
             if str(info.get("dtype", "")).startswith("fp8") and not info.get("scaled"):
                 notes.append("The base model is already plain fp8: it loads faster, and --fp8_base keeps it as it is.")
         t5 = mf.get("t5xxl")

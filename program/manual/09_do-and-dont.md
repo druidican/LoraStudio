@@ -12,6 +12,7 @@
 - **Do** make a backup (Settings › Backup) before big changes.
 - **Do** train on the **full** model files (bf16 / fp16). The small int8, fp8 and GGUF versions are for making
   pictures in ComfyUI; musubi-tuner (Z-Image, Qwen-Image, FLUX.2) cannot train on them, and stage 1 says so.
+  MOSS-Image is the exception: sd-scripts trains on its `…_int8_convrot` files.
 - **Do** train with the VAE you make pictures with, and the one the type is made for (Anima: `qwen_image_vae`,
   Z-Image: the FLUX `ae`).
 - **Do** use a **Z-Image Turbo** LoRA at about strength **1.3**: it was trained with the training adapter, which is not
@@ -30,6 +31,8 @@
 - **Don't** give your LoRA Studio folder to someone else: it holds your settings and your Hugging Face token. Give
   them LoraStudio.zip. (Launch scripts never hold the token: LoRA Studio passes it when a script runs.)
 - **Don't** use a Qwen3-**VL** text encoder (the one that also reads pictures) for Z-Image: it needs plain Qwen3 4B.
+- **Don't** train MOSS-Image with the W4A8 GPTQ text encoder (`qwen3.5_9b_w4a8_gptq`): sd-scripts cannot read it. Use
+  `qwen3.5_9b_int8_convrot.safetensors`; ComfyUI can keep using the W4A8 one for pictures.
 
 ## Words used in LoRA Studio
 

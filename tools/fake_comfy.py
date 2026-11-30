@@ -9,6 +9,10 @@ PORT, LORAS, OUT = int(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 OUT.mkdir(parents=True, exist_ok=True)
 HIST = {}
 LOG = []
+MODELS = {"UNETLoader": ("unet_name", ["moss_image_sft_int8_convrot.safetensors", "moss_image_base_bf16.safetensors",
+                                       "z_image_turbo_bf16.safetensors"]),
+          "CLIPLoader": ("clip_name", ["qwen3.5_9b_w4a8_gptq.safetensors", "qwen_3_4b.safetensors"]),
+          "VAELoader": ("vae_name", ["flux2-vae_small.safetensors", "ae.safetensors"])}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _json(self, d, code=200):
@@ -20,6 +24,11 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/object_info/LoraLoader":
             names = sorted(str(p.relative_to(LORAS)) for p in LORAS.rglob("*.safetensors"))
             return self._json({"LoraLoader": {"input": {"required": {"lora_name": [names]}}}})
+        if u.path.split("/object_info/")[-1] in MODELS:      # loaders: invented model files
+            node = u.path.split("/object_info/")[-1]; inp, names = MODELS[node]
+            extra = {"CLIPLoader": {"type": [["moss_image", "lumina2"]]},
+                     "UNETLoader": {"weight_dtype": [["default", "fp8_e4m3fn"]]}}.get(node, {})
+            return self._json({node: {"input": {"required": {inp: [names], **extra}}}})
         if u.path.startswith("/history/"):
             pid = u.path.split("/")[-1]
             return self._json({pid: HIST[pid]} if pid in HIST else {})
