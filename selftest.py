@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126h"  # LoRA Studio version, see version.py
+__version__ = "1.301126i"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -621,12 +621,17 @@ def _moss():
                                                         "model.language_model.layers.0.linear_attn.in_proj_qkv.comfy_quant"])
         gq = mk("qwen3.5_9b_w4a8_gptq.safetensors", ["model.language_model.layers.0.linear_attn.in_proj_qkv.qweight",
                                                      "model.language_model.layers.0.linear_attn.in_proj_qkv.scales"])
-        kinds = [MG.identify(str(p)).get("kind") for p in (dit, te, gq)]
-        need(kinds == ["moss_image", "qwen35_9b", "qwen35_gptq"], f"kinds: {kinds}")
+        st = mk("qwen3.5_9b_uncensored_int8_convrot.safetensors",
+                ["model.language_model.layers.1.linear_attn.in_proj_qkv.weight",
+                 "model.language_model.layers.1.linear_attn.in_proj_qkv.comfy_quant",
+                 "model.language_model.layers.1.linear_attn.in_proj_qkv.input_scale"])
+        kinds = [MG.identify(str(p)).get("kind") for p in (dit, te, gq, st)]
+        need(kinds == ["moss_image", "qwen35_9b", "qwen35_gptq", "qwen35_static"], f"kinds: {kinds}")
         need(MG.identify(str(dit)).get("quant") == "int8_convrot", "int8 file not marked")
         cmd = 'accelerate launch moss_image_train_network.py --text_encoder "{}" --vae x'
         need(G.model_problem(cmd.format(te)) == "", "int8 text encoder refused")
         need("qwen3.5_9b_int8_convrot" in G.model_problem(cmd.format(gq)), "W4A8 text encoder let through")
+        need("input scales" in G.model_problem(cmd.format(st)), "int8 text encoder with input scales let through")
     t = sd_script.make_plan(DS, "moss")["script_text"]
     for x in ("moss_image_train_network.py", "networks.lora_generic", "--cache_text_encoder_outputs",
               "--network_train_unet_only", "truncated_logit_normal"):

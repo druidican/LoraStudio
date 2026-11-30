@@ -47,7 +47,7 @@ wrong, what it means and what to do, in the queue, the top bar and on the run's 
 | **A model file is missing or broken** | check Settings › Model files, download a broken file again |
 | **A model file does not fit** (musubi types: Z-Image, Qwen-Image, FLUX.2) | stage 1 *Check files* names the file: a ComfyUI int8 / fp8 file (`…_int8_convrot`, `…_fp8_mixed`) cannot be trained on, use the full bf16 file; a Qwen3-VL text encoder cannot be used for Z-Image, use `qwen_3_4b.safetensors` |
 | **Not started: the VAE does not fit Anima** (or *size mismatch / missing keys* while loading a VAE) | the wrong VAE for the type: Anima and Qwen-Image need `qwen_image_vae.safetensors` (a similar-looking `qwen_image_2.1_vae` is a different VAE with 64 channels; an Anima run with it is stopped before it starts, and Settings › Model files no longer suggests it); Z-Image the FLUX `ae.safetensors` |
-| **Not started: the text encoder does not fit MOSS-Image** | the W4A8 GPTQ text encoder works only in ComfyUI: pick `qwen3.5_9b_int8_convrot.safetensors` in Settings › Model files (*Download the missing model files* in step 2 gets it) |
+| **Not started: the text encoder does not fit MOSS-Image** | the W4A8 GPTQ text encoder and int8 files with input scales (some "uncensored" ones; sd-scripts stops with *Unexpected key(s) … input_scale*) work only in ComfyUI: pick `qwen3.5_9b_int8_convrot.safetensors` in Settings › Model files (*Download the missing model files* in step 2 gets it) |
 | **The model does not fit this LoRA type** | pick the right base model for the type |
 | **No pictures to train on** | the repeat folder `<N>_<dataset name>` must hold the pictures |
 | **A picture is broken** | Datasets › 3 Usable scan finds it |

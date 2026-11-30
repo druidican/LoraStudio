@@ -32,7 +32,8 @@
   them LoraStudio.zip. (Launch scripts never hold the token: LoRA Studio passes it when a script runs.)
 - **Don't** use a Qwen3-**VL** text encoder (the one that also reads pictures) for Z-Image: it needs plain Qwen3 4B.
 - **Don't** train MOSS-Image with the W4A8 GPTQ text encoder (`qwen3.5_9b_w4a8_gptq`): sd-scripts cannot read it. Use
-  `qwen3.5_9b_int8_convrot.safetensors`; ComfyUI can keep using the W4A8 one for pictures.
+  `qwen3.5_9b_int8_convrot.safetensors`; ComfyUI can keep using the W4A8 one for pictures. The same goes for int8 text
+  encoders with input scales (some "uncensored" files): LoRA Studio stops the run before it starts and says so.
 
 ## Words used in LoRA Studio
 

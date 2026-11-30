@@ -15,7 +15,7 @@ Results of identify() are cached in model_ids.json (keyed by path, size and modi
 """
 
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.301126i"  # LoRA Studio version, see version.py
 
 import html
 import json
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import lspaths as _LP  # noqa: E402  (program/lspaths.py: ROOT, PROG, USER)
 CACHE_FILE = _LP.USER / "model_ids.json"
-IDENT_VERSION = 8      # bump when identify() learns new kinds, so cached answers for old files are redone
+IDENT_VERSION = 9      # bump when identify() learns new kinds, so cached answers for old files are redone
 _CACHE: dict | None = None
 
 # What each kind is called in the UI
@@ -39,6 +39,7 @@ KIND_LABEL = {
     "lumina": "Lumina Image 2.0 model", "hunyuan": "HunyuanImage model", "anima": "Anima model",
     "moss_image": "MOSS-Image model (Base or SFT)", "qwen35_9b": "Qwen3.5 9B text encoder (MOSS-Image)",
     "qwen35_gptq": "Qwen3.5 9B text encoder, W4A8 GPTQ (ComfyUI only: sd-scripts cannot train with it)",
+    "qwen35_static": "Qwen3.5 9B text encoder, int8 with input scales (ComfyUI only: sd-scripts cannot train with it)",
     "t5xxl": "T5-XXL text encoder", "clip_l": "CLIP-L text encoder", "clip_g": "CLIP-G text encoder",
     "qwen_image": "Qwen-Image model", "flux2": "FLUX.2 model", "flux2_vae": "FLUX.2 AE (32-channel VAE)",
     "qwen3_8b": "Qwen3 8B text encoder (FLUX.2 klein 9B)",
@@ -278,6 +279,10 @@ def _identify_head(head: dict, name: str) -> dict:
             out["kind"] = "qwen35_gptq"
             out["note"] = ("W4A8 GPTQ: ComfyUI reads it, sd-scripts does not. Training needs "
                            "qwen3.5_9b_int8_convrot.safetensors (or the official bf16 files)")
+        elif any(k.endswith(".input_scale") for k in keys):    # W8A8 with fixed input scales (some ComfyUI files)
+            out["kind"] = "qwen35_static"
+            out["note"] = ("int8 with input scales (.input_scale): ComfyUI reads it, sd-scripts does not. Training needs "
+                           "a plain ConvRot int8 file such as qwen3.5_9b_int8_convrot.safetensors (or the bf16 files)")
         else:
             out["kind"] = "qwen35_9b"                   # Qwen3.5: Gated DeltaNet (linear_attn) layers
         return out
