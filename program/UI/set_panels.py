@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.301126b"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -741,6 +741,36 @@ def panel_ai(page):
         note("LoRA Studio and RPGAssistant share one local LLM (Lemonade). It is off until a step needs it, starts by "
              "itself, and stops again when nothing has used it for the idle time below, or when the last of the two "
              "programs closes. A training run stops it to free video memory.")
+        s0 = L.settings()
+        ui.label("Where the LLM runs").classes("font-semibold")
+        where = ui.toggle({"here": "On this computer", "other": "On another computer"},
+                          value="other" if L.remote() else "here").props("no-caps dense toggle-color=primary")
+        with ui.row().classes("w-full items-end gap-2") as other_row:
+            server = ui.input("The other computer's address", value=s0.get("server") or "",
+                              placeholder="e.g. macbook.local or 192.168.1.20").props("outlined dense").classes("w-96")
+            ui.button("Use it", on_click=lambda: do(lambda: L.use_server("other", server.value))) \
+                .props("unelevated dense no-caps color=primary")
+        other_hint = note("On that computer, choose On this computer and switch on sharing: it shows the address to type "
+                          "here. It must be on, on the same network, with LoRA Studio or RPGAssistant open.")
+        share = ui.switch("Let other computers on the home network use this computer's LLM", value=bool(s0.get("share")))
+        share_hint = ui.markdown("").classes("text-sm")
+
+        def show_where():
+            other = where.value == "other"
+            for el in (other_row, other_hint):
+                el.set_visibility(other)
+            share.set_visibility(not other)
+            share_hint.set_visibility(not other)
+            share_hint.content = ("Other computers type **" + L.share_text().replace("`", "") + "** as the address. "
+                                  "Only on a home network you trust: anyone on it can use the LLM.") if share.value else ""
+
+        def where_pick(e):
+            if e.value == "here" and L.remote():
+                ui.timer(0.01, lambda: do(lambda: L.use_server("here")), once=True)
+            show_where()
+        where.on_value_change(where_pick)
+        share.on_value_change(lambda e: (show_where(), do(lambda: L.set_share(e.value)))[1])
+        show_where()
         status = ui.markdown("")
         with ui.row().classes("w-full items-center gap-2"):
             b_install = ui.button("Install Lemonade", on_click=lambda: do_install()).props("unelevated dense no-caps color=primary")
@@ -750,12 +780,12 @@ def panel_ai(page):
             b_auto = ui.button("Stop Lemonade starting at boot", on_click=lambda: do(L.disable_autostart)) \
                 .props("flat dense no-caps")
             b_page = ui.link("Lemonade's own page (models, logs)", L.url(), new_tab=True)
-        s0 = L.settings()
-        with ui.row().classes("w-full items-end gap-2"):
+        with ui.row().classes("w-full items-end gap-2") as tune_row:
             idle = ui.number("Stop when unused for (minutes, 0 = only when closing)", value=s0["idle_minutes"], min=0,
                              step=5, format="%.0f").props("outlined dense").classes("w-80")
             backend = ui.select({"vulkan": "Vulkan (fastest on RX 9000 in tests)", "rocm": "ROCm", "auto": "Automatic"},
                                 value=s0["backend"], label="GPU backend").props("outlined dense").classes("w-72")
+            backend.set_visibility(not L.MAC)                # a Mac always uses Metal
             ctx = ui.select([4096, 8192, 16384, 32768], value=int(s0["ctx_size"]), label="Context size") \
                 .props("outlined dense").classes("w-40")
             ui.button("Save", on_click=lambda: save()).props("outline dense no-caps")
@@ -805,10 +835,12 @@ def panel_ai(page):
     def draw_status():
         st = L.status()
         b_install.set_visibility(not st["installed"])
-        b_start.set_visibility(st["installed"] and not st["running"])
-        b_stop.set_visibility(st["running"])
+        b_start.set_visibility(st["installed"] and not st["running"] and not st["remote"])
+        b_stop.set_visibility(st["running"] and not st["remote"])
         b_auto.set_visibility(st["autostart"])
         b_page.set_visibility(st["running"])
+        b_page.props(f"href={st['url']}")
+        tune_row.set_visibility(not st["remote"])
         bits = [L.status_line()]
         if st["clients"]:
             bits.append("Used by: " + ", ".join(st["clients"]))
@@ -816,7 +848,7 @@ def panel_ai(page):
             bits.append(st["setup"])
         if st["pull"]:
             bits.append(st["pull"])
-        if not st["installed"]:
+        if not st["installed"] and not st["remote"]:
             bits.append("Install asks for your password, then downloads the default model (about "
                         f"{sum(m.get('size_gb', 0) for m in L.settings()['models']):.0f} GB). By hand:\n```\n"
                         + L.install_text() + "\n```")

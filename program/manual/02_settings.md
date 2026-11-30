@@ -162,6 +162,13 @@ was found) and whether the faster settings are in use.
 **The local LLM** reads pictures and writes captions. It is **Lemonade**, and RPGAssistant uses the same one: one
 install, one set of models, one place for its settings (they are shared by both programs).
 
+- **Where the LLM runs** (at the top): *On this computer*, or *On another computer* (type its address, for example
+  `macbook.local`, and press **Use it**: questions go there and nothing is installed here; that computer must be on,
+  on the same network, with LoRA Studio or RPGAssistant open). *Let other computers on the home network use this
+  computer's LLM* shares this one and shows the address the others type; while shared it starts with the program
+  and keeps running while a program is open (when unused it is only emptied). Only on a home network you trust.
+  A training run here still stops it to free video memory. On a Mac with Apple silicon, *Install Lemonade* uses
+  Lemonade's macOS installer and the Mac's GPU (Metal).
 - **Off until needed.** Nothing runs at boot. The first step that asks a question starts it (the first answer takes a
   little longer), and it **stops by itself** when nothing has used it for the minutes you set (*Stop when unused for*;
   0 = only when closing), or when the last of the two programs closes. Starting a training run stops it to free video

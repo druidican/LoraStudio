@@ -10,7 +10,15 @@ Shared between the programs (same files, whichever program writes them):
   <config>/shared-llm/state.json      who started the server (pid), last use, the model list seen last
   <config>/shared-llm/clients/        one small file per running program (the usage counter)
   <config>/shared-llm/lemond.log      the server's log
-<config> is ~/.config on Linux and %APPDATA% on Windows.
+<config> is ~/.config on Linux and macOS and %APPDATA% on Windows.
+
+Three ways to have the LLM (settings "where" and "share", 30 Nov 2026):
+  here          this computer runs it (Ubuntu: the PPA; Windows: the MSI; macOS on Apple silicon: the .pkg, whose
+                own always-on service is turned off so the programs start it like on the others; Metal is used)
+  here, shared  the same, and other computers on the home network may ask it (host 0.0.0.0); it is then never
+                stopped while a program runs here, only emptied when unused (the others can't start it)
+  other         the programs ask the LLM of another computer (settings "server", e.g. http://macbook.local:13305);
+                nothing is started or stopped here
 
 Lemonade answers Ollama's API (/api/chat, /api/generate, /api/tags …), so the programs keep their requests and only
 send them through urlopen() here, which starts the server when a question needs it and never just to list models.
@@ -18,7 +26,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.291126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126b"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -35,6 +43,7 @@ import urllib.request
 from pathlib import Path
 
 WINDOWS = os.name == "nt"
+MAC = sys.platform == "darwin"
 HOME = Path.home()
 CONF = Path(os.environ.get("APPDATA") or HOME / "AppData/Roaming") / "shared-llm" if WINDOWS \
     else Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "shared-llm"
@@ -67,6 +76,9 @@ DEFAULTS = {
     "models": DEFAULT_MODELS,     # pulled when the server is set up
     "roles": {"vision": "user.Qwen2.5-VL-7B-abliterated", "text": "user.Qwen2.5-VL-7B-abliterated"},
     "extra_models_dir": "",       # a folder of GGUF files you already have (read where they are, not copied)
+    "where": "here",              # here = this computer runs the LLM; other = ask the one at "server"
+    "server": "",                 # another computer's LLM, e.g. http://macbook.local:13305
+    "share": False,               # this computer's LLM answers other computers on the home network too
 }
 ASK_PATHS = ("/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/v1/chat/completions",
              "/v1/completions", "/v1/load")
@@ -121,8 +133,34 @@ def _set_state(**kw) -> None:
         _write(STATE_FILE, s)
 
 
+def remote() -> bool:
+    """True when the programs use the LLM of another computer."""
+    s = settings()
+    return s.get("where") == "other" and bool((s.get("server") or "").strip())
+
+
+def norm_server(text: str) -> str:
+    """'macbook.local' -> 'http://macbook.local:13305' (the scheme and Lemonade's port are added when missing)."""
+    t = (text or "").strip().rstrip("/")
+    if not t:
+        return ""
+    if "://" not in t:
+        t = "http://" + t
+    host = t.split("://", 1)[1]
+    if ":" not in host.split("/")[0].replace("]", ""):
+        t += f":{DEFAULTS['port']}"
+    return t
+
+
 def url() -> str:
+    if remote():
+        return norm_server(settings()["server"])
     return f"http://127.0.0.1:{int(settings()['port'])}"
+
+
+def backend() -> str:
+    """The llama.cpp backend: on a Mac always automatic (Metal)."""
+    return "auto" if MAC else (settings().get("backend") or "auto")
 
 
 # ---- is it installed, is it running -------------------------------------------------------------------------------
@@ -135,11 +173,14 @@ def server_exe() -> str | None:
                 if base and p.is_file():
                     return str(p)
         return shutil.which("LemonadeServer.exe")
-    return shutil.which("lemond") or ("/usr/bin/lemond" if Path("/usr/bin/lemond").exists() else None)
+    for p in ("/usr/bin/lemond", "/usr/local/bin/lemond", "/opt/homebrew/bin/lemond"):
+        if Path(p).exists() and not shutil.which("lemond"):
+            return p
+    return shutil.which("lemond")
 
 
 def installed() -> bool:
-    return server_exe() is not None
+    return remote() or server_exe() is not None
 
 
 def _http(path: str, payload=None, timeout: float = 10.0, method: str | None = None):
@@ -174,6 +215,8 @@ def alive() -> bool:
 
 def ours() -> bool:
     """True when the running server was started by one of the programs (so the programs may stop it)."""
+    if remote():
+        return False
     pid = _state().get("pid")
     return bool(pid) and _pid_alive(int(pid))
 
@@ -202,13 +245,13 @@ def _lemonade_config() -> None:
     """Write our choices into Lemonade's own config.json (a sparse file: only the keys we set)."""
     s = settings()
     c = _read(LEMONADE_CONF)
-    c.update(port=int(s["port"]), host="localhost", broadcast=False, ctx_size=int(s["ctx_size"]),
-             auto_check_model_updates=False, max_loaded_models=1)
+    c.update(port=int(s["port"]), host="0.0.0.0" if s.get("share") else "localhost", broadcast=False,
+             ctx_size=int(s["ctx_size"]), auto_check_model_updates=False, max_loaded_models=1)
     if s.get("extra_models_dir"):
         c["extra_models_dir"] = s["extra_models_dir"]
     c.setdefault("llamacpp", {})
     if isinstance(c["llamacpp"], dict):
-        c["llamacpp"]["backend"] = s.get("backend") or "auto"
+        c["llamacpp"]["backend"] = backend()
     _write(LEMONADE_CONF, c)
 
 
@@ -216,6 +259,9 @@ def start(wait: float = 90.0) -> str:
     """Start the server when it is not running. Returns a short message; raises LLMError when it cannot start."""
     if alive():
         return "The LLM server is running."
+    if remote():
+        raise LLMError(f"The LLM on the other computer ({url()}) does not answer. Is that computer on, on the same "
+                       "network, with RPGAssistant or LoRA Studio open and sharing its LLM?")
     exe = server_exe()
     if not exe:
         raise LLMError("The shared LLM (Lemonade) is not installed. Settings › AI helpers › Install sets it up.")
@@ -246,6 +292,8 @@ def start(wait: float = 90.0) -> str:
 def stop(force: bool = False) -> str:
     """Stop the server if one of the programs started it. A server started some other way (a system service) is
     only emptied (models unloaded), never stopped, unless force is True."""
+    if remote():
+        return "This computer uses the LLM of another computer: that one stops it."
     if not alive():
         _set_state(pid=0)
         return "The LLM server is off."
@@ -300,6 +348,15 @@ def register(app: str) -> None:
     if not _APP["watch"]:
         _APP["watch"] = True
         threading.Thread(target=_watch, daemon=True, name="llmlink-idle").start()
+    if settings().get("share") and not remote() and server_exe():   # shared: the others can't start it, so start now
+        threading.Thread(target=_start_quietly, daemon=True, name="llmlink-share").start()
+
+
+def _start_quietly() -> None:
+    try:
+        start()
+    except Exception:                                    # noqa: BLE001  (shown in Settings › AI helpers)
+        pass
 
 
 def clients() -> list[dict]:
@@ -315,6 +372,8 @@ def clients() -> list[dict]:
 
 def unregister() -> None:
     """Call when a program closes: the last program to close stops a server the programs started."""
+    if remote():
+        return
     try:
         (CLIENTS / f"{_APP['name']}-{os.getpid()}.json").unlink(missing_ok=True)
         if not clients() and ours():
@@ -334,9 +393,9 @@ def busy() -> bool:
 
 
 def idle_left() -> float | None:
-    """Seconds until the idle stop, or None when it does not apply."""
+    """Seconds until the idle stop (or, for a shared or not-ours server, the idle unload), or None."""
     mins = float(settings().get("idle_minutes") or 0)
-    if mins <= 0 or not ours():
+    if mins <= 0 or remote() or not alive():
         return None
     return max(0.0, float(_state().get("last_use") or 0) + mins * 60 - time.time())
 
@@ -365,7 +424,10 @@ def _watch() -> None:
                 _activity()
             left = idle_left()
             if left is not None and left <= 0 and alive() and not busy():
-                stop()
+                if ours() and not settings().get("share"):
+                    stop()
+                elif loaded():                            # shared, or a service: only empty it
+                    unload_all()
         except Exception:                                # noqa: BLE001
             pass
 
@@ -527,7 +589,7 @@ def loaded() -> list[str]:
 def load(name: str) -> str:
     ensure()
     name = resolve(name)
-    _http("/v1/load", {"model_name": name, "llamacpp_backend": settings().get("backend") or "auto",
+    _http("/v1/load", {"model_name": name, "llamacpp_backend": backend(),
                        "ctx_size": int(settings()["ctx_size"])}, timeout=600)
     return f"Loaded {name}."
 
@@ -548,6 +610,8 @@ def unload_all() -> str:
 
 def free_vram() -> str:
     """For training and other GPU work: stop the server when the programs started it, else unload its models."""
+    if remote():
+        return "The LLM runs on another computer."
     return stop() if ours() else unload_all()
 
 
@@ -705,12 +769,48 @@ LINUX_INSTALL = ("set -e; command -v add-apt-repository >/dev/null || apt-get in
                  "apt-get install -y lemonade-server; "
                  "systemctl disable --now lemond.service 2>/dev/null || true")
 WINDOWS_MSI = "https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi"
+RELEASES = "https://github.com/lemonade-sdk/lemonade/releases"
+MAC_DAEMON = "system/ai.lemonadeserver.server"          # the .pkg's always-on service (turned off: the programs start it)
+MAC_OFF = (f"launchctl bootout {MAC_DAEMON} 2>/dev/null; launchctl disable {MAC_DAEMON} 2>/dev/null; true")
+
+
+def mac_pkg_url() -> str:
+    """The newest macOS installer: Lemonade-<version>-Darwin.pkg of the latest release."""
+    try:
+        api = "https://api.github.com/repos/lemonade-sdk/lemonade/releases/latest"
+        with urllib.request.urlopen(urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"}),
+                                    timeout=30) as r:
+            for a in json.loads(r.read().decode()).get("assets", []):
+                if a.get("name", "").endswith("-Darwin.pkg"):
+                    return a["browser_download_url"]
+    except Exception:                                    # noqa: BLE001  (rate limit …: read the redirect instead)
+        pass
+    tag = ""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(RELEASES + "/latest", method="HEAD"), timeout=30) as r:
+            tag = r.geturl().rstrip("/").rsplit("/", 1)[-1]      # .../releases/tag/v11.9.0
+    except Exception:                                    # noqa: BLE001
+        pass
+    if not tag.startswith("v"):
+        raise LLMError("Could not find Lemonade's newest release. Get the .pkg from " + RELEASES)
+    return f"{RELEASES}/download/{tag}/Lemonade-{tag[1:]}-Darwin.pkg"
+
+
+def _mac_admin(script: str) -> subprocess.CompletedProcess:
+    """Run a shell script as administrator: macOS asks for the password in its own window."""
+    esc = script.replace("\\", "\\\\").replace('"', '\\"')
+    return subprocess.run(["osascript", "-e", f'do shell script "{esc}" with administrator privileges'],
+                          capture_output=True, text=True)
 
 
 def install_text() -> str:
     """The commands, for people who want to run them by hand."""
     if WINDOWS:
         return f"Download and run {WINDOWS_MSI}"
+    if MAC:
+        return (f"Download Lemonade-<version>-Darwin.pkg from {RELEASES}/latest and open it, then in Terminal:\n"
+                f"sudo launchctl bootout {MAC_DAEMON}; sudo launchctl disable {MAC_DAEMON}"
+                "   # off by default: the programs start it when needed")
     return ("sudo add-apt-repository ppa:lemonade-team/stable\nsudo apt install lemonade-server\n"
             "sudo systemctl disable --now lemond   # off by default: the programs start it when needed")
 
@@ -728,6 +828,17 @@ def install(then_models: bool = True) -> str:
         if r.returncode != 0 or not installed():
             raise LLMError(f"The Lemonade installer stopped (code {r.returncode}).")
         msg = "Installed Lemonade."
+    elif MAC:
+        if os.uname().machine != "arm64":
+            raise LLMError("Lemonade on a Mac needs Apple silicon (M1 or newer). On an Intel Mac, use the LLM of "
+                           "another computer (Settings › AI helpers › Use another computer).")
+        tmp = Path(tempfile.gettempdir()) / "lemonade.pkg"
+        urllib.request.urlretrieve(mac_pkg_url(), tmp)
+        r = _mac_admin(f"installer -pkg '{tmp}' -target / && {MAC_OFF}")
+        if r.returncode != 0 or not server_exe():
+            raise LLMError("The Lemonade installer stopped" + (f": {r.stderr.strip()[-300:]}" if r.stderr else "")
+                           + "\nInstall it by hand instead:\n" + install_text())
+        msg = "Installed Lemonade (its own always-on service is off: the programs start it when needed)."
     else:
         if not shutil.which("apt-get"):
             raise LLMError("Install Lemonade by hand (no apt here): " + install_text())
@@ -766,6 +877,8 @@ def install_menu(force: bool = False) -> str:
     """Put 'Lemonade (local LLM)' in the app menu (Linux) or the Start menu (Windows). It starts the LLM when it is off
     and opens Lemonade's own page in an app window; the LLM still stops by itself when unused. Uses a copy of this
     file, so it works without either program running."""
+    if MAC:
+        return "On a Mac, Lemonade's own app is in Applications."
     copy = HOME_COPY / "llmlink.py"
     stamp = HOME_COPY / "menu.json"
     me = Path(__file__).resolve()
@@ -841,7 +954,10 @@ def _app_window(link: str) -> None:
 
 
 def _notify(text: str) -> None:
-    if not WINDOWS and shutil.which("notify-send"):
+    if MAC:
+        subprocess.run(["osascript", "-e", f'display notification "{text}" with title "Lemonade (local LLM)"'],
+                       capture_output=True)
+    elif not WINDOWS and shutil.which("notify-send"):
         subprocess.run(["notify-send", "-i", str(ICON_FILE), "Lemonade (local LLM)", text], capture_output=True)
 
 
@@ -868,7 +984,11 @@ def watch_alone() -> None:
 
 
 def disable_autostart() -> str:
-    """Linux: turn off the system service the package installs, so nothing runs until a program needs it."""
+    """Linux and macOS: turn off the system service the package installs, so nothing runs until a program needs it."""
+    if MAC:
+        r = _mac_admin(MAC_OFF)
+        return "Lemonade no longer starts by itself." if r.returncode == 0 else \
+            f"Could not change it; in Terminal: sudo launchctl bootout {MAC_DAEMON}; sudo launchctl disable {MAC_DAEMON}"
     if WINDOWS or not shutil.which("systemctl"):
         return "Nothing to do."
     on = subprocess.run(["systemctl", "is-enabled", "lemond.service"], capture_output=True, text=True).stdout.strip()
@@ -881,17 +1001,85 @@ def disable_autostart() -> str:
 
 
 def autostart_on() -> bool:
+    if remote():
+        return False
+    if MAC:
+        r = subprocess.run(["launchctl", "print", MAC_DAEMON], capture_output=True, text=True)
+        return r.returncode == 0
     if WINDOWS or not shutil.which("systemctl"):
         return False
     r = subprocess.run(["systemctl", "is-enabled", "lemond.service"], capture_output=True, text=True)
     return r.stdout.strip() in ("enabled", "enabled-runtime")
 
 
+# ---- sharing with other computers, and using another computer's LLM ---------------------------------------------
+def lan_address() -> str:
+    """This computer's address on the home network (no traffic is sent)."""
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.168.1.1", 9))
+            return s.getsockname()[0]
+    except OSError:
+        return ""
+
+
+def share_text() -> str:
+    """The addresses the other computers type in (Use another computer)."""
+    import socket
+    port = int(settings()["port"])
+    name = socket.gethostname().split(".")[0]
+    bits = [f"`{name}.local`"]
+    ip = lan_address()
+    if ip and not ip.startswith("127."):
+        bits.append(f"`{ip}`")
+    return " or ".join(bits) + (f" (port {port})" if port != DEFAULTS["port"] else "")
+
+
+def set_share(on: bool) -> str:
+    """Let other computers on the home network use this computer's LLM (or stop that). A running server started by
+    the programs is restarted so the change applies."""
+    save_settings(share=bool(on))
+    if remote():
+        return "Saved. (This computer uses another computer's LLM, so sharing does nothing until it runs its own.)"
+    msg = ("Shared: other computers on the home network can use this LLM at " + share_text() + ". "
+           "It keeps running while RPGAssistant or LoRA Studio is open here.") if on else \
+        "Not shared any more: only this computer uses its LLM."
+    if alive() and ours():
+        stop()
+        start()
+    elif alive():
+        msg += " Restart Lemonade for the change to apply (it was not started by these programs)."
+    if on and MAC:
+        msg += " If macOS asks whether lemond may accept incoming connections, choose Allow."
+    return msg
+
+
+def use_server(where: str, server: str = "") -> str:
+    """where = 'here' (this computer runs the LLM) or 'other' (ask the LLM at `server`)."""
+    if where == "other":
+        addr = norm_server(server)
+        if not addr:
+            raise LLMError("Type the other computer's address, e.g. macbook.local")
+        save_settings(where="other", server=addr)
+        h = health(fresh=True)
+        if h is None:
+            return (f"Saved. {addr} does not answer right now: the other computer must be on, on the same network, "
+                    "with RPGAssistant or LoRA Studio open and its LLM shared.")
+        model_names()
+        return f"✔ Using the LLM on {addr}" + (f" (Lemonade {h['version']})." if h.get("version") else ".")
+    save_settings(where="here")
+    health(fresh=True)
+    return "This computer runs its own LLM again."
+
+
 # ---- for the status parts of the programs -------------------------------------------------------------------------
 def status() -> dict:
     h = health()
     left = idle_left()
+    s = settings()
     return {"installed": installed(), "running": h is not None, "ours": ours(), "loaded": loaded(),
+            "remote": remote(), "share": bool(s.get("share")) and not remote(), "mac": MAC,
             "version": (h or {}).get("version", ""), "url": url(), "idle_left": left,
             "clients": sorted({c["app"] for c in clients()}), "autostart": autostart_on(),
             "setup": SETUP["text"], "pull": pull_text()}
@@ -899,13 +1087,20 @@ def status() -> dict:
 
 def status_line() -> str:
     st = status()
+    if st["remote"]:
+        return (f"LLM: on another computer ({st['url']}), " + (", ".join(st["loaded"]) or "no model loaded")
+                if st["running"] else f"LLM: another computer ({st['url']}) does not answer")
     if not st["installed"]:
         return "LLM: not installed"
     if not st["running"]:
         return "LLM: off (starts when needed)"
     on = ", ".join(n for n in st["loaded"]) or "no model loaded"
-    idle = f", stops in {int(st['idle_left'] // 60) + 1} min if unused" if st["idle_left"] is not None else ""
-    return f"LLM: on, {on}{idle}"
+    idle = ""
+    if st["idle_left"] is not None:
+        empties = st["share"] or not st["ours"]
+        if not (empties and not st["loaded"]):
+            idle = f", {'empties' if empties else 'stops'} in {int(st['idle_left'] // 60) + 1} min if unused"
+    return f"LLM: on{' and shared' if st['share'] else ''}, {on}{idle}"
 
 
 def log_tail(lines: int = 80) -> str:
