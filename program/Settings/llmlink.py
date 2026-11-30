@@ -13,8 +13,9 @@ Shared between the programs (same files, whichever program writes them):
 <config> is ~/.config on Linux and macOS and %APPDATA% on Windows.
 
 Three ways to have the LLM (settings "where" and "share", 30 Nov 2026):
-  here          this computer runs it (Ubuntu: the PPA; Windows: the MSI; macOS on Apple silicon: the .pkg, whose
-                own always-on service is turned off so the programs start it like on the others; Metal is used)
+  here          this computer runs it (Ubuntu: the PPA; Windows: the MSI). On a Mac it is Claude instead (the owner,
+                30 Nov 2026: Lemonade on the Mac did not work): a small bridge in this program answers Lemonade's /
+                Ollama's API on the same port and asks Claude (claude-haiku-5-5) with the key in claude_key.txt
   here, shared  the same, and other computers on the home network may ask it (host 0.0.0.0); it is then never
                 stopped while a program runs here, only emptied when unused (the others can't start it)
   other         the programs ask the LLM of another computer (settings "server", e.g. http://macbook.local:13305);
@@ -26,7 +27,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.301126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126c"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -43,7 +44,8 @@ import urllib.request
 from pathlib import Path
 
 WINDOWS = os.name == "nt"
-MAC = sys.platform == "darwin"
+MAC = sys.platform == "darwin" or os.environ.get("LLMLINK_MAC") == "1"     # the variable is for tests
+CLAUDE_URL = os.environ.get("LLMLINK_CLAUDE_URL") or "https://api.anthropic.com/v1/messages"
 HOME = Path.home()
 CONF = Path(os.environ.get("APPDATA") or HOME / "AppData/Roaming") / "shared-llm" if WINDOWS \
     else Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "shared-llm"
@@ -51,6 +53,7 @@ SETTINGS_FILE = CONF / "settings.json"
 STATE_FILE = CONF / "state.json"
 CLIENTS = CONF / "clients"
 LOG_FILE = CONF / "lemond.log"
+KEY_FILE = CONF / "claude_key.txt"                         # the Mac's Claude API key (readable only by you)
 LEMONADE_CONF = HOME / ".config" / "lemonade" / "config.json"   # standalone lemond and Windows use this place
 
 # The default models: the two vision models Ollama had on Odin (huihui_ai/qwen2.5-vl-abliterated and qwen2.5vl:7b),
@@ -79,6 +82,7 @@ DEFAULTS = {
     "where": "here",              # here = this computer runs the LLM; other = ask the one at "server"
     "server": "",                 # another computer's LLM, e.g. http://macbook.local:13305
     "share": False,               # this computer's LLM answers other computers on the home network too
+    "claude_model": "claude-haiku-5-5",   # a Mac's LLM: Claude (fast, cheap, reads pictures)
 }
 ASK_PATHS = ("/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/v1/chat/completions",
              "/v1/completions", "/v1/load")
@@ -180,7 +184,9 @@ def server_exe() -> str | None:
 
 
 def installed() -> bool:
-    return remote() or server_exe() is not None
+    if remote():
+        return True
+    return bool(claude_key()) if MAC else server_exe() is not None
 
 
 def _http(path: str, payload=None, timeout: float = 10.0, method: str | None = None):
@@ -217,6 +223,8 @@ def ours() -> bool:
     """True when the running server was started by one of the programs (so the programs may stop it)."""
     if remote():
         return False
+    if MAC:
+        return BRIDGE["server"] is not None
     pid = _state().get("pid")
     return bool(pid) and _pid_alive(int(pid))
 
@@ -262,6 +270,8 @@ def start(wait: float = 90.0) -> str:
     if remote():
         raise LLMError(f"The LLM on the other computer ({url()}) does not answer. Is that computer on, on the same "
                        "network, with RPGAssistant or LoRA Studio open and sharing its LLM?")
+    if MAC:
+        return bridge_start()
     exe = server_exe()
     if not exe:
         raise LLMError("The shared LLM (Lemonade) is not installed. Settings › AI helpers › Install sets it up.")
@@ -294,6 +304,8 @@ def stop(force: bool = False) -> str:
     only emptied (models unloaded), never stopped, unless force is True."""
     if remote():
         return "This computer uses the LLM of another computer: that one stops it."
+    if MAC:
+        return bridge_stop()
     if not alive():
         _set_state(pid=0)
         return "The LLM server is off."
@@ -348,7 +360,7 @@ def register(app: str) -> None:
     if not _APP["watch"]:
         _APP["watch"] = True
         threading.Thread(target=_watch, daemon=True, name="llmlink-idle").start()
-    if settings().get("share") and not remote() and server_exe():   # shared: the others can't start it, so start now
+    if settings().get("share") and not remote() and installed():   # shared: the others can't start it, so start now
         threading.Thread(target=_start_quietly, daemon=True, name="llmlink-share").start()
 
 
@@ -395,7 +407,7 @@ def busy() -> bool:
 def idle_left() -> float | None:
     """Seconds until the idle stop (or, for a shared or not-ours server, the idle unload), or None."""
     mins = float(settings().get("idle_minutes") or 0)
-    if mins <= 0 or remote() or not alive():
+    if mins <= 0 or remote() or MAC or not alive():
         return None
     return max(0.0, float(_state().get("last_use") or 0) + mins * 60 - time.time())
 
@@ -574,7 +586,17 @@ def urlopen(req, timeout: float = 60.0):
         if base == "/api/version":
             return _Answer(b'{"version": "lemonade (off)"}')
         ensure()                                         # pull, delete … need the server
-    return urllib.request.urlopen(req, timeout=timeout)
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.HTTPError as e:                  # the Claude bridge says why in plain words
+        if e.code == 502:
+            try:
+                why = json.loads(e.read().decode("utf-8", "replace")).get("error")
+            except Exception:                            # noqa: BLE001
+                why = ""
+            if why:
+                raise LLMError(why) from None
+        raise
 
 
 # ---- models -------------------------------------------------------------------------------------------------------
@@ -612,6 +634,8 @@ def free_vram() -> str:
     """For training and other GPU work: stop the server when the programs started it, else unload its models."""
     if remote():
         return "The LLM runs on another computer."
+    if MAC:
+        return "Claude needs no video memory here."
     return stop() if ours() else unload_all()
 
 
@@ -769,48 +793,12 @@ LINUX_INSTALL = ("set -e; command -v add-apt-repository >/dev/null || apt-get in
                  "apt-get install -y lemonade-server; "
                  "systemctl disable --now lemond.service 2>/dev/null || true")
 WINDOWS_MSI = "https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi"
-RELEASES = "https://github.com/lemonade-sdk/lemonade/releases"
-MAC_DAEMON = "system/ai.lemonadeserver.server"          # the .pkg's always-on service (turned off: the programs start it)
-MAC_OFF = (f"launchctl bootout {MAC_DAEMON} 2>/dev/null; launchctl disable {MAC_DAEMON} 2>/dev/null; true")
-
-
-def mac_pkg_url() -> str:
-    """The newest macOS installer: Lemonade-<version>-Darwin.pkg of the latest release."""
-    try:
-        api = "https://api.github.com/repos/lemonade-sdk/lemonade/releases/latest"
-        with urllib.request.urlopen(urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"}),
-                                    timeout=30) as r:
-            for a in json.loads(r.read().decode()).get("assets", []):
-                if a.get("name", "").endswith("-Darwin.pkg"):
-                    return a["browser_download_url"]
-    except Exception:                                    # noqa: BLE001  (rate limit …: read the redirect instead)
-        pass
-    tag = ""
-    try:
-        with urllib.request.urlopen(urllib.request.Request(RELEASES + "/latest", method="HEAD"), timeout=30) as r:
-            tag = r.geturl().rstrip("/").rsplit("/", 1)[-1]      # .../releases/tag/v11.9.0
-    except Exception:                                    # noqa: BLE001
-        pass
-    if not tag.startswith("v"):
-        raise LLMError("Could not find Lemonade's newest release. Get the .pkg from " + RELEASES)
-    return f"{RELEASES}/download/{tag}/Lemonade-{tag[1:]}-Darwin.pkg"
-
-
-def _mac_admin(script: str) -> subprocess.CompletedProcess:
-    """Run a shell script as administrator: macOS asks for the password in its own window."""
-    esc = script.replace("\\", "\\\\").replace('"', '\\"')
-    return subprocess.run(["osascript", "-e", f'do shell script "{esc}" with administrator privileges'],
-                          capture_output=True, text=True)
-
-
 def install_text() -> str:
     """The commands, for people who want to run them by hand."""
     if WINDOWS:
         return f"Download and run {WINDOWS_MSI}"
     if MAC:
-        return (f"Download Lemonade-<version>-Darwin.pkg from {RELEASES}/latest and open it, then in Terminal:\n"
-                f"sudo launchctl bootout {MAC_DAEMON}; sudo launchctl disable {MAC_DAEMON}"
-                "   # off by default: the programs start it when needed")
+        return "On a Mac, the LLM is Claude: paste a Claude API key in Settings › AI helpers."
     return ("sudo add-apt-repository ppa:lemonade-team/stable\nsudo apt install lemonade-server\n"
             "sudo systemctl disable --now lemond   # off by default: the programs start it when needed")
 
@@ -829,16 +817,7 @@ def install(then_models: bool = True) -> str:
             raise LLMError(f"The Lemonade installer stopped (code {r.returncode}).")
         msg = "Installed Lemonade."
     elif MAC:
-        if os.uname().machine != "arm64":
-            raise LLMError("Lemonade on a Mac needs Apple silicon (M1 or newer). On an Intel Mac, use the LLM of "
-                           "another computer (Settings › AI helpers › Use another computer).")
-        tmp = Path(tempfile.gettempdir()) / "lemonade.pkg"
-        urllib.request.urlretrieve(mac_pkg_url(), tmp)
-        r = _mac_admin(f"installer -pkg '{tmp}' -target / && {MAC_OFF}")
-        if r.returncode != 0 or not server_exe():
-            raise LLMError("The Lemonade installer stopped" + (f": {r.stderr.strip()[-300:]}" if r.stderr else "")
-                           + "\nInstall it by hand instead:\n" + install_text())
-        msg = "Installed Lemonade (its own always-on service is off: the programs start it when needed)."
+        raise LLMError("On a Mac, the LLM is Claude: paste a Claude API key in Settings › AI helpers.")
     else:
         if not shutil.which("apt-get"):
             raise LLMError("Install Lemonade by hand (no apt here): " + install_text())
@@ -984,12 +963,8 @@ def watch_alone() -> None:
 
 
 def disable_autostart() -> str:
-    """Linux and macOS: turn off the system service the package installs, so nothing runs until a program needs it."""
-    if MAC:
-        r = _mac_admin(MAC_OFF)
-        return "Lemonade no longer starts by itself." if r.returncode == 0 else \
-            f"Could not change it; in Terminal: sudo launchctl bootout {MAC_DAEMON}; sudo launchctl disable {MAC_DAEMON}"
-    if WINDOWS or not shutil.which("systemctl"):
+    """Linux: turn off the system service the package installs, so nothing runs until a program needs it."""
+    if WINDOWS or MAC or not shutil.which("systemctl"):
         return "Nothing to do."
     on = subprocess.run(["systemctl", "is-enabled", "lemond.service"], capture_output=True, text=True).stdout.strip()
     if on not in ("enabled", "enabled-runtime"):
@@ -1003,13 +978,234 @@ def disable_autostart() -> str:
 def autostart_on() -> bool:
     if remote():
         return False
-    if MAC:
-        r = subprocess.run(["launchctl", "print", MAC_DAEMON], capture_output=True, text=True)
-        return r.returncode == 0
-    if WINDOWS or not shutil.which("systemctl"):
+    if WINDOWS or MAC or not shutil.which("systemctl"):
         return False
     r = subprocess.run(["systemctl", "is-enabled", "lemond.service"], capture_output=True, text=True)
     return r.stdout.strip() in ("enabled", "enabled-runtime")
+
+
+# ---- a Mac: Claude through a small bridge that answers like Lemonade ---------------------------------------------
+BRIDGE = {"server": None, "count": 0, "active": 0}
+
+
+def claude_key() -> str:
+    try:
+        return KEY_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def save_claude_key(key: str) -> str:
+    """Keep the key in claude_key.txt, readable only by you. An empty key removes it."""
+    key = (key or "").strip()
+    if not key:
+        KEY_FILE.unlink(missing_ok=True)
+        return "The Claude API key is removed."
+    if not key.startswith("sk-ant-"):
+        raise LLMError("That does not look like a Claude API key (they start with sk-ant-).")
+    CONF.mkdir(parents=True, exist_ok=True)
+    KEY_FILE.write_text(key + "\n", encoding="utf-8")
+    os.chmod(KEY_FILE, 0o600)
+    return "Saved the Claude API key (only on this computer, readable only by you)."
+
+
+def _ssl():
+    import ssl
+    try:
+        import certifi                                   # a Python from uv on a Mac may not find the Mac's certificates
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+def _media(b64: str) -> str:
+    import base64
+    head = base64.b64decode(b64[:24] + "=" * (-len(b64[:24]) % 4), validate=False)
+    if head.startswith(b"\x89PNG"):
+        return "image/png"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    if head[:3] == b"GIF":
+        return "image/gif"
+    return "image/jpeg"
+
+
+def _bare(img: str) -> str:
+    return img.split(",", 1)[1] if img.startswith("data:") else img
+
+
+def claude_chat(body: dict) -> dict:
+    """An Ollama /api/chat body asked of Claude; the answer in Ollama's form."""
+    key = claude_key()
+    if not key:
+        raise LLMError("No Claude API key yet: paste one in Settings › AI helpers.")
+    system, msgs = [], []
+    for m in body.get("messages") or []:
+        if m.get("role") == "system":
+            system.append(m.get("content") or "")
+            continue
+        parts = [{"type": "image", "source": {"type": "base64", "media_type": _media(_bare(i)), "data": _bare(i)}}
+                 for i in m.get("images") or []]
+        if m.get("content"):
+            parts.append({"type": "text", "text": m["content"]})
+        role = "assistant" if m.get("role") == "assistant" else "user"
+        if msgs and msgs[-1]["role"] == role:
+            msgs[-1]["content"] += parts
+        elif parts:
+            msgs.append({"role": role, "content": parts})
+    fmt = body.get("format")
+    if fmt:
+        system.append("Answer with JSON only: no other words, no code fences."
+                      + (" Follow this JSON schema: " + json.dumps(fmt) if isinstance(fmt, dict) else ""))
+    want = int((body.get("options") or {}).get("num_predict") or 0)
+    req = {"model": settings().get("claude_model") or DEFAULTS["claude_model"], "max_tokens": max(want, 4096),
+           "messages": msgs or [{"role": "user", "content": "Hello"}]}
+    if system:
+        req["system"] = "\n\n".join(system)
+    r = urllib.request.Request(CLAUDE_URL, data=json.dumps(req).encode(), headers={
+        "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01"})
+    try:
+        with urllib.request.urlopen(r, timeout=300, context=_ssl()) as a:
+            d = json.loads(a.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as e:
+        try:
+            why = json.loads(e.read().decode("utf-8", "replace")).get("error", {}).get("message", "")
+        except Exception:                                # noqa: BLE001
+            why = ""
+        if e.code == 401:
+            raise LLMError("Claude did not accept the API key (Settings › AI helpers).") from None
+        raise LLMError(f"Claude answered {e.code}: {why or e.reason}") from None
+    except urllib.error.URLError as e:
+        raise LLMError(f"Could not reach Claude (is the internet on?): {e.reason}") from None
+    text = "".join(c.get("text", "") for c in d.get("content") or [] if c.get("type") == "text").strip()
+    if fmt and text.startswith("```"):
+        text = text.strip("`").removeprefix("json").strip()
+    u = d.get("usage") or {}
+    st = _state()
+    _set_state(claude_asks=int(st.get("claude_asks") or 0) + 1,
+               claude_in=int(st.get("claude_in") or 0) + int(u.get("input_tokens") or 0),
+               claude_out=int(st.get("claude_out") or 0) + int(u.get("output_tokens") or 0), last_use=time.time())
+    return {"model": req["model"], "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "message": {"role": "assistant", "content": text}, "done": True,
+            "done_reason": "length" if d.get("stop_reason") == "max_tokens" else "stop",
+            "prompt_eval_count": u.get("input_tokens", 0), "eval_count": u.get("output_tokens", 0)}
+
+
+def _bridge_names() -> list[str]:
+    """What the bridge lists as its models: Claude, and the default names (so the programs find their model)."""
+    s = settings()
+    names = [s.get("claude_model") or DEFAULTS["claude_model"]]
+    for n in [m["name"] for m in s["models"]] + list(s["roles"].values()):
+        if n and n not in names:
+            names.append(n)
+    return names
+
+
+def _bridge_handler():
+    from http.server import BaseHTTPRequestHandler
+
+    class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):                       # quiet: never log questions or the key
+            pass
+
+        def _send(self, code: int, data, ndjson: bool = False):
+            raw = (json.dumps(data) + ("\n" if ndjson else "")).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/x-ndjson" if ndjson else "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            name = settings().get("claude_model") or DEFAULTS["claude_model"]
+            if path == "/v1/health":
+                self._send(200, {"status": "ok", "version": "Claude bridge", "model_loaded": name,
+                                 "all_models_loaded": [{"model_name": name}]})
+            elif path == "/v1/stats":
+                self._send(200, {"request_count_total": BRIDGE["count"], "live": {"active_requests": BRIDGE["active"]}})
+            elif path == "/api/tags":
+                self._send(200, {"models": [{"name": n, "model": n, "size": 0, "details": {}} for n in _bridge_names()]})
+            elif path == "/api/ps":
+                self._send(200, {"models": []})
+            elif path == "/api/version":
+                self._send(200, {"version": "claude-bridge"})
+            elif path == "/v1/downloads":
+                self._send(200, [])
+            elif path in ("/", "/app"):
+                self._send(200, {"bridge": "LoRA Studio / RPGAssistant: Claude", "model": name})
+            else:
+                self._send(404, {"error": "not here"})
+
+        def do_POST(self):
+            path = self.path.split("?")[0]
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            except ValueError:
+                body = {}
+            if path in ("/api/chat", "/api/generate"):
+                BRIDGE["count"] += 1
+                BRIDGE["active"] += 1
+                try:
+                    if path == "/api/generate":
+                        user = {"role": "user", "content": body.get("prompt") or "", "images": body.get("images")}
+                        chat = dict(body, messages=([{"role": "system", "content": body["system"]}]
+                                                    if body.get("system") else []) + [user])
+                        a = claude_chat(chat)
+                        out = {k: a[k] for k in ("model", "created_at", "done", "done_reason", "prompt_eval_count",
+                                                 "eval_count")}
+                        out["response"] = a["message"]["content"]
+                    else:
+                        out = claude_chat(body)
+                    self._send(200, out, ndjson=body.get("stream") is not False)
+                except LLMError as e:
+                    self._send(502, {"error": str(e)})
+                finally:
+                    BRIDGE["active"] -= 1
+            elif path == "/api/show":
+                self._send(200, {"capabilities": ["completion", "vision"]})
+            elif path in ("/v1/load", "/v1/unload", "/v1/pull", "/api/pull"):
+                self._send(200, {"status": "success"})
+            elif path == "/internal/shutdown":
+                self._send(200, {"status": "ok"})
+                threading.Thread(target=bridge_stop, daemon=True).start()
+            else:
+                self._send(404, {"error": "not here"})
+    return H
+
+
+def bridge_start() -> str:
+    """Start the Claude bridge in this program (on the LLM's port; the whole home network when shared)."""
+    if not claude_key():
+        raise LLMError("No Claude API key yet: paste one in Settings › AI helpers.")
+    with _LOCK:
+        if BRIDGE["server"] is not None or health(fresh=True) is not None:
+            return "Claude is ready."
+        from http.server import ThreadingHTTPServer
+        host = "0.0.0.0" if settings().get("share") else "127.0.0.1"
+        try:
+            srv = ThreadingHTTPServer((host, int(settings()["port"])), _bridge_handler())
+        except OSError as e:
+            raise LLMError(f"Could not open port {settings()['port']} for Claude: {e}") from None
+        srv.daemon_threads = True
+        BRIDGE["server"] = srv
+        threading.Thread(target=srv.serve_forever, daemon=True, name="llmlink-claude").start()
+        _set_state(last_use=time.time())
+    health(fresh=True)
+    return "Claude is ready."
+
+
+def bridge_stop() -> str:
+    srv = BRIDGE["server"]
+    if srv is None:
+        return "Claude is used through the other program on this Mac."
+    BRIDGE["server"] = None
+    srv.shutdown()
+    srv.server_close()
+    health(fresh=True)
+    return "Stopped the Claude bridge (it starts again when needed)."
 
 
 # ---- sharing with other computers, and using another computer's LLM ---------------------------------------------
@@ -1051,7 +1247,7 @@ def set_share(on: bool) -> str:
     elif alive():
         msg += " Restart Lemonade for the change to apply (it was not started by these programs)."
     if on and MAC:
-        msg += " If macOS asks whether lemond may accept incoming connections, choose Allow."
+        msg += " If macOS asks whether Python may accept incoming connections, choose Allow."
     return msg
 
 
@@ -1067,7 +1263,8 @@ def use_server(where: str, server: str = "") -> str:
             return (f"Saved. {addr} does not answer right now: the other computer must be on, on the same network, "
                     "with RPGAssistant or LoRA Studio open and its LLM shared.")
         model_names()
-        return f"✔ Using the LLM on {addr}" + (f" (Lemonade {h['version']})." if h.get("version") else ".")
+        ver = h.get("version") or ""
+        return f"✔ Using the LLM on {addr}" + (f" ({ver})." if "Claude" in ver else f" (Lemonade {ver})." if ver else ".")
     save_settings(where="here")
     health(fresh=True)
     return "This computer runs its own LLM again."
@@ -1078,8 +1275,11 @@ def status() -> dict:
     h = health()
     left = idle_left()
     s = settings()
+    st = _state()
     return {"installed": installed(), "running": h is not None, "ours": ours(), "loaded": loaded(),
             "remote": remote(), "share": bool(s.get("share")) and not remote(), "mac": MAC,
+            "claude": MAC and not remote(), "claude_model": s.get("claude_model"),
+            "usage": {k: int(st.get(k) or 0) for k in ("claude_asks", "claude_in", "claude_out")},
             "version": (h or {}).get("version", ""), "url": url(), "idle_left": left,
             "clients": sorted({c["app"] for c in clients()}), "autostart": autostart_on(),
             "setup": SETUP["text"], "pull": pull_text()}
@@ -1090,6 +1290,13 @@ def status_line() -> str:
     if st["remote"]:
         return (f"LLM: on another computer ({st['url']}), " + (", ".join(st["loaded"]) or "no model loaded")
                 if st["running"] else f"LLM: another computer ({st['url']}) does not answer")
+    if st["claude"]:
+        if not st["installed"]:
+            return "LLM: Claude, no API key yet"
+        u = st["usage"]
+        return (f"LLM: Claude ({st['claude_model']}){' shared' if st['share'] else ''}, "
+                + ("ready" if st["running"] else "starts when needed")
+                + (f"; {u['claude_asks']} question(s) so far" if u["claude_asks"] else ""))
     if not st["installed"]:
         return "LLM: not installed"
     if not st["running"]:

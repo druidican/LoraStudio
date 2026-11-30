@@ -167,8 +167,9 @@ install, one set of models, one place for its settings (they are shared by both 
   on the same network, with LoRA Studio or RPGAssistant open). *Let other computers on the home network use this
   computer's LLM* shares this one and shows the address the others type; while shared it starts with the program
   and keeps running while a program is open (when unused it is only emptied). Only on a home network you trust.
-  A training run here still stops it to free video memory. On a Mac with Apple silicon, *Install Lemonade* uses
-  Lemonade's macOS installer and the Mac's GPU (Metal).
+  A training run here still stops it to free video memory. On a Mac the LLM is **Claude** (Anthropic's AI, on the
+  internet) instead: paste your Claude API key (console.anthropic.com) and press *Save key*; questions and pictures
+  go to Anthropic and each costs a little. The key is shared with RPGAssistant.
 - **Off until needed.** Nothing runs at boot. The first step that asks a question starts it (the first answer takes a
   little longer), and it **stops by itself** when nothing has used it for the minutes you set (*Stop when unused for*;
   0 = only when closing), or when the last of the two programs closes. Starting a training run stops it to free video

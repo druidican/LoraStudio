@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.301126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126c"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -743,7 +743,8 @@ def panel_ai(page):
              "programs closes. A training run stops it to free video memory.")
         s0 = L.settings()
         ui.label("Where the LLM runs").classes("font-semibold")
-        where = ui.toggle({"here": "On this computer", "other": "On another computer"},
+        where = ui.toggle({"here": "Claude, from this Mac" if L.MAC else "On this computer",
+                           "other": "On another computer"},
                           value="other" if L.remote() else "here").props("no-caps dense toggle-color=primary")
         with ui.row().classes("w-full items-end gap-2") as other_row:
             server = ui.input("The other computer's address", value=s0.get("server") or "",
@@ -752,6 +753,15 @@ def panel_ai(page):
                 .props("unelevated dense no-caps color=primary")
         other_hint = note("On that computer, choose On this computer and switch on sharing: it shows the address to type "
                           "here. It must be on, on the same network, with LoRA Studio or RPGAssistant open.")
+        with ui.row().classes("w-full items-end gap-2") as key_row:
+            key = ui.input("Claude API key", password=True, password_toggle_button=True,
+                           placeholder="saved (paste a new one to replace it)" if L.claude_key() else "sk-ant-…") \
+                .props("outlined dense").classes("w-96")
+            ui.button("Save key", on_click=lambda: (do(lambda v=key.value: L.save_claude_key(v)), key.set_value(""))[0]) \
+                .props("unelevated dense no-caps color=primary")
+            ui.link("Get a key (console.anthropic.com)", "https://console.anthropic.com/settings/keys", new_tab=True)
+        key_note = note("On a Mac the LLM is Claude (Anthropic's AI, on the internet) with your own API key: questions and "
+                        "pictures are sent to Anthropic, and each costs a little. The key is shared with RPGAssistant.")
         share = ui.switch("Let other computers on the home network use this computer's LLM", value=bool(s0.get("share")))
         share_hint = ui.markdown("").classes("text-sm")
 
@@ -759,6 +769,8 @@ def panel_ai(page):
             other = where.value == "other"
             for el in (other_row, other_hint):
                 el.set_visibility(other)
+            for el in (key_row, key_note):
+                el.set_visibility(L.MAC and not other)
             share.set_visibility(not other)
             share_hint.set_visibility(not other)
             share_hint.content = ("Other computers type **" + L.share_text().replace("`", "") + "** as the address. "
@@ -840,7 +852,8 @@ def panel_ai(page):
         b_auto.set_visibility(st["autostart"])
         b_page.set_visibility(st["running"])
         b_page.props(f"href={st['url']}")
-        tune_row.set_visibility(not st["remote"])
+        tune_row.set_visibility(not st["remote"] and not st["claude"])
+        b_install.set_visibility(not st["installed"] and not L.MAC)
         bits = [L.status_line()]
         if st["clients"]:
             bits.append("Used by: " + ", ".join(st["clients"]))
@@ -848,7 +861,7 @@ def panel_ai(page):
             bits.append(st["setup"])
         if st["pull"]:
             bits.append(st["pull"])
-        if not st["installed"] and not st["remote"]:
+        if not st["installed"] and not st["remote"] and not L.MAC:
             bits.append("Install asks for your password, then downloads the default model (about "
                         f"{sum(m.get('size_gb', 0) for m in L.settings()['models']):.0f} GB). By hand:\n```\n"
                         + L.install_text() + "\n```")

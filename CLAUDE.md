@@ -246,8 +246,15 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   0.0.0.0 in Lemonade's config; started at `register`; the idle watcher only unloads, never stops). macOS (Apple
   silicon): `install` gets `Lemonade-<ver>-Darwin.pkg` (GitHub API, else the /releases/latest redirect), installs it
   with `osascript … with administrator privileges` and boots out + disables the pkg's LaunchDaemon
-  `ai.lemonadeserver.server`, so `lemond` is started as the user like on Linux; backend always auto (Metal). Not yet
-  tried on a real Mac. A cloud LLM (OpenRouter etc.) was discussed, not built: only when the owner asks.
+  `ai.lemonadeserver.server`, so `lemond` is started as the user like on Linux; backend always auto (Metal).
+  **Replaced in 1.301126c** (owner: "it does not work … use a claude api"; only on Macs; players go through the
+  MacBook; Haiku; the Lemonade-on-Mac code removed): on a Mac (`MAC`) llmlink runs a small **Claude bridge**
+  (`bridge_start`, a ThreadingHTTPServer in the program on the LLM's port, 0.0.0.0 when shared) that answers
+  Lemonade's/Ollama's API (/v1/health, /api/tags lists Claude + the default names, /api/chat, /api/generate …) and
+  asks `claude_chat` → Anthropic Messages API (`claude-haiku-5-5`, no temperature, format json → a system line,
+  fences stripped, thinking blocks dropped, usage counted in state.json). Key in `~/.config/shared-llm/claude_key.txt`
+  (0600, `save_claude_key`), never logged. Errors come back as 502 {"error"} and `urlopen` raises them as LLMError.
+  Tests: `LLMLINK_MAC=1`, `LLMLINK_CLAUDE_URL` (a pretend Claude); RPGAssistant's selftest checks the bridge.
 - Settings › AI helpers (`set_panels.panel_ai`): status, start/stop, idle, backend, context, models, old models found
   (`llmlink.discover`), log. The manual picture `set_ai.jpg` still shows the old Ollama panel: retake it from the
   demo world. Ideas for later Lemonade features (model search, Vulkan/ROCm speed check, upscale fallback, image
