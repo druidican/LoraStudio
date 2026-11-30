@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.301126"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -311,9 +311,25 @@ SCRIPT_DIR_OLD = 'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" 
 
 
 def script_home(p) -> Path:
-    """The dataset folder of a launch script (one up for a script in _old_runs/ or _compare/)."""
+    """The dataset folder of a launch script (one up for a script in _old_runs/ or _compare/; for the copy kept with a
+    run log, the dataset of the script it was copied from)."""
     p = Path(p)
+    if p.suffix == ".sh" and p.parent == S.LOG_DIR:
+        origin = copy_origin(p)
+        if origin is not None:
+            return script_home(origin)
     return p.parent.parent if p.parent.name in (OLD_RUNS, "_compare") else p.parent
+
+
+def copy_origin(p) -> Path | None:
+    """The copy of a launch script kept with a run log (gui_logs/<log>.sh): where the script was, from the log's
+    ##LS_SCRIPT line."""
+    try:
+        with open(Path(p).with_suffix(".log"), encoding="utf-8", errors="replace") as fh:
+            first = fh.readline()
+    except OSError:
+        return None
+    return Path(first[len("##LS_SCRIPT "):].strip()) if first.startswith("##LS_SCRIPT ") else None
 
 
 def find_script(path) -> str:

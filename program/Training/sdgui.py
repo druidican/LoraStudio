@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.291126"  # LoRA Studio version, see version.py
+__version__ = "1.301126"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -703,6 +703,10 @@ def _start_run(path, workdir, venv, trace, resume, warn, info):
         warn("Pick a script first.")
         return False
     src = Path(path)
+    if src.parent == LOG_DIR:                       # the copy kept with a run log only reads back the run
+        warn(f"{src.name} is the copy LoRA Studio keeps of a run's launch script, not a script to run: the original "
+             "is gone from the dataset folder. Make a new launch script in step 9 (Train).")
+        return False
     cwd = Path(os.path.expanduser(workdir.strip())) if (workdir or "").strip() else ROOT
     if not cwd.is_dir():
         warn(f"Working directory not found: {cwd}")
@@ -755,6 +759,7 @@ def _start_run(path, workdir, venv, trace, resume, warn, info):
         gpu = gpu_name()
         logfile.write_text(f"##LS_SCRIPT {src}\n" + (f"##LS_RESUME {resume}\n" if resume else "")
                            + (f"##LS_GPU {gpu}\n" if gpu else ""), encoding="utf-8")
+        shutil.copy2(src, logfile.with_suffix(".sh"))   # the run stays readable when the script is moved or lost
     except OSError:
         pass
 

@@ -14,21 +14,21 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.291126b"
-VERSION = "1.291126b"
+__version__ = "1.301126"
+VERSION = "1.301126"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.291126b",
+    "version.py": "1.301126",
     "program/lspaths.py": "1.201126e",
-    "program/Training/sdgui.py": "1.291126",
-    "program/Training/sd_script.py": "1.281126d",
+    "program/Training/sdgui.py": "1.301126",
+    "program/Training/sd_script.py": "1.301126",
     "program/Data/sd_prepare.py": "1.281126d",
     "program/Training/sd_settings.py": "1.221126",
     "program/Data/datasets_ui.py": "1.291126",
     "program/Data/dsflow.py": "1.281126d",
     "program/Data/facefind.py": "1.281126b",
-    "program/Training/training_ui.py": "1.271126b",
+    "program/Training/training_ui.py": "1.301126",
     "program/Settings/settings_ui.py": "1.291126",
     "program/Gallery/lora_library.py": "1.271126b",
     "program/Training/comfytest.py": "1.271126e",
@@ -61,7 +61,7 @@ RELEASE: dict = {
     "program/Gallery/completed.py": "1.131126b",
     "program/Gallery/model_guide.py": "1.261126b",
     "program/Gallery/trainingcard.py": "1.271126b",
-    "program/Gallery/insights.py": "1.271126b",
+    "program/Gallery/insights.py": "1.301126",
     "program/UI/shell.py": "1.271126b",
     "program/UI/widgets.py": "1.261126b",
     "program/UI/theme.css": "1.271126",
@@ -108,7 +108,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.291126",
+    "selftest.py": "1.301126",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
@@ -126,6 +126,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.301126", "A run stays in Results, its test pictures and Review and export even when its launch script is moved away or lost (for example by a sync program): LoRA Studio now keeps a copy of the launch script with each run's log."),
     ("1.291126b", "Lemonade (local LLM) in the app menu: starts the LLM when it is off and opens its own page in an app window; it still stops by itself when unused, also when no program runs. Use from Lemonade's own page now counts as use."),
     ("1.291126", "The LLM health check said the chosen model was not downloaded while it was: Lemonade lists names as user.Name:latest; names are now compared without that."),
     ("1.281126d", "The local LLM is now Lemonade, shared with RPGAssistant: off until a step needs it, starts by itself, stops when unused; Settings › AI helpers installs it, shows its state and log, and finds your old models."),

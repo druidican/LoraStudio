@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.291126"  # LoRA Studio version, see version.py
+__version__ = "1.301126"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -520,6 +520,32 @@ def _rough():
     need(len(F.candidates(DS)) == before and dssort.rough_info(DS) is None, msg)
     need(dssort.rough_target(DS) >= 40, dssort.rough_target(DS))
     return f"3 of {before} kept, all back; keeps {dssort.rough_target(DS)} for this dataset"
+
+
+@check("a run whose launch script is gone is read from the copy kept with its log")
+def _script_copy():
+    import sdgui as S
+    import sd_script
+    import training_ui as T
+    d = TMP / "logcopy"
+    ds = TMP / "logcopy_ds" / "robo"
+    d.mkdir(parents=True, exist_ok=True)
+    ds.mkdir(parents=True, exist_ok=True)
+    old = S.LOG_DIR
+    S.LOG_DIR = d
+    try:
+        log = d / "20261130_071051_roboSDXLV1.log"
+        log.write_text(f"##LS_SCRIPT {ds / 'roboSDXLV1.sh'}\n--- exited with code 0 --- (ran 0:01:00)\n", encoding="utf-8")
+        (d / "20261130_071051_roboSDXLV1.sh").write_text('OUTPUT_DIR="${TRAIN_DIR}/model"\n', encoding="utf-8")
+        T._LOGSCRIPT.clear()
+        sc = T.log_script(log)
+        need(sc.endswith("20261130_071051_roboSDXLV1.sh") and Path(sc).parent == d, sc)
+        need(sd_script.script_home(sc) == ds, sd_script.script_home(sc))
+        need(T.script_info(sc)["dataset"] == "robo", T.script_info(sc)["dataset"])
+    finally:
+        S.LOG_DIR = old
+        T._LOGSCRIPT.clear()
+    return "found, dataset robo"
 
 
 @check("launch script names count up (V1, V2, ...)")

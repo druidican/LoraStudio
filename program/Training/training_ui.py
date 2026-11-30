@@ -8,7 +8,7 @@ Results  every finished run from the run logs, newest first. Opening one shows t
          its log. TensorBoard is tucked away in a fold-out there.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -102,15 +102,24 @@ def log_script(logfile: Path) -> str:
 
 
 def _log_script(logfile: Path) -> str:
+    """The launch script, else the copy kept with the log at the start of the run (the script was moved, renamed by
+    hand or lost, for example by a sync program)."""
+    found = ""
     try:
         with open(logfile, encoding="utf-8", errors="replace") as fh:
             first = fh.readline()
         if first.startswith("##LS_SCRIPT "):
-            return sd_script.find_script(first[len("##LS_SCRIPT "):].strip())
+            found = sd_script.find_script(first[len("##LS_SCRIPT "):].strip())
     except OSError:
         pass
-    m = sg.RUN_LOG_RE.match(logfile.name)
-    return _scripts_by_stem().get(m.group(3) if m else "", "")
+    if not found:
+        m = sg.RUN_LOG_RE.match(logfile.name)
+        found = _scripts_by_stem().get(m.group(3) if m else "", "")
+    copy = logfile.with_suffix(".sh")
+    if (not found or not Path(found).is_file()) and copy.is_file():
+        return str(copy)
+    return found
+
 
 
 _STEMS = {"t": 0.0, "map": {}}

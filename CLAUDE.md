@@ -154,6 +154,10 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   percentiles, a character wants one person; greedy variety by CLIP embedding (alike > 0.80 costs); pins win; keep =
   2× the top of `suggest_size`'s range; the rest via `trim.move_to_reserve`, listed in `.lsflow/rough.json`;
   undo moves back only those (`trim.move_back(only=)`).
+- **A copy of each run's launch script** (1.301126): `sdgui._start_run` keeps `gui_logs/<log>.sh` next to the run log;
+  `training_ui._log_script` falls back to it when the script is gone (owner: MEGAsync moved one away, and the run
+  vanished from Results, test pictures and Review), `sd_script.script_home` gives the copy its original dataset
+  (`copy_origin` reads the log's `##LS_SCRIPT`), `_start_run` refuses to run the copy.
 - `tools/make_test_world.py` makes an invented world with a pretend sd-scripts (runs end to end in seconds, writes a
   loss log, so Results and the manual pictures look real).
 - **Class word** (step 2, characters): sentence captions begin "trigger, a <class word>, …" (`captioner.with_class`).

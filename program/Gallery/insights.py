@@ -23,7 +23,7 @@ Everything is read on this computer from what LoRA Studio already has; nothing i
 With few LoRAs these are hints, not rules: every number says how many LoRAs or runs it comes from.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.301126"  # LoRA Studio version, see version.py
 
 import re
 import statistics
@@ -373,7 +373,8 @@ def run_rows() -> list[dict]:
         script = Path(sm.group(1).strip()) if sm else None
         if script is not None and not script.is_file():
             alt = script.parent / "_old_runs" / script.name
-            script = alt if alt.is_file() else None
+            copy = f.with_suffix(".sh")                  # the copy kept with the run log
+            script = alt if alt.is_file() else copy if copy.is_file() else None
         if script is None:
             continue
         try:
