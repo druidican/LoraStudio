@@ -12,14 +12,13 @@ Shared between the programs (same files, whichever program writes them):
   <config>/shared-llm/lemond.log      the server's log
 <config> is ~/.config on Linux and macOS and %APPDATA% on Windows.
 
-Three ways to have the LLM (settings "where" and "share", 30 Nov 2026):
-  here          this computer runs it (Ubuntu: the PPA; Windows: the MSI). On a Mac it is Claude instead (the owner,
-                30 Nov 2026: Lemonade on the Mac did not work): a small bridge in this program answers Lemonade's /
-                Ollama's API on the same port and asks Claude (claude-haiku-5-5) with the key in claude_key.txt
-  here, shared  the same, and other computers on the home network may ask it (host 0.0.0.0); it is then never
-                stopped while a program runs here, only emptied when unused (the others can't start it)
-  other         the programs ask the LLM of another computer (settings "server", e.g. http://macbook.local:13305);
-                nothing is started or stopped here
+Which AI a computer uses is decided by its operating system (owner, 30 Nov 2026), never by a saved setting:
+  Linux           the local LLM, Lemonade (Ubuntu: the PPA), started and stopped by the programs as above
+  macOS, Windows  Claude: a small bridge in this program answers Lemonade's / Ollama's API on the same port (only
+                  for this computer) and asks Claude (claude-haiku-5-5) with this computer's own key in
+                  claude_key.txt
+Every computer uses its own AI; asking another computer's LLM ("where"/"share", 2.301126c-h) was removed in
+2.301126i so a Linux computer could never end up on Claude or a Mac on Lemonade.
 
 Lemonade answers Ollama's API (/api/chat, /api/generate, /api/tags …), so the programs keep their requests and only
 send them through urlopen() here, which starts the server when a question needs it and never just to list models.
@@ -27,7 +26,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.301126d"  # LoRA Studio version, see version.py
+__version__ = "1.301126j"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -36,7 +35,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import urllib.error
@@ -45,6 +43,9 @@ from pathlib import Path
 
 WINDOWS = os.name == "nt"
 MAC = sys.platform == "darwin" or os.environ.get("LLMLINK_MAC") == "1"     # the variable is for tests
+# The rule by operating system (owner, 30 Nov 2026): macOS and Windows use the Claude API with this computer's own
+# key; Linux uses the local LLM (Lemonade). Nothing saved in the settings changes it.
+CLAUDE = MAC or WINDOWS or os.environ.get("LLMLINK_CLAUDE") == "1"
 CLAUDE_URL = os.environ.get("LLMLINK_CLAUDE_URL") or "https://api.anthropic.com/v1/messages"
 HOME = Path.home()
 CONF = Path(os.environ.get("APPDATA") or HOME / "AppData/Roaming") / "shared-llm" if WINDOWS \
@@ -53,7 +54,7 @@ SETTINGS_FILE = CONF / "settings.json"
 STATE_FILE = CONF / "state.json"
 CLIENTS = CONF / "clients"
 LOG_FILE = CONF / "lemond.log"
-KEY_FILE = CONF / "claude_key.txt"                         # the Mac's Claude API key (readable only by you)
+KEY_FILE = CONF / "claude_key.txt"                         # this computer's Claude API key (readable only by you)
 LEMONADE_CONF = HOME / ".config" / "lemonade" / "config.json"   # standalone lemond and Windows use this place
 
 # The default models: the two vision models Ollama had on Odin (huihui_ai/qwen2.5-vl-abliterated and qwen2.5vl:7b),
@@ -79,10 +80,7 @@ DEFAULTS = {
     "models": DEFAULT_MODELS,     # pulled when the server is set up
     "roles": {"vision": "user.Qwen2.5-VL-7B-abliterated", "text": "user.Qwen2.5-VL-7B-abliterated"},
     "extra_models_dir": "",       # a folder of GGUF files you already have (read where they are, not copied)
-    "where": "here",              # here = this computer runs the LLM; other = ask the one at "server"
-    "server": "",                 # another computer's LLM, e.g. http://macbook.local:13305
-    "share": False,               # this computer's LLM answers other computers on the home network too
-    "claude_model": "claude-haiku-5-5",   # a Mac's LLM: Claude (fast, cheap, reads pictures)
+    "claude_model": "claude-haiku-5-5",   # the AI on macOS and Windows: Claude (fast, cheap, reads pictures)
 }
 ASK_PATHS = ("/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/v1/chat/completions",
              "/v1/completions", "/v1/load")
@@ -137,34 +135,13 @@ def _set_state(**kw) -> None:
         _write(STATE_FILE, s)
 
 
-def remote() -> bool:
-    """True when the programs use the LLM of another computer."""
-    s = settings()
-    return s.get("where") == "other" and bool((s.get("server") or "").strip())
-
-
-def norm_server(text: str) -> str:
-    """'macbook.local' -> 'http://macbook.local:13305' (the scheme and Lemonade's port are added when missing)."""
-    t = (text or "").strip().rstrip("/")
-    if not t:
-        return ""
-    if "://" not in t:
-        t = "http://" + t
-    host = t.split("://", 1)[1]
-    if ":" not in host.split("/")[0].replace("]", ""):
-        t += f":{DEFAULTS['port']}"
-    return t
-
-
 def url() -> str:
-    if remote():
-        return norm_server(settings()["server"])
     return f"http://127.0.0.1:{int(settings()['port'])}"
 
 
 def backend() -> str:
-    """The llama.cpp backend: on a Mac always automatic (Metal)."""
-    return "auto" if MAC else (settings().get("backend") or "auto")
+    """The llama.cpp backend (not used with Claude on macOS and Windows)."""
+    return "auto" if CLAUDE else (settings().get("backend") or "auto")
 
 
 # ---- is it installed, is it running -------------------------------------------------------------------------------
@@ -184,9 +161,7 @@ def server_exe() -> str | None:
 
 
 def installed() -> bool:
-    if remote():
-        return True
-    return bool(claude_key()) if MAC else server_exe() is not None
+    return bool(claude_key()) if CLAUDE else server_exe() is not None
 
 
 def _http(path: str, payload=None, timeout: float = 10.0, method: str | None = None):
@@ -221,9 +196,7 @@ def alive() -> bool:
 
 def ours() -> bool:
     """True when the running server was started by one of the programs (so the programs may stop it)."""
-    if remote():
-        return False
-    if MAC:
+    if CLAUDE:
         return BRIDGE["server"] is not None
     pid = _state().get("pid")
     return bool(pid) and _pid_alive(int(pid))
@@ -253,7 +226,7 @@ def _lemonade_config() -> None:
     """Write our choices into Lemonade's own config.json (a sparse file: only the keys we set)."""
     s = settings()
     c = _read(LEMONADE_CONF)
-    c.update(port=int(s["port"]), host="0.0.0.0" if s.get("share") else "localhost", broadcast=False,
+    c.update(port=int(s["port"]), host="localhost", broadcast=False,
              ctx_size=int(s["ctx_size"]), auto_check_model_updates=False, max_loaded_models=1)
     if s.get("extra_models_dir"):
         c["extra_models_dir"] = s["extra_models_dir"]
@@ -267,10 +240,7 @@ def start(wait: float = 90.0) -> str:
     """Start the server when it is not running. Returns a short message; raises LLMError when it cannot start."""
     if alive():
         return "The LLM server is running."
-    if remote():
-        raise LLMError(f"The LLM on the other computer ({url()}) does not answer. Is that computer on, on the same "
-                       "network, with RPGAssistant or LoRA Studio open and sharing its LLM?")
-    if MAC:
+    if CLAUDE:
         return bridge_start()
     exe = server_exe()
     if not exe:
@@ -302,9 +272,7 @@ def start(wait: float = 90.0) -> str:
 def stop(force: bool = False) -> str:
     """Stop the server if one of the programs started it. A server started some other way (a system service) is
     only emptied (models unloaded), never stopped, unless force is True."""
-    if remote():
-        return "This computer uses the LLM of another computer: that one stops it."
-    if MAC:
+    if CLAUDE:
         return bridge_stop()
     if not alive():
         _set_state(pid=0)
@@ -360,8 +328,6 @@ def register(app: str) -> None:
     if not _APP["watch"]:
         _APP["watch"] = True
         threading.Thread(target=_watch, daemon=True, name="llmlink-idle").start()
-    if settings().get("share") and not remote() and installed():   # shared: the others can't start it, so start now
-        threading.Thread(target=_start_quietly, daemon=True, name="llmlink-share").start()
 
 
 def _start_quietly() -> None:
@@ -384,8 +350,6 @@ def clients() -> list[dict]:
 
 def unregister() -> None:
     """Call when a program closes: the last program to close stops a server the programs started."""
-    if remote():
-        return
     try:
         (CLIENTS / f"{_APP['name']}-{os.getpid()}.json").unlink(missing_ok=True)
         if not clients() and ours():
@@ -407,7 +371,7 @@ def busy() -> bool:
 def idle_left() -> float | None:
     """Seconds until the idle stop (or, for a shared or not-ours server, the idle unload), or None."""
     mins = float(settings().get("idle_minutes") or 0)
-    if mins <= 0 or remote() or MAC or not alive():
+    if mins <= 0 or CLAUDE or not alive():
         return None
     return max(0.0, float(_state().get("last_use") or 0) + mins * 60 - time.time())
 
@@ -436,9 +400,9 @@ def _watch() -> None:
                 _activity()
             left = idle_left()
             if left is not None and left <= 0 and alive() and not busy():
-                if ours() and not settings().get("share"):
+                if ours():
                     stop()
-                elif loaded():                            # shared, or a service: only empty it
+                elif loaded():                            # a service: only empty it
                     unload_all()
         except Exception:                                # noqa: BLE001
             pass
@@ -641,9 +605,7 @@ def unload_all() -> str:
 
 def free_vram() -> str:
     """For training and other GPU work: stop the server when the programs started it, else unload its models."""
-    if remote():
-        return "The LLM runs on another computer."
-    if MAC:
+    if CLAUDE:
         return "Claude needs no video memory here."
     return stop() if ours() else unload_all()
 
@@ -801,32 +763,21 @@ LINUX_INSTALL = ("set -e; command -v add-apt-repository >/dev/null || apt-get in
                  "add-apt-repository -y ppa:lemonade-team/stable; apt-get update; "
                  "apt-get install -y lemonade-server; "
                  "systemctl disable --now lemond.service 2>/dev/null || true")
-WINDOWS_MSI = "https://github.com/lemonade-sdk/lemonade/releases/latest/download/lemonade.msi"
 def install_text() -> str:
     """The commands, for people who want to run them by hand."""
-    if WINDOWS:
-        return f"Download and run {WINDOWS_MSI}"
-    if MAC:
-        return "On a Mac, the LLM is Claude: paste a Claude API key in Settings › AI helpers."
+    if CLAUDE:
+        return "On macOS and Windows the AI is Claude: paste a Claude API key in Settings › AI helpers."
     return ("sudo add-apt-repository ppa:lemonade-team/stable\nsudo apt install lemonade-server\n"
             "sudo systemctl disable --now lemond   # off by default: the programs start it when needed")
 
 
 def install(then_models: bool = True) -> str:
-    """Install Lemonade (Ubuntu: apt from the Lemonade PPA, asking for the password with pkexec; Windows: the MSI
-    for this user, without autostart), turn its own autostart off, then download the default models."""
+    """Install Lemonade (Linux only; Ubuntu: apt from the Lemonade PPA, asking for the password with pkexec), turn
+    its own autostart off, then download the default models."""
+    if CLAUDE:
+        raise LLMError("On macOS and Windows the AI is Claude: paste a Claude API key in Settings › AI helpers.")
     if installed():
         msg = "Lemonade is installed."
-    elif WINDOWS:
-        tmp = Path(tempfile.gettempdir()) / "lemonade.msi"
-        urllib.request.urlretrieve(WINDOWS_MSI, tmp)
-        r = subprocess.run(["msiexec", "/i", str(tmp), "/qn", "ADDTOSTARTUP=0", "ADDDESKTOPSHORTCUT=0",
-                            "LAUNCHAPP=0"], capture_output=True, text=True)
-        if r.returncode != 0 or not installed():
-            raise LLMError(f"The Lemonade installer stopped (code {r.returncode}).")
-        msg = "Installed Lemonade."
-    elif MAC:
-        raise LLMError("On a Mac, the LLM is Claude: paste a Claude API key in Settings › AI helpers.")
     else:
         if not shutil.which("apt-get"):
             raise LLMError("Install Lemonade by hand (no apt here): " + install_text())
@@ -862,36 +813,27 @@ ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 
 
 def install_menu(force: bool = False) -> str:
-    """Put 'Lemonade (local LLM)' in the app menu (Linux) or the Start menu (Windows). It starts the LLM when it is off
+    """Put 'Lemonade (local LLM)' in the app menu (Linux). It starts the LLM when it is off
     and opens Lemonade's own page in an app window; the LLM still stops by itself when unused. Uses a copy of this
     file, so it works without either program running."""
-    if MAC:
-        return "On a Mac, Lemonade's own app is in Applications."
+    if CLAUDE:
+        return "On macOS and Windows the AI is Claude: there is no Lemonade menu icon."
     copy = HOME_COPY / "llmlink.py"
     stamp = HOME_COPY / "menu.json"
     me = Path(__file__).resolve()
     if copy.is_file() and copy.resolve() != me and copy.read_bytes() != me.read_bytes():
         shutil.copyfile(me, copy)                        # a newer program brought a newer llmlink
     if not force and _read(stamp).get("version", 0) >= MENU_VERSION and copy.is_file() and \
-            (WINDOWS or DESKTOP_FILE.is_file()):
+            DESKTOP_FILE.is_file():
         return "The menu icon is there."
     HOME_COPY.mkdir(parents=True, exist_ok=True)
     if copy.resolve() != me:
         shutil.copyfile(me, copy)
-    if WINDOWS:
-        py = Path(sys.executable)
-        pyw = py.with_name("pythonw.exe") if py.with_name("pythonw.exe").is_file() else py
-        lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Lemonade (local LLM).lnk"
-        ps = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}');$s.TargetPath='{pyw}';"
-              f"$s.Arguments='\"{copy}\" open';$s.Description='Lemonade (local LLM): start it and open its page';$s.Save()")
-        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    else:
-        ICON_FILE.parent.mkdir(parents=True, exist_ok=True)
-        ICON_FILE.write_text(ICON_SVG, encoding="utf-8")
-        py = "/usr/bin/python3" if Path("/usr/bin/python3").is_file() else (shutil.which("python3") or sys.executable)
-        DESKTOP_FILE.parent.mkdir(parents=True, exist_ok=True)
-        DESKTOP_FILE.write_text(f"""[Desktop Entry]
+    ICON_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ICON_FILE.write_text(ICON_SVG, encoding="utf-8")
+    py = "/usr/bin/python3" if Path("/usr/bin/python3").is_file() else (shutil.which("python3") or sys.executable)
+    DESKTOP_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DESKTOP_FILE.write_text(f"""[Desktop Entry]
 Type=Application
 Name=Lemonade (local LLM)
 GenericName=Local LLM
@@ -908,9 +850,9 @@ Actions=stop;
 Name=Stop the local LLM
 Exec={py} "{copy}" stop
 """, encoding="utf-8")
-        os.chmod(DESKTOP_FILE, 0o755)
-        if shutil.which("update-desktop-database"):
-            subprocess.run(["update-desktop-database", str(DESKTOP_FILE.parent)], capture_output=True)
+    os.chmod(DESKTOP_FILE, 0o755)
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", str(DESKTOP_FILE.parent)], capture_output=True)
     _write(stamp, {"version": MENU_VERSION, "made": time.time()})
     return "Added Lemonade to the app menu."
 
@@ -973,7 +915,7 @@ def watch_alone() -> None:
 
 def disable_autostart() -> str:
     """Linux: turn off the system service the package installs, so nothing runs until a program needs it."""
-    if WINDOWS or MAC or not shutil.which("systemctl"):
+    if CLAUDE or not shutil.which("systemctl"):
         return "Nothing to do."
     on = subprocess.run(["systemctl", "is-enabled", "lemond.service"], capture_output=True, text=True).stdout.strip()
     if on not in ("enabled", "enabled-runtime"):
@@ -985,15 +927,13 @@ def disable_autostart() -> str:
 
 
 def autostart_on() -> bool:
-    if remote():
-        return False
-    if WINDOWS or MAC or not shutil.which("systemctl"):
+    if CLAUDE or not shutil.which("systemctl"):
         return False
     r = subprocess.run(["systemctl", "is-enabled", "lemond.service"], capture_output=True, text=True)
     return r.stdout.strip() in ("enabled", "enabled-runtime")
 
 
-# ---- a Mac: Claude through a small bridge that answers like Lemonade ---------------------------------------------
+# ---- macOS and Windows: Claude through a small bridge that answers like Lemonade ---------------------------------------------
 BRIDGE = {"server": None, "count": 0, "active": 0}
 
 
@@ -1217,14 +1157,14 @@ def _bridge_handler():
 
 
 def bridge_start() -> str:
-    """Start the Claude bridge in this program (on the LLM's port; the whole home network when shared)."""
+    """Start the Claude bridge in this program (on the LLM's port, for this computer only)."""
     if not claude_key():
         raise LLMError("No Claude API key yet: paste one in Settings › AI helpers.")
     with _LOCK:
         if BRIDGE["server"] is not None or health(fresh=True) is not None:
             return "Claude is ready."
         from http.server import ThreadingHTTPServer
-        host = "0.0.0.0" if settings().get("share") else "127.0.0.1"
+        host = "127.0.0.1"
         try:
             srv = ThreadingHTTPServer((host, int(settings()["port"])), _bridge_handler())
         except OSError as e:
@@ -1240,74 +1180,12 @@ def bridge_start() -> str:
 def bridge_stop() -> str:
     srv = BRIDGE["server"]
     if srv is None:
-        return "Claude is used through the other program on this Mac."
+        return "Claude is used through the other program on this computer."
     BRIDGE["server"] = None
     srv.shutdown()
     srv.server_close()
     health(fresh=True)
     return "Stopped the Claude bridge (it starts again when needed)."
-
-
-# ---- sharing with other computers, and using another computer's LLM ---------------------------------------------
-def lan_address() -> str:
-    """This computer's address on the home network (no traffic is sent)."""
-    import socket
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("192.168.1.1", 9))
-            return s.getsockname()[0]
-    except OSError:
-        return ""
-
-
-def share_text() -> str:
-    """The addresses the other computers type in (Use another computer)."""
-    import socket
-    port = int(settings()["port"])
-    name = socket.gethostname().split(".")[0]
-    bits = [f"`{name}.local`"]
-    ip = lan_address()
-    if ip and not ip.startswith("127."):
-        bits.append(f"`{ip}`")
-    return " or ".join(bits) + (f" (port {port})" if port != DEFAULTS["port"] else "")
-
-
-def set_share(on: bool) -> str:
-    """Let other computers on the home network use this computer's LLM (or stop that). A running server started by
-    the programs is restarted so the change applies."""
-    save_settings(share=bool(on))
-    if remote():
-        return "Saved. (This computer uses another computer's LLM, so sharing does nothing until it runs its own.)"
-    msg = ("Shared: other computers on the home network can use this LLM at " + share_text() + ". "
-           "It keeps running while RPGAssistant or LoRA Studio is open here.") if on else \
-        "Not shared any more: only this computer uses its LLM."
-    if alive() and ours():
-        stop()
-        start()
-    elif alive():
-        msg += " Restart Lemonade for the change to apply (it was not started by these programs)."
-    if on and MAC:
-        msg += " If macOS asks whether Python may accept incoming connections, choose Allow."
-    return msg
-
-
-def use_server(where: str, server: str = "") -> str:
-    """where = 'here' (this computer runs the LLM) or 'other' (ask the LLM at `server`)."""
-    if where == "other":
-        addr = norm_server(server)
-        if not addr:
-            raise LLMError("Type the other computer's address, e.g. macbook.local")
-        save_settings(where="other", server=addr)
-        h = health(fresh=True)
-        if h is None:
-            return (f"Saved. {addr} does not answer right now: the other computer must be on, on the same network, "
-                    "with RPGAssistant or LoRA Studio open and its LLM shared.")
-        model_names()
-        ver = h.get("version") or ""
-        return f"✔ Using the LLM on {addr}" + (f" ({ver})." if "Claude" in ver else f" (Lemonade {ver})." if ver else ".")
-    save_settings(where="here")
-    health(fresh=True)
-    return "This computer runs its own LLM again."
 
 
 # ---- for the status parts of the programs -------------------------------------------------------------------------
@@ -1317,8 +1195,8 @@ def status() -> dict:
     s = settings()
     st = _state()
     return {"installed": installed(), "running": h is not None, "ours": ours(), "loaded": loaded(),
-            "remote": remote(), "share": bool(s.get("share")) and not remote(), "mac": MAC,
-            "claude": MAC and not remote(), "claude_model": s.get("claude_model"),
+            "mac": MAC,
+            "claude": CLAUDE, "claude_model": s.get("claude_model"),
             "usage": {k: int(st.get(k) or 0) for k in ("claude_asks", "claude_in", "claude_out")},
             "claude_error": st.get("claude_error") or "",
             "version": (h or {}).get("version", ""), "url": url(), "idle_left": left,
@@ -1328,14 +1206,11 @@ def status() -> dict:
 
 def status_line() -> str:
     st = status()
-    if st["remote"]:
-        return (f"LLM: on another computer ({st['url']}), " + (", ".join(st["loaded"]) or "no model loaded")
-                if st["running"] else f"LLM: another computer ({st['url']}) does not answer")
     if st["claude"]:
         if not st["installed"]:
             return "LLM: Claude, no API key yet"
         u = st["usage"]
-        return (f"LLM: Claude ({st['claude_model']}){' shared' if st['share'] else ''}, "
+        return (f"LLM: Claude ({st['claude_model']}), "
                 + ("ready" if st["running"] else "starts when needed")
                 + (f"; {u['claude_asks']} question(s) so far" if u["claude_asks"] else "")
                 + (f"  \n⚠ Last problem: {st['claude_error']}" if st["claude_error"] else ""))
@@ -1346,10 +1221,10 @@ def status_line() -> str:
     on = ", ".join(n for n in st["loaded"]) or "no model loaded"
     idle = ""
     if st["idle_left"] is not None:
-        empties = st["share"] or not st["ours"]
+        empties = not st["ours"]
         if not (empties and not st["loaded"]):
             idle = f", {'empties' if empties else 'stops'} in {int(st['idle_left'] // 60) + 1} min if unused"
-    return f"LLM: on{' and shared' if st['share'] else ''}, {on}{idle}"
+    return f"LLM: on, {on}{idle}"
 
 
 def log_tail(lines: int = 80) -> str:

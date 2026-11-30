@@ -164,14 +164,11 @@ was found) and whether the faster settings are in use.
 **The local LLM** reads pictures and writes captions. It is **Lemonade**, and RPGAssistant uses the same one: one
 install, one set of models, one place for its settings (they are shared by both programs).
 
-- **Where the LLM runs** (at the top): *On this computer*, or *On another computer* (type its address, for example
-  `macbook.local`, and press **Use it**: questions go there and nothing is installed here; that computer must be on,
-  on the same network, with LoRA Studio or RPGAssistant open). *Let other computers on the home network use this
-  computer's LLM* shares this one and shows the address the others type; while shared it starts with the program
-  and keeps running while a program is open (when unused it is only emptied). Only on a home network you trust.
-  A training run here still stops it to free video memory. On a Mac the LLM is **Claude** (Anthropic's AI, on the
-  internet) instead: paste your Claude API key (console.anthropic.com) and press *Save key*; questions and pictures
-  go to Anthropic and each costs a little. The key is shared with RPGAssistant.
+- **Which AI is used depends only on the operating system.** On **Linux** it is the local LLM (Lemonade), everything
+  below. On **macOS and Windows** it is **Claude** (Anthropic's AI, on the internet) with this computer's own API key:
+  paste it (console.anthropic.com) and press *Save key*; questions and pictures go to Anthropic and each costs a
+  little. The key is shared with RPGAssistant on the same computer; the Lemonade parts are hidden. Using another
+  computer's LLM over the network is no longer possible.
 - **Off until needed.** Nothing runs at boot. The first step that asks a question starts it (the first answer takes a
   little longer), and it **stops by itself** when nothing has used it for the minutes you set (*Stop when unused for*;
   0 = only when closing), or when the last of the two programs closes. Starting a training run stops it to free video

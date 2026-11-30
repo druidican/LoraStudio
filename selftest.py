@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126i"  # LoRA Studio version, see version.py
+__version__ = "1.301126j"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1005,21 +1005,15 @@ def _llmlink():
                 need(False, "a question without Lemonade must say it is not installed")
             except L.LLMError as e:
                 need("not installed" in str(e), f"wrong message: {e}")
-            # another computer's LLM (30 Nov 2026): the address is completed, nothing is started or stopped here
-            need(L.norm_server("macbook.local") == "http://macbook.local:13305", "the address is not completed")
-            L.use_server("other", "192.168.1.20")
-            need(L.remote() and L.url() == "http://192.168.1.20:13305" and not L.ours(), "another computer's LLM")
-            need("another computer" in L.free_vram(), "training must not touch another computer's LLM")
-            try:
-                L.ensure()
-                need(False, "a silent other computer must be named")
-            except L.LLMError as e:
-                need("other computer" in str(e), f"wrong message: {e}")
-            L.use_server("here")
-            need(not L.remote() and L.url().startswith("http://127.0.0.1"), "back to this computer")
+            # the operating system decides (30 Nov 2026): macOS and Windows Claude, Linux Lemonade; an old saved
+            # "another computer" setting is ignored
+            need(L.CLAUDE == (L.MAC or L.WINDOWS or os.environ.get("LLMLINK_CLAUDE") == "1"), "the OS rule")
+            L.save_settings(where="other", server="192.168.1.20", share=True)
+            need(L.url().startswith("http://127.0.0.1") and "another computer" not in L.status_line(),
+                 "an old 'another computer' setting is still used")
         finally:
             L.CONF, L.SETTINGS_FILE, L.STATE_FILE, L.CLIENTS, L.LOG_FILE, L.server_exe, L.health = keep
-    return "lists from the last list seen, names mapped, a clear message when it is missing, another computer's LLM"
+    return "lists from the last list seen, names mapped, a clear message when it is missing, the OS decides"
 
 
 @check("the training venv check finds a ROCm part that does not fit PyTorch")

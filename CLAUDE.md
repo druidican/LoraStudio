@@ -250,21 +250,17 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   `~/.local/share/shared-llm/`, `.desktop` + own lemon SVG, action "Stop the local LLM". `llmlink.py open` starts the
   LLM and opens its page in an app window (Brave / Chromium / Chrome, flatpak too); `llmlink.py watch` keeps the idle
   stop when no program runs.
-- **Where it runs** (1.301126b / RPGAssistant 2.301126c, owner 2026-11-30: his M1 MacBook (32 GB) hosts the LLM for
-  the players' computers): settings `where` (here / other) + `server` (another computer's address, `norm_server`
-  adds http:// and :13305; `url()` points there, nothing is started or stopped or freed here) and `share` (host
-  0.0.0.0 in Lemonade's config; started at `register`; the idle watcher only unloads, never stops). macOS (Apple
-  silicon): `install` gets `Lemonade-<ver>-Darwin.pkg` (GitHub API, else the /releases/latest redirect), installs it
-  with `osascript … with administrator privileges` and boots out + disables the pkg's LaunchDaemon
-  `ai.lemonadeserver.server`, so `lemond` is started as the user like on Linux; backend always auto (Metal).
-  **Replaced in 1.301126c** (owner: "it does not work … use a claude api"; only on Macs; players go through the
-  MacBook; Haiku; the Lemonade-on-Mac code removed): on a Mac (`MAC`) llmlink runs a small **Claude bridge**
-  (`bridge_start`, a ThreadingHTTPServer in the program on the LLM's port, 0.0.0.0 when shared) that answers
-  Lemonade's/Ollama's API (/v1/health, /api/tags lists Claude + the default names, /api/chat, /api/generate …) and
-  asks `claude_chat` → Anthropic Messages API (`claude-haiku-5-5`, no temperature, format json → a system line,
-  fences stripped, thinking blocks dropped, usage counted in state.json). Key in `~/.config/shared-llm/claude_key.txt`
-  (0600, `save_claude_key`), never logged. Errors come back as 502 {"error"} and `urlopen` raises them as LLMError.
-  Tests: `LLMLINK_MAC=1`, `LLMLINK_CLAUDE_URL` (a pretend Claude); RPGAssistant's selftest checks the bridge.
+- **The operating system decides** (owner, 30 Nov 2026, 2.301126i / LoRA Studio 1.301126j; "if MACOS or WINDOWS
+  use CLAUDE API, if linux use LLM"): `llmlink.CLAUDE = MAC or WINDOWS` (`LLMLINK_CLAUDE=1` / `LLMLINK_MAC=1` for
+  tests). Linux = Lemonade; macOS and Windows = a **Claude bridge**, each computer with its own key (Windows in
+  `%APPDATA%\shared-llm\claude_key.txt`). Nothing saved in the settings changes it: the "another computer" /
+  sharing settings (`where`, `server`, `share`, 2.301126c-h) were removed, because a saved `where: other` made Linux
+  ask the Mac's Claude and the Mac ask for Lemonade. Old keys in settings.json are ignored. The bridge
+  (`bridge_start`: a ThreadingHTTPServer in the program on the LLM's port, 127.0.0.1 only) answers
+  Lemonade's/Ollama's API (/api/tags lists Claude + the default names so nothing is pulled) and asks `claude_chat` →
+  Anthropic Messages API (`claude-haiku-5-5`, no temperature, format json → a system line, fences stripped, usage
+  counted in state.json). Key file 0600, never logged. Bridge errors are 502 {"error"}, raised by `urlopen` as
+  LLMError. Tests: `LLMLINK_CLAUDE_URL` (a pretend Claude); selftest `_claude_bridge` sets `L.CLAUDE`.
 - Settings › AI helpers (`set_panels.panel_ai`): status, start/stop, idle, backend, context, models, old models found
   (`llmlink.discover`), log. The manual picture `set_ai.jpg` still shows the old Ollama panel: retake it from the
   demo world. Ideas for later Lemonade features (model search, Vulkan/ROCm speed check, upscale fallback, image

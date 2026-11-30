@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.301126f"  # LoRA Studio version, see version.py
+__version__ = "1.301126j"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -739,51 +739,25 @@ def panel_ai(page):
     oc = S.ollama_ctl()
     with card():
         ui.label("Local LLM: reads pictures and writes captions").classes("font-semibold")
-        note("LoRA Studio and RPGAssistant share one local LLM (Lemonade). It is off until a step needs it, starts by "
-             "itself, and stops again when nothing has used it for the idle time below, or when the last of the two "
-             "programs closes. A training run stops it to free video memory.")
         s0 = L.settings()
-        ui.label("Where the LLM runs").classes("font-semibold")
-        where = ui.toggle({"here": "Claude, from this Mac" if L.MAC else "On this computer",
-                           "other": "On another computer"},
-                          value="other" if L.remote() else "here").props("no-caps dense toggle-color=primary")
-        with ui.row().classes("w-full items-end gap-2") as other_row:
-            server = ui.input("The other computer's address", value=s0.get("server") or "",
-                              placeholder="e.g. macbook.local or 192.168.1.20").props("outlined dense").classes("w-96")
-            ui.button("Use it", on_click=lambda: do(lambda: L.use_server("other", server.value))) \
-                .props("unelevated dense no-caps color=primary")
-        other_hint = note("On that computer, choose On this computer and switch on sharing: it shows the address to type "
-                          "here. It must be on, on the same network, with LoRA Studio or RPGAssistant open.")
-        with ui.row().classes("w-full items-end gap-2") as key_row:
-            key = ui.input("Claude API key", password=True, password_toggle_button=True,
-                           placeholder="saved (paste a new one to replace it)" if L.claude_key() else "sk-ant-…") \
-                .props("outlined dense").classes("w-96")
-            ui.button("Save key", on_click=lambda: (do(lambda v=key.value: L.save_claude_key(v)), key.set_value(""))[0]) \
-                .props("unelevated dense no-caps color=primary")
-            ui.link("Get a key (console.anthropic.com)", "https://console.anthropic.com/settings/keys", new_tab=True)
-        key_note = note("On a Mac the LLM is Claude (Anthropic's AI, on the internet) with your own API key: questions and "
-                        "pictures are sent to Anthropic, and each costs a little. The key is shared with RPGAssistant.")
-        share = ui.switch("Let other computers on the home network use this computer's LLM", value=bool(s0.get("share")))
-        share_hint = ui.markdown("").classes("text-sm")
-
-        def show_where():
-            other = where.value == "other"
-            for el in (other_row, other_hint):
-                el.set_visibility(other)
-            for el in (key_row, key_note):
-                el.set_visibility(L.MAC and not other)
-            share.set_visibility(not other)
-            share_hint.set_visibility(not other)
-            share_hint.content = ("Other computers type **" + L.share_text().replace("`", "") + "** as the address. "
-                                  "Only on a home network you trust: anyone on it can use the LLM.") if share.value else ""
-
-        def where_pick(e):
-            if e.value == "here" and L.remote():
-                ui.timer(0.01, lambda: do(lambda: L.use_server("here")), once=True)
-            show_where()
-        where.on_value_change(where_pick)
-        share.on_value_change(lambda e: (show_where(), do(lambda: L.set_share(e.value)))[1])
-        show_where()
+        if L.CLAUDE:
+            note("On macOS and Windows the LLM is Claude (Anthropic's AI, on the internet) with this computer's own API "
+                 "key: questions and pictures are sent to Anthropic, and each costs a little. The key is shared with "
+                 "RPGAssistant on this computer.")
+            with ui.row().classes("w-full items-end gap-2"):
+                key = ui.input("Claude API key", password=True, password_toggle_button=True,
+                               placeholder="saved (paste a new one to replace it)" if L.claude_key() else "sk-ant-…") \
+                    .props("outlined dense").classes("w-96")
+                ui.button("Save key", on_click=lambda: (do(lambda v=key.value: L.save_claude_key(v)),
+                                                        key.set_value(""))[0]) \
+                    .props("unelevated dense no-caps color=primary")
+                ui.button("Remove key", on_click=lambda: do(lambda: L.save_claude_key(""))) \
+                    .props("flat dense no-caps color=negative")
+                ui.link("Get a key (console.anthropic.com)", "https://console.anthropic.com/settings/keys", new_tab=True)
+        else:
+            note("On Linux, LoRA Studio and RPGAssistant share one local LLM (Lemonade). It is off until a step needs it, "
+                 "starts by itself, and stops again when nothing has used it for the idle time below, or when the last "
+                 "of the two programs closes. A training run stops it to free video memory.")
         status = ui.markdown("")
         with ui.row().classes("w-full items-center gap-2"):
             b_install = ui.button("Install Lemonade", on_click=lambda: do_install()).props("unelevated dense no-caps color=primary")
@@ -798,17 +772,16 @@ def panel_ai(page):
                              step=5, format="%.0f").props("outlined dense").classes("w-80")
             backend = ui.select({"vulkan": "Vulkan (fastest on RX 9000 in tests)", "rocm": "ROCm", "auto": "Automatic"},
                                 value=s0["backend"], label="GPU backend").props("outlined dense").classes("w-72")
-            backend.set_visibility(not L.MAC)                # a Mac always uses Metal
             ctx = ui.select([4096, 8192, 16384, 32768], value=int(s0["ctx_size"]), label="Context size") \
                 .props("outlined dense").classes("w-40")
             ui.button("Save", on_click=lambda: save()).props("outline dense no-caps")
-        note("A bigger context uses more video memory. Backend and context apply the next time the LLM starts.")
+        tune_note = note("A bigger context uses more video memory. Backend and context apply the next time the LLM starts.")
         model = ui.select([], value=None, label="Default model (captions, sorting and picture checks)",
                           on_change=lambda e: set_default(e.value)).props("outlined dense").classes("w-full")
         note("Only models that can read pictures are listed. Load below only puts it in video memory ahead of time.")
         table = ui.html("", sanitize=False).classes("w-full").props('id="ai_models"')
         msg = ui.markdown("")
-        with ui.expansion("Get another model").classes("w-full"):
+        with ui.expansion("Get another model").classes("w-full") as ex1:
             with ui.row().classes("w-full items-end gap-2"):
                 pname = ui.input("Model", placeholder="a Lemonade model name, or a Hugging Face GGUF repo: "
                                  "org/Model-GGUF:Q4_K_M").props("outlined dense").classes("grow")
@@ -831,7 +804,7 @@ def panel_ai(page):
                     if rm.value and await confirm(f"Remove {rm.value}? Its files are deleted.", "Remove"):
                         refresh(oc.delete(rm.value))
                 ui.button("Remove", on_click=remove).props("flat dense no-caps color=negative")
-        with ui.expansion("Models you already have").classes("w-full"):
+        with ui.expansion("Models you already have").classes("w-full") as ex2:
             note("Old Ollama models with a known replacement are listed; a folder of .gguf files is used where it is "
                  "(nothing is copied).")
             found = ui.markdown("")
@@ -840,21 +813,23 @@ def panel_ai(page):
                     .props("outlined dense").classes("grow")
                 ui.button("Look", on_click=lambda: look()).props("outline dense no-caps")
                 ui.button("Use this folder", on_click=lambda: use_dir()).props("flat dense no-caps")
-        with ui.expansion("Log").classes("w-full"):
+        with ui.expansion("Log").classes("w-full") as ex3:
             logbox = ui.markdown("").classes("w-full text-xs")
             ui.button("Refresh", on_click=lambda: logbox.set_content("```\n" + L.log_tail() + "\n```")) \
                 .props("flat dense no-caps")
+        for el in (tune_note, table, ex1, ex2, ex3):     # Claude (macOS, Windows): no Lemonade models to manage
+            el.set_visibility(not L.CLAUDE)
 
     def draw_status():
         st = L.status()
         b_install.set_visibility(not st["installed"])
-        b_start.set_visibility(st["installed"] and not st["running"] and not st["remote"])
-        b_stop.set_visibility(st["running"] and not st["remote"])
+        b_start.set_visibility(st["installed"] and not st["running"] and not st["claude"])
+        b_stop.set_visibility(st["running"] and not st["claude"])
         b_auto.set_visibility(st["autostart"])
-        b_page.set_visibility(st["running"])
+        b_page.set_visibility(st["running"] and not st["claude"])
         b_page.props(f"href={st['url']}")
-        tune_row.set_visibility(not st["remote"] and not st["claude"])
-        b_install.set_visibility(not st["installed"] and not L.MAC)
+        tune_row.set_visibility(not st["claude"])
+        b_install.set_visibility(not st["installed"] and not st["claude"])
         bits = [L.status_line()]
         if st["clients"]:
             bits.append("Used by: " + ", ".join(st["clients"]))
@@ -862,7 +837,7 @@ def panel_ai(page):
             bits.append(st["setup"])
         if st["pull"]:
             bits.append(st["pull"])
-        if not st["installed"] and not st["remote"] and not L.MAC:
+        if not st["installed"] and not st["claude"]:
             bits.append("Install asks for your password, then downloads the default model (about "
                         f"{sum(m.get('size_gb', 0) for m in L.settings()['models']):.0f} GB). By hand:\n```\n"
                         + L.install_text() + "\n```")

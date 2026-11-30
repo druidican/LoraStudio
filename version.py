@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.301126i"
-VERSION = "1.301126i"
+__version__ = "1.301126j"
+VERSION = "1.301126j"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.301126i",
+    "version.py": "1.301126j",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.301126e",
     "program/Training/sd_script.py": "1.301126e",
@@ -51,7 +51,7 @@ RELEASE: dict = {
     "program/Settings/ghupdate.py": "1.011126",
     "program/Settings/hfdownload.py": "1.301126e",
     "program/Settings/ollamactl.py": "1.281126d",
-    "program/Settings/llmlink.py": "1.301126d",
+    "program/Settings/llmlink.py": "1.301126j",
     "program/Data/datacheck.py": "1.281126d",
     "program/Data/pictools.py": "1.191126b",
     "program/Data/pictools_worker.py": "1.191126b",
@@ -89,7 +89,7 @@ RELEASE: dict = {
     "program/UI/pg_collection.py": "1.271126b",
     "program/UI/lora_page.py": "1.271126b",
     "program/UI/pg_settings.py": "1.201126e",
-    "program/UI/set_panels.py": "1.301126f",
+    "program/UI/set_panels.py": "1.301126j",
     "program/Gallery/lorapage.py": "1.271126b",
     "program/Gallery/maint.py": "1.271126b",
     "program/Other/notify.py": "1.131126c",
@@ -108,7 +108,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.301126i",
+    "selftest.py": "1.301126j",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
@@ -126,6 +126,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.301126j", "The AI helper follows the operating system: Linux uses the local LLM (Lemonade), macOS and Windows use Claude with this computer's own key. The 'another computer / share' choice is gone, so a Mac no longer asks for Lemonade and Linux no longer tries Claude."),
     ("1.301126i", "MOSS-Image: an int8 text encoder with input scales (some 'uncensored' ComfyUI files) is recognised; the run stops before it starts and says which file to use, instead of failing in sd-scripts."),
     ("1.301126h", "Fixes the update to 1.301126g, which stopped at the self-test when the local LLM runs on another computer (the check counted that LLM as installed here)."),
     ("1.301126g", "A workflow's negative prompt is read also when it comes from a separate text box (a primitive node), as in your MOSS-Image workflow."),
