@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126g"  # LoRA Studio version, see version.py
+__version__ = "1.301126h"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -952,7 +952,9 @@ def _manual():
 @check("what is installed: missing parts are greyed out")
 def _features():
     import features as FT
-    saved = dict(FT._CACHE)
+    import llmlink
+    saved, keep = dict(FT._CACHE), llmlink.installed
+    llmlink.installed = lambda: False           # this machine's LLM (here or on another computer) must not count
     try:
         FT._CACHE["data"] = {"ollama": "none", "sd_scripts": "existing", "musubi": "none"}
         need(not FT.have("ollama") and FT.have("sd_scripts") and not FT.have("musubi"), "have() reads features.json wrong")
@@ -963,6 +965,7 @@ def _features():
         need(FT.have("ollama") and FT.have("musubi"), "without features.json everything must count as present")
     finally:
         FT._CACHE.clear(); FT._CACHE.update(saved)
+        llmlink.installed = keep
     return ", ".join(f"{n} {'yes' if ok else 'missing'}" for n, _, ok in FT.summary())
 
 
