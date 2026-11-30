@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.301126f"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -600,7 +600,7 @@ def _anima_vae():
     return "64-channel VAE refused, Qwen-Image VAE accepted"
 
 
-@check("MOSS-Image: files recognised, the W4A8 text encoder refused, script, test pictures")
+@check("MOSS-Image: files recognised, the W4A8 text encoder refused, script, test pictures, API workflows")
 def _moss():
     import json, struct, tempfile
     import sdgui as G
@@ -641,7 +641,22 @@ def _moss():
     need(g["9"]["inputs"]["model"] == ["5g", 0] and g["5g"]["inputs"]["model"] == ["5", 0], "skip-layer node")
     need(CT._pick(["moss/moss_image_base_bf16.safetensors", "moss_image_sft_int8_convrot.safetensors"], ("moss",),
                   ("sftint8", "sft", "int8", "")) == "moss_image_sft_int8_convrot.safetensors", "SFT int8 first")
-    return "DiT / int8 / W4A8 told apart, script and test graph"
+    api = {"1": {"class_type": "UNETLoader", "inputs": {"unet_name": "m.safetensors", "weight_dtype": "default"}},
+           "2": {"class_type": "ModelAttentionBackend", "inputs": {"attention": "comfy kitchen attention", "model": ["1", 0]}},
+           "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "q.safetensors", "type": "moss_image"}},
+           "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "worst quality", "clip": ["3", 0]}},
+           "5": {"class_type": "CLIPTextEncode", "inputs": {"text": "a robot", "clip": ["3", 0]}},
+           "6": {"class_type": "EmptyLatentImage", "inputs": {"width": 1280, "height": 1920, "batch_size": 1}},
+           "7": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "positive": ["5", 0], "negative": ["4", 0],
+                                                      "latent_image": ["6", 0], "steps": 20, "cfg": 3,
+                                                      "sampler_name": "er_sde", "scheduler": "sgm_uniform",
+                                                      "denoise": 1, "seed": 1}}}
+    r = CT.read_workflow(api)
+    need((r["unet"], r["clip_type"], r["steps"], r["cfg"], r["sampler"], r["scheduler"], r["width"], r["height"],
+          r["negative"], r.get("attention")) == ("m.safetensors", "moss_image", 20, 3.0, "er_sde", "sgm_uniform", 1280,
+                                                 1920, "worst quality", "comfy kitchen attention"), f"API read: {r}")
+    need(CT.graph(r, "x.safetensors", "pip", 1, "t")["5a"]["class_type"] == "ModelAttentionBackend", "attention node")
+    return "DiT / int8 / W4A8 told apart, script, test graph, API workflow read"
 
 
 @check("settings profiles: import checks, apply, export")

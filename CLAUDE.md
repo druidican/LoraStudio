@@ -212,7 +212,9 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   `sdgui.MODEL_NEEDS` (was VAE_NEEDS) refuses the run. Downloads: Comfy-Org/MOSS-Image (base int8, qwen3.5 int8, VAE
   small). Test pictures: `comfytest.moss_builtin` (owner's ComfyUI MOSS workflow settings only: SFT int8, er_sde/simple,
   25 steps, CFG 2.5, SkipLayerGuidanceDiTSimple 22 for 0-0.5, EmptyFlux2LatentImage; wf keys `latent_node`, `slg`).
-  Character recs 32/32, 1e-4, 1400-2800 steps: untested (template).
+  Character recs 32/32, 1e-4, 1400-2800 steps: untested (template). 1.301126f: `read_workflow` also reads
+  'Export (API)' files (`_from_api`) and keeps `ModelAttentionBackend` (wf `attention`); the owner's own MOSS workflow
+  is meant to be imported on the MOSS-Image card.
 - **Wrong VAE checks**: `model_guide.identify` calls a 5-D VAE `qwen_vae` only with 16 latent channels (the 64-channel
   `qwen_image_2.1_vae` is "unknown", IDENT_VERSION 7); `sdgui.model_problem` (MODEL_NEEDS) refuses an Anima run with any
   other VAE before it starts (1.261126). musubi types check their files in stage 1 (1.211126c).

@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.301126f"  # LoRA Studio version, see version.py
 
 import contextlib
 import json
@@ -208,8 +208,35 @@ def _plain(w: dict, *leave: str) -> dict:
     return {k: v for k, v in w.items() if k not in leave and isinstance(v, (str, int, float, bool))}
 
 
+def _from_api(d: dict) -> dict:
+    """An 'Export (API)' workflow in the shape of the normal 'Save' format, as far as read_workflow needs it: each
+    node's plain inputs as its named widgets, its linked inputs as links."""
+    nodes, links = [], []
+    for nid, v in d.items():
+        ins, named = [], {}
+        for k, x in (v.get("inputs") or {}).items():
+            if isinstance(x, list) and len(x) == 2 and str(x[0]) in d:
+                lid = len(links) + 1
+                links.append([lid, str(x[0]), int(x[1]), str(nid), 0, ""])
+                ins.append({"name": k, "link": lid})
+            elif not isinstance(x, (list, dict)) or isinstance(x, dict) and "__value__" not in x:
+                named[k] = x
+        nodes.append({"id": str(nid), "type": v.get("class_type", ""), "mode": 0, "inputs": ins,
+                      "widgets_values_named": named})
+    for n in nodes:                                        # output slots (unnamed: _value falls back to the widgets)
+        slots = [ln[2] for ln in links if ln[1] == n["id"]]
+        n["outputs"] = [{"name": ""} for _ in range(max(slots) + 1 if slots else 0)]
+    return {"nodes": nodes, "links": links}
+
+
+def is_api(d: dict) -> bool:
+    return bool(d) and all(isinstance(v, dict) and "class_type" in v for v in d.values())
+
+
 def read_workflow(d: dict) -> dict:
-    """The settings of a ComfyUI workflow (the normal 'Save' format, not API) that matter for test pictures."""
+    """The settings of a ComfyUI workflow (the normal 'Save' format or 'Export (API)') that matter for test pictures."""
+    if is_api(d):
+        d = _from_api(d)
     nodes = {n["id"]: n for n in d.get("nodes") or []}
     links = {}
     for ln in d.get("links") or []:
@@ -241,6 +268,8 @@ def read_workflow(d: dict) -> dict:
             out["clip_skip"] = int(w.get("stop_at_clip_layer") or 0)
         if t in ("EmptyFlux2LatentImage", "EmptySD3LatentImage"):
             out["latent_node"] = t                          # a model with its own latent (MOSS-Image: FLUX.2's)
+        if t == "ModelAttentionBackend" and w.get("attention"):
+            out["attention"] = w["attention"]               # e.g. "comfy kitchen attention" (kept for the test graph)
         if t == "SkipLayerGuidanceDiTSimple":
             out["slg"] = {k: w[k] for k in ("double_layers", "single_layers", "start_percent", "end_percent") if k in w}
         if isinstance(w.get("resolution_ui"), dict):
@@ -285,8 +314,8 @@ def import_workflow(fam: str, path) -> tuple[dict, str]:
     """Read an exported workflow file for a model family, keep a copy and its settings. Returns (settings, note)."""
     p = Path(path)
     d = json.loads(p.read_text(encoding="utf-8"))
-    if "nodes" not in d:
-        raise ValueError("This is not a ComfyUI workflow in the normal format (use Workflow › Save or Export).")
+    if "nodes" not in d and not is_api(d):
+        raise ValueError("This is not a ComfyUI workflow (use Workflow › Save, Export or Export (API)).")
     wf = read_workflow(d)
     WF_DIR.mkdir(exist_ok=True)
     shutil.copy2(p, WF_DIR / f"{fam}.json")
@@ -570,6 +599,9 @@ def graph(wf: dict, lora_name: str, positive: str, seed: int, prefix: str) -> di
     g["8"] = {"class_type": wf.get("latent_node") or "EmptyLatentImage",
               "inputs": {"width": int(wf["width"]), "height": int(wf["height"]), "batch_size": 1}}
     sampled = ["5", 0]
+    if wf.get("attention"):                             # the workflow's attention backend (ModelAttentionBackend)
+        g["5a"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": sampled, "attention": wf["attention"]}}
+        sampled = ["5a", 0]
     if wf.get("slg"):                                   # MOSS-Image: a block skipped in the negative half (its own way)
         g["5g"] = {"class_type": "SkipLayerGuidanceDiTSimple", "inputs": {"model": sampled, **wf["slg"]}}
         sampled = ["5g", 0]

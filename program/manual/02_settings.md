@@ -207,7 +207,7 @@ by you and masked in the run log. It is never written into a launch script (they
 ![Settings › Test pictures](img/set_comfy.jpg)
 
 The ComfyUI address (*Test* checks it) and your LoRA folder as ComfyUI sees it. Import your own ComfyUI workflow per
-model family once (Workflow › Save in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima,
+model family once (Workflow › Save, Export or Export (API) in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima,
 Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). Z-Image Turbo LoRAs are tested at strength 1.3: trained with the training adapter, which is not in the
 finished file, they come through weaker at 1.0 (the LoRA page's *How to use it* says so too). A family without one uses your SDXL workflow (and its fixed tags), as before. **Use LoRA
 Studio's workflow** sets one up with the model card's advice, at 832×1216, with the checkpoint set for that LoRA

@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.301126f"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -634,7 +634,7 @@ def panel_comfy(page):
                     return
                 info.content = _wf_summary(CT, fam)
                 wmsg.content = note_
-            ui.upload(label="Your workflow (ComfyUI › Workflow › Save / Export, the .json file)", auto_upload=True,
+            ui.upload(label="Your workflow (ComfyUI › Workflow › Save, Export or Export (API): the .json file)", auto_upload=True,
                       on_upload=got).props("accept=.json flat bordered").classes("w-full")
             if fam in CT.BUILTIN:
                 def builtin(fam=fam, info=info, wmsg=wmsg, fixed=fixed):
