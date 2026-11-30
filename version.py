@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.301126c"
-VERSION = "1.301126c"
+__version__ = "1.301126d"
+VERSION = "1.301126d"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.301126c",
+    "version.py": "1.301126d",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.301126",
     "program/Training/sd_script.py": "1.301126",
@@ -51,7 +51,7 @@ RELEASE: dict = {
     "program/Settings/ghupdate.py": "1.011126",
     "program/Settings/hfdownload.py": "1.171126",
     "program/Settings/ollamactl.py": "1.281126d",
-    "program/Settings/llmlink.py": "1.301126c",
+    "program/Settings/llmlink.py": "1.301126d",
     "program/Data/datacheck.py": "1.281126d",
     "program/Data/pictools.py": "1.191126b",
     "program/Data/pictools_worker.py": "1.191126b",
@@ -126,6 +126,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.301126d", "Claude on the Mac: the Mac's certificates are found, and a problem is told in plain words instead of HTTP Error 502."),
     ("1.301126c", "On a Mac the shared LLM is Claude (your own API key) instead of Lemonade; the Mac can still share it with the home network."),
     ("1.301126b", "The shared local LLM can run on another computer: share this computer's LLM with the home network, or use the LLM of another computer (Settings › AI helpers › Where the LLM runs); Lemonade installs on Apple-silicon Macs."),
     ("1.301126", "A run stays in Results, its test pictures and Review and export even when its launch script is moved away or lost (for example by a sync program): LoRA Studio now keeps a copy of the launch script with each run's log."),

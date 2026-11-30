@@ -27,7 +27,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.301126c"  # LoRA Studio version, see version.py
+__version__ = "1.301126d"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -543,8 +543,11 @@ def _generate_as_chat(body: dict, timeout: float):
     chat.update(messages=msgs, stream=False)
     r = urllib.request.Request(url() + "/api/chat", data=json.dumps(chat).encode(),
                                headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(r, timeout=timeout) as a:
-        d = json.loads(a.read().decode("utf-8", "replace") or "{}")
+    try:
+        with urllib.request.urlopen(r, timeout=timeout) as a:
+            d = json.loads(a.read().decode("utf-8", "replace") or "{}")
+    except urllib.error.HTTPError as e:
+        _plain(e)
     out = {"model": d.get("model", body["model"]), "response": (d.get("message") or {}).get("content", ""),
            "done": True, "done_reason": d.get("done_reason", "stop")}
     return _Answer(json.dumps(out).encode())
@@ -588,15 +591,21 @@ def urlopen(req, timeout: float = 60.0):
         ensure()                                         # pull, delete … need the server
     try:
         return urllib.request.urlopen(req, timeout=timeout)
-    except urllib.error.HTTPError as e:                  # the Claude bridge says why in plain words
-        if e.code == 502:
-            try:
-                why = json.loads(e.read().decode("utf-8", "replace")).get("error")
-            except Exception:                            # noqa: BLE001
-                why = ""
-            if why:
-                raise LLMError(why) from None
-        raise
+    except urllib.error.HTTPError as e:
+        _plain(e)
+
+
+def _plain(e: urllib.error.HTTPError):
+    """Raise the server's own words (the Claude bridge says why in {"error": …}) instead of 'HTTP Error 502'."""
+    try:
+        why = json.loads(e.read().decode("utf-8", "replace") or "{}").get("error")
+    except Exception:                                    # noqa: BLE001
+        why = ""
+    if isinstance(why, dict):
+        why = why.get("message") or ""
+    if why:
+        raise LLMError(str(why)) from None
+    raise e
 
 
 # ---- models -------------------------------------------------------------------------------------------------------
@@ -1010,12 +1019,24 @@ def save_claude_key(key: str) -> str:
 
 
 def _ssl():
+    """The certificates to trust for api.anthropic.com. The Python that uv installs on a Mac does not look where macOS
+    keeps them, so /etc/ssl/cert.pem (macOS's own list) and certifi (when installed) are added."""
     import ssl
+    ctx = ssl.create_default_context()
+    for f in ("/etc/ssl/cert.pem", "/private/etc/ssl/cert.pem", "/opt/homebrew/etc/ca-certificates/cert.pem",
+              "/usr/local/etc/ca-certificates/cert.pem"):
+        if Path(f).is_file():
+            try:
+                ctx.load_verify_locations(cafile=f)
+                break
+            except (OSError, ssl.SSLError):
+                pass
     try:
-        import certifi                                   # a Python from uv on a Mac may not find the Mac's certificates
-        return ssl.create_default_context(cafile=certifi.where())
-    except ImportError:
-        return ssl.create_default_context()
+        import certifi
+        ctx.load_verify_locations(cafile=certifi.where())
+    except (ImportError, OSError, ssl.SSLError):
+        pass
+    return ctx
 
 
 def _media(b64: str) -> str:
@@ -1076,6 +1097,9 @@ def claude_chat(body: dict) -> dict:
             raise LLMError("Claude did not accept the API key (Settings › AI helpers).") from None
         raise LLMError(f"Claude answered {e.code}: {why or e.reason}") from None
     except urllib.error.URLError as e:
+        if "CERTIFICATE" in str(e.reason).upper():
+            raise LLMError("Could not check Claude's certificate (this Python does not find the Mac's certificates): "
+                           f"{e.reason}") from None
         raise LLMError(f"Could not reach Claude (is the internet on?): {e.reason}") from None
     text = "".join(c.get("text", "") for c in d.get("content") or [] if c.get("type") == "text").strip()
     if fmt and text.startswith("```"):
@@ -1084,11 +1108,21 @@ def claude_chat(body: dict) -> dict:
     st = _state()
     _set_state(claude_asks=int(st.get("claude_asks") or 0) + 1,
                claude_in=int(st.get("claude_in") or 0) + int(u.get("input_tokens") or 0),
-               claude_out=int(st.get("claude_out") or 0) + int(u.get("output_tokens") or 0), last_use=time.time())
+               claude_out=int(st.get("claude_out") or 0) + int(u.get("output_tokens") or 0), last_use=time.time(),
+               claude_error="")
     return {"model": req["model"], "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "message": {"role": "assistant", "content": text}, "done": True,
             "done_reason": "length" if d.get("stop_reason") == "max_tokens" else "stop",
             "prompt_eval_count": u.get("input_tokens", 0), "eval_count": u.get("output_tokens", 0)}
+
+
+def _log(line: str) -> None:
+    try:
+        CONF.mkdir(parents=True, exist_ok=True)
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + line.replace(claude_key() or "\0", "sk-ant-…") + "\n")
+    except OSError:
+        pass
 
 
 def _bridge_names() -> list[str]:
@@ -1161,7 +1195,13 @@ def _bridge_handler():
                         out = claude_chat(body)
                     self._send(200, out, ndjson=body.get("stream") is not False)
                 except LLMError as e:
+                    _set_state(claude_error=f"{time.strftime('%H:%M')}: {e}")
+                    _log(f"Claude: {e}")
                     self._send(502, {"error": str(e)})
+                except Exception as e:                   # noqa: BLE001  (a bug here must still answer in words)
+                    _set_state(claude_error=f"{time.strftime('%H:%M')}: {type(e).__name__}: {e}")
+                    _log(f"Claude bridge: {type(e).__name__}: {e}")
+                    self._send(502, {"error": f"The Claude bridge failed: {type(e).__name__}: {e}"})
                 finally:
                     BRIDGE["active"] -= 1
             elif path == "/api/show":
@@ -1280,6 +1320,7 @@ def status() -> dict:
             "remote": remote(), "share": bool(s.get("share")) and not remote(), "mac": MAC,
             "claude": MAC and not remote(), "claude_model": s.get("claude_model"),
             "usage": {k: int(st.get(k) or 0) for k in ("claude_asks", "claude_in", "claude_out")},
+            "claude_error": st.get("claude_error") or "",
             "version": (h or {}).get("version", ""), "url": url(), "idle_left": left,
             "clients": sorted({c["app"] for c in clients()}), "autostart": autostart_on(),
             "setup": SETUP["text"], "pull": pull_text()}
@@ -1296,7 +1337,8 @@ def status_line() -> str:
         u = st["usage"]
         return (f"LLM: Claude ({st['claude_model']}){' shared' if st['share'] else ''}, "
                 + ("ready" if st["running"] else "starts when needed")
-                + (f"; {u['claude_asks']} question(s) so far" if u["claude_asks"] else ""))
+                + (f"; {u['claude_asks']} question(s) so far" if u["claude_asks"] else "")
+                + (f"  \n⚠ Last problem: {st['claude_error']}" if st["claude_error"] else ""))
     if not st["installed"]:
         return "LLM: not installed"
     if not st["running"]:
