@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.301126k"
-VERSION = "1.301126k"
+__version__ = "1.021226"
+VERSION = "1.021226"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.301126k",
+    "version.py": "1.021226",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.301126e",
     "program/Training/sd_script.py": "1.301126e",
@@ -51,7 +51,7 @@ RELEASE: dict = {
     "program/Settings/ghupdate.py": "1.011126",
     "program/Settings/hfdownload.py": "1.301126e",
     "program/Settings/ollamactl.py": "1.281126d",
-    "program/Settings/llmlink.py": "1.301126j",
+    "program/Settings/llmlink.py": "1.021226",
     "program/Data/datacheck.py": "1.281126d",
     "program/Data/pictools.py": "1.191126b",
     "program/Data/pictools_worker.py": "1.191126b",
@@ -126,6 +126,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.021226", "The AI helper on a Mac or Windows (Claude) lists its models before it has been used once (shared llmlink fix, same as RPGAssistant 2.021226b)."),
     ("1.301126k", "The self-test works on a Mac and Windows: the Lemonade part is tested as on Linux (Claude is used there), so an update is no longer rolled back."),
     ("1.301126j", "The AI helper follows the operating system: Linux uses the local LLM (Lemonade), macOS and Windows use Claude with this computer's own key. The 'another computer / share' choice is gone, so a Mac no longer asks for Lemonade and Linux no longer tries Claude."),
     ("1.301126i", "MOSS-Image: an int8 text encoder with input scales (some 'uncensored' ComfyUI files) is recognised; the run stops before it starts and says which file to use, instead of failing in sd-scripts."),

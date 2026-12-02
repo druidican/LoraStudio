@@ -26,7 +26,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.301126j"  # LoRA Studio version, see version.py
+__version__ = "1.021226"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -446,6 +446,8 @@ def model_names() -> list[str]:
             return names
         except Exception:                                # noqa: BLE001
             pass
+    if CLAUDE:                                           # macOS / Windows: the bridge's own list, also before it runs
+        return _bridge_names()
     return list(_state().get("models") or [])
 
 
