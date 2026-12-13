@@ -250,6 +250,8 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   `~/.local/share/shared-llm/`, `.desktop` + own lemon SVG, action "Stop the local LLM". `llmlink.py open` starts the
   LLM and opens its page in an app window (Brave / Chromium / Chrome, flatpak too); `llmlink.py watch` keeps the idle
   stop when no program runs.
+- **RPGAssistant asks Claude on Linux too** since its 3.10.0 (`llmlink.use_claude()`, in-program on Linux: no port, so
+  this program's Lemonade is never touched); LoRA Studio does not call it and keeps Lemonade on Linux (1.131226).
 - **The operating system decides** (owner, 30 Nov 2026, 2.301126i / LoRA Studio 1.301126j; "if MACOS or WINDOWS
   use CLAUDE API, if linux use LLM"): `llmlink.CLAUDE = MAC or WINDOWS` (`LLMLINK_CLAUDE=1` / `LLMLINK_MAC=1` for
   tests). Linux = Lemonade; macOS and Windows = a **Claude bridge**, each computer with its own key (Windows in

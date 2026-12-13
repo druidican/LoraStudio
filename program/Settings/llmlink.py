@@ -19,6 +19,9 @@ Which AI a computer uses is decided by its operating system (owner, 30 Nov 2026)
                   claude_key.txt
 Every computer uses its own AI; asking another computer's LLM ("where"/"share", 2.301126c-h) was removed in
 2.301126i so a Linux computer could never end up on Claude or a Mac on Lemonade.
+A program may choose Claude on Linux too (owner, 9 and 13 Dec 2026: RPGAssistant does, LoRA Studio keeps Lemonade):
+use_claude() at its start. On Linux its questions then go straight to Claude inside the program (no bridge, no port,
+so a Lemonade running for the other program is never touched); on macOS and Windows nothing changes.
 
 Lemonade answers Ollama's API (/api/chat, /api/generate, /api/tags …), so the programs keep their requests and only
 send them through urlopen() here, which starts the server when a question needs it and never just to list models.
@@ -26,7 +29,7 @@ This file is the same in both programs (only the header lines differ); change bo
 Only the Python standard library is used.
 """
 from __future__ import annotations
-__version__ = "1.021226"  # LoRA Studio version, see version.py
+__version__ = "1.131226"  # LoRA Studio version, see version.py
 
 import io
 import json
@@ -87,6 +90,7 @@ ASK_PATHS = ("/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/v1
 _LOCK = threading.RLock()
 _HEALTH = {"t": 0.0, "data": None}
 _APP = {"name": "", "watch": False}
+DIRECT = {"on": False}                                   # this program asks Claude in-process (use_claude on Linux)
 PULL = {"name": "", "status": "", "done": True, "error": ""}
 SETUP = {"running": False, "text": ""}
 
@@ -178,6 +182,8 @@ def _http(path: str, payload=None, timeout: float = 10.0, method: str | None = N
 
 def health(fresh: bool = False):
     """Lemonade's /v1/health answer, or None when the server is not running. Cached 2 s."""
+    if DIRECT["on"]:
+        return {"status": "ok", "version": "Claude (in the program)"} if claude_key() else None
     with _LOCK:
         if not fresh and time.time() - _HEALTH["t"] < 2.0:
             return _HEALTH["data"]
@@ -238,6 +244,10 @@ def _lemonade_config() -> None:
 
 def start(wait: float = 90.0) -> str:
     """Start the server when it is not running. Returns a short message; raises LLMError when it cannot start."""
+    if DIRECT["on"]:
+        if not claude_key():
+            raise LLMError("No Claude API key yet: paste one in Settings › AI helpers.")
+        return "Claude is ready."
     if alive():
         return "The LLM server is running."
     if CLAUDE:
@@ -272,6 +282,8 @@ def start(wait: float = 90.0) -> str:
 def stop(force: bool = False) -> str:
     """Stop the server if one of the programs started it. A server started some other way (a system service) is
     only emptied (models unloaded), never stopped, unless force is True."""
+    if DIRECT["on"]:
+        return "Claude needs no server."
     if CLAUDE:
         return bridge_stop()
     if not alive():
@@ -525,6 +537,8 @@ def urlopen(req, timeout: float = 60.0):
     model lists answer from the last list seen while the server is off, and never start it."""
     req, path = _to_here(req)
     base = path.split("?")[0]
+    if DIRECT["on"]:
+        return _direct(req, base)
     if base.startswith(ASK_PATHS):
         ensure()
         if isinstance(req, urllib.request.Request) and req.data:
@@ -1077,6 +1091,51 @@ def _bridge_names() -> list[str]:
     return names
 
 
+def use_claude() -> None:
+    """This program asks Claude on every computer (call once at its start). Linux: in the program, without a port."""
+    global CLAUDE
+    CLAUDE = True
+    DIRECT["on"] = not (MAC or WINDOWS)
+
+
+def _claude_answer(path: str, body: dict) -> dict:
+    """An Ollama /api/chat or /api/generate body answered by Claude, in Ollama's form."""
+    if path == "/api/generate":
+        user = {"role": "user", "content": body.get("prompt") or "", "images": body.get("images")}
+        chat = dict(body, messages=([{"role": "system", "content": body["system"]}] if body.get("system") else [])
+                    + [user])
+        a = claude_chat(chat)
+        out = {k: a[k] for k in ("model", "created_at", "done", "done_reason", "prompt_eval_count", "eval_count")}
+        out["response"] = a["message"]["content"]
+        return out
+    return claude_chat(body)
+
+
+def _direct(req, base: str):
+    """urlopen in a program that asks Claude in-process (use_claude on Linux): the same answers as the bridge."""
+    if base in ("/api/chat", "/api/generate", "/v1/chat/completions"):
+        try:
+            body = json.loads(req.data or b"{}") if isinstance(req, urllib.request.Request) else {}
+        except ValueError:
+            body = {}
+        try:
+            out = _claude_answer("/api/generate" if base == "/api/generate" else "/api/chat", body)
+        except LLMError as e:
+            _set_state(claude_error=f"{time.strftime('%H:%M')}: {e}")
+            raise
+        return _Answer((json.dumps(out) + ("\n" if body.get("stream") is not False else "")).encode())
+    if base == "/api/tags":
+        return _Answer(json.dumps({"models": [{"name": n, "model": n, "size": 0, "details": {}}
+                                              for n in _bridge_names()]}).encode())
+    if base == "/api/show":
+        return _Answer(b'{"capabilities": ["completion", "vision"]}')
+    if base == "/api/ps":
+        return _Answer(b'{"models": []}')
+    if base == "/api/version":
+        return _Answer(b'{"version": "claude"}')
+    return _Answer(b'{"status": "success"}')
+
+
 def _bridge_handler():
     from http.server import BaseHTTPRequestHandler
 
@@ -1125,16 +1184,7 @@ def _bridge_handler():
                 BRIDGE["count"] += 1
                 BRIDGE["active"] += 1
                 try:
-                    if path == "/api/generate":
-                        user = {"role": "user", "content": body.get("prompt") or "", "images": body.get("images")}
-                        chat = dict(body, messages=([{"role": "system", "content": body["system"]}]
-                                                    if body.get("system") else []) + [user])
-                        a = claude_chat(chat)
-                        out = {k: a[k] for k in ("model", "created_at", "done", "done_reason", "prompt_eval_count",
-                                                 "eval_count")}
-                        out["response"] = a["message"]["content"]
-                    else:
-                        out = claude_chat(body)
+                    out = _claude_answer(path, body)
                     self._send(200, out, ndjson=body.get("stream") is not False)
                 except LLMError as e:
                     _set_state(claude_error=f"{time.strftime('%H:%M')}: {e}")
