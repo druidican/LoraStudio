@@ -9,7 +9,7 @@ loss rose at the end (too long?), went NaN, or was still falling (the final one,
 Loss is only a rough guide for image LoRAs: the advice is "try this one first", followed by a few test pictures.
 """
 from __future__ import annotations
-__version__ = "1.011126"  # LoRA Studio version, see version.py
+__version__ = "1.141226"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -95,7 +95,9 @@ def advice(model_dir, log_dir, name: str) -> dict | None:
         return None
     saved = set(eps) | ({total} if "final" in files and total else set())
     pts = sorted(loss.items())
-    nan_at = next((e for e, v in pts if not math.isfinite(v)), None)
+    # diverged = NaN from some epoch to the end; a NaN epoch followed by normal ones was one bad step (sd-scripts'
+    # average carries it for an epoch), and the save points after it are fine
+    nan_at = next((e for i, (e, v) in enumerate(pts) if all(not math.isfinite(x) for _, x in pts[i:])), None)
     cands = [(e, v) for e, v in pts if e in saved and math.isfinite(v) and (nan_at is None or e < nan_at)]
     if not cands:
         return None

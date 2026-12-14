@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.141226"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -154,6 +154,7 @@ class Run:
         self.stage_no = 0        # stage the script announced last (##LS_STAGE i/n name)
         self.fail: dict | None = None     # {"no", "name", "msg", "tail"} from a ##LS_FAIL line
         self.nan_at: dict | None = None   # first NaN/inf avr_loss: {"step", "epoch", "stage"}
+        self.nan_ok: dict | None = None   # avr_loss finite again after nan_at: {"step"} (one bad step, not diverged)
 
     def running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
@@ -309,11 +310,26 @@ def fail_where(run: Run) -> str:
     return ""
 
 
+def diverged(run: Run) -> bool:
+    """The loss went NaN and has not come back. sd-scripts shows avr_loss, an average over the last epoch's steps,
+    so ONE bad step keeps it NaN until that step is replaced an epoch later; finite again = the training went on."""
+    return bool(run.nan_at) and not run.nan_ok
+
+
 def nan_text(run: Run) -> str:
-    if not run.nan_at:
+    """Why a run counts as failed because of the loss ('' when it never went NaN, or only for a step)."""
+    if not diverged(run):
         return ""
     n = run.nan_at
     return f"loss turned NaN at step {n['step']}" + (f" (epoch {n['epoch']})" if n.get("epoch") else "")
+
+
+def nan_note(run: Run) -> str:
+    """A short note for a run whose loss went NaN for a single step and came back."""
+    if not (run.nan_at and run.nan_ok):
+        return ""
+    return (f"one NaN step at step {run.nan_at['step']}; the loss was normal again from step {run.nan_ok['step']}, "
+            "so training went on (not counted as failed)")
 
 
 def stage_html() -> str:
@@ -321,7 +337,7 @@ def stage_html() -> str:
     now, and where a failure or a NaN happened. Empty for ordinary single-command scripts."""
     with RUN.lock:
         stages = [dict(s) for s in RUN.stages]
-        fail, nan, no = (dict(RUN.fail) if RUN.fail else None), (dict(RUN.nan_at) if RUN.nan_at else None), RUN.stage_no
+        fail, nan, no = (dict(RUN.fail) if RUN.fail else None), (dict(RUN.nan_at) if diverged(RUN) else None), RUN.stage_no
         prog = RUN.progress
     if RUN.proc is None or not stages:
         return ""
@@ -356,8 +372,9 @@ def stage_html() -> str:
         sname = stages[nan["stage"] - 1]["name"] if 1 <= nan.get("stage", 0) <= len(stages) else "training"
         body.append(f"<div class='lsmsg lsbad'>⚠️ <b>NaN loss</b> first seen at step {nan['step']}"
                     + (f" (epoch {nan['epoch']})" if nan.get("epoch") else "") + f" in stage <b>{html.escape(sname)}</b>. "
-                    "The weights are broken from this step on: " + ("press <b>Stop now</b>, then retrain at half the learning rate."
-                                                                    if running else "this run is counted as failed and not marked Completed.")
+                    + ("The shown loss is an average over the last epoch, so a single bad step keeps it NaN for about one "
+                       "epoch: if it is still NaN after that, the training has diverged (stop it, retrain at half the "
+                       "learning rate)." if running else "It stayed NaN: this run is counted as failed and not marked Completed.")
                     + "</div>")
     body.append("</div>")
     return "".join(body)
@@ -418,7 +435,11 @@ def _reader(run: Run):
         run.ended = time.time()
         _finish_stages(run, code)
         run.version += 1
-    if run.stages or run.nan_at:                 # outside the lock: run_failure takes it itself
+    if nan_note(run):
+        with run.lock:
+            run.lines.append(f"--- {nan_note(run)} ---")
+            run.version += 1
+    if run.stages or diverged(run):                 # outside the lock: run_failure takes it itself
         why = sdqueue.run_failure(run, code)
         if why:
             with run.lock:
@@ -973,7 +994,7 @@ def mark_completed_after_run(run, code) -> str:
     dataset + LoRA type. Returns a log line ('' when nothing was marked)."""
     if COMPLETED is None or code != 0 or not run.script:
         return ""
-    if run.nan_at:
+    if diverged(run):
         return f"--- {nan_text(run)}: this dataset + type is NOT marked Completed ---"
     p = Path(run.script)
     final = sdqueue.final_lora(run.script)

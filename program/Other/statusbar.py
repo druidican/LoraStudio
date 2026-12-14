@@ -5,7 +5,7 @@ GPU: amd-smi or rocm-smi (AMD, see gpusmi.py) or nvidia-smi (NVIDIA); CPU and RA
 two seconds, so many open pages share one reading. A missing tool just leaves that part out.
 """
 from __future__ import annotations
-__version__ = "1.271126"  # LoRA Studio version, see version.py
+__version__ = "1.141226"  # LoRA Studio version, see version.py
 
 import html
 import re
@@ -131,7 +131,7 @@ def run_html() -> tuple[str, str]:
         step = f" · step {int(m.group(1)):,}/{int(m.group(2)):,}" if m else ""
         loss = f" · loss {run.loss[-1][1]:.3f}" if run.loss else ""
         left = f" · {eta.group(1)} left" if eta else ""
-        nan = " · ⚠ loss is NaN" if run.nan_at else ""
+        nan = " · ⚠ loss is NaN" if (run.nan_at and not run.nan_ok) else ""
         waiting = _waiting()
         more = f" · {waiting} more in the queue" if waiting else ""
         return f"● Training {html.escape(run.name)}{step}{loss}{left}{nan}{more}", "run"

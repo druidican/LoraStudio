@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.301126k"  # LoRA Studio version, see version.py
+__version__ = "1.141226"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1243,6 +1243,23 @@ def _quality():
     ill = SS.add_quality("illustrious", {"label": "Illustrious (SDXL)", "flags": ["--keep_tokens 1"]})
     need('--caption_suffix ", masterpiece, best quality"' in ill["flags"] and "--keep_tokens 1" in ill["flags"], ill)
     need(not SS.add_quality("sdxl", {"label": "SDXL", "flags": []}).get("quality_words"), "plain SDXL got quality words")
+
+
+@check("one NaN step is not a diverged run; a loss that stays NaN is")
+def _nan_once():
+    import sdloss
+    import savepoint as SP
+    import math as _m
+    run = G.Run()
+    for i, v in [(1, "0.12"), (2, "nan"), (3, "nan"), (4, "0.11")]:
+        sdloss._note_loss(run, f"steps:  5%| | {i}/100 [00:01<00:10, avr_loss={v}]")
+    need(run.nan_at and run.nan_ok and not G.diverged(run) and G.nan_text(run) == "", "one bad step counted as failed")
+    need("one NaN step" in G.nan_note(run), "no note for the bad step")
+    sdloss._note_loss(run, "steps:  5%| | 5/100 [00:01<00:10, avr_loss=nan]")
+    need(G.diverged(run) and "step 5" in G.nan_text(run), "NaN again after a recovery not seen")
+    need(sdloss.loss_analysis([(1, 0.1, 1), (2, float("nan"), 1), (3, 0.1, 2)])["level"] != "bad", "analysis: bad")
+    need(sdloss.loss_analysis([(1, 0.1, 1), (2, float("nan"), 1)])["level"] == "bad", "analysis: diverged not seen")
+    return "a single NaN step passes, a lasting one fails"
 
 
 @check("a launch script never samples without prompts; --clip_skip stays")

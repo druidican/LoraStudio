@@ -4,7 +4,7 @@ the loss per epoch analysed (loss_analysis: the save point to try first, rising 
 (loss_html).
 """
 from __future__ import annotations
-__version__ = "0"  # LoRA Studio version, see version.py
+__version__ = "1.141226"  # LoRA Studio version, see version.py
 
 import html
 import math
@@ -28,8 +28,11 @@ def _note_loss(run: S.Run, prog: str):
         val = float(m.group(2))
     except ValueError:
         return
-    if not math.isfinite(val) and run.nan_at is None:
-        run.nan_at = {"step": step, "epoch": run.epoch, "stage": run.stage_no}
+    if not math.isfinite(val) and (run.nan_at is None or run.nan_ok):
+        run.nan_at = {"step": step, "epoch": run.epoch, "stage": run.stage_no}   # (again, after a recovery)
+        run.nan_ok = None
+    elif math.isfinite(val) and run.nan_at and not run.nan_ok and step > run.nan_at["step"]:
+        run.nan_ok = {"step": step}               # one bad step: the epoch average is finite again
     if run.loss and run.loss[-1][0] == step:
         return
     run.loss.append((step, val, run.epoch))
@@ -49,10 +52,14 @@ def loss_analysis(samples):
     bad = [x for x in samples if not math.isfinite(x[1])]
     good = [x for x in samples if math.isfinite(x[1])]
     out = {"n": len(good), "epochs": [], "best": None, "worst": None, "level": "info", "msgs": []}
-    if bad:
+    if bad and not math.isfinite(samples[-1][1]):
         out["level"] = "bad"
-        out["msgs"].append("avr_loss is NaN/inf: training has diverged. Stop it, halve the learning rate and restart "
-                           "(or resume from the last good state).")
+        out["msgs"].append(f"avr_loss is NaN/inf since step {bad[0][0]}. It is an average over the last epoch, so one "
+                           "bad step keeps it NaN for about an epoch; still NaN after that = the training has diverged: "
+                           "stop it, halve the learning rate and restart (or resume from the last good state).")
+    elif bad:
+        out["msgs"].append(f"One NaN step around step {bad[0][0]}: the loss was normal again afterwards, so the "
+                           "training went on (an occasional bad step, not a diverged run).")
     if len(good) < 8:
         if not bad:
             out["msgs"].append("Collecting data... (needs a few dozen steps)")

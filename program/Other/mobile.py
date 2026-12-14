@@ -3,7 +3,7 @@
 last lines of its log), the queue and the newest sample picture. Small on purpose: the phone asks for it every few
 seconds while a run is going and every minute when nothing runs."""
 from __future__ import annotations
-__version__ = "1.201126c"  # LoRA Studio version, see version.py
+__version__ = "1.141226"  # LoRA Studio version, see version.py
 
 import re
 import sys
@@ -67,7 +67,7 @@ def status() -> dict:
             out["pct"] = round(100.0 * out["step"] / out["total"], 1)
         eta = re.search(r"<([\d:?]+)", prog)
         out["eta"] = eta.group(1) if eta and eta.group(1) != "?" else ""
-        out.update(state="run", name=re.sub(r"\.sh$", "", run.name), epoch=run.epoch, epochs=run.epochs_total, nan=bool(run.nan_at),
+        out.update(state="run", name=re.sub(r"\.sh$", "", run.name), epoch=run.epoch, epochs=run.epochs_total, nan=bool(run.nan_at and not run.nan_ok),
                    elapsed=sg.fmt(time.time() - run.started) if run.started else "")
         if run.loss:
             out["loss"] = round(float(run.loss[-1][1]), 4) if run.loss[-1][1] == run.loss[-1][1] else None
