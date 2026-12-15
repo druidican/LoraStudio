@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.141226"  # LoRA Studio version, see version.py
+__version__ = "1.151226"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1245,7 +1245,7 @@ def _quality():
     need(not SS.add_quality("sdxl", {"label": "SDXL", "flags": []}).get("quality_words"), "plain SDXL got quality words")
 
 
-@check("one NaN step is not a diverged run; a loss that stays NaN is")
+@check("one NaN step is not a diverged run; a lasting or repeated NaN stops the run and makes a troubleshooting zip")
 def _nan_once():
     import sdloss
     import savepoint as SP
@@ -1259,7 +1259,37 @@ def _nan_once():
     need(G.diverged(run) and "step 5" in G.nan_text(run), "NaN again after a recovery not seen")
     need(sdloss.loss_analysis([(1, 0.1, 1), (2, float("nan"), 1), (3, 0.1, 2)])["level"] != "bad", "analysis: bad")
     need(sdloss.loss_analysis([(1, 0.1, 1), (2, float("nan"), 1)])["level"] == "bad", "analysis: diverged not seen")
-    return "a single NaN step passes, a lasting one fails"
+    run = G.Run()
+    run.epochs_total = 2                                     # 100 steps, 2 epochs: 50 a epoch
+    for i in range(1, 70):
+        sdloss._note_loss(run, f"steps: 5%| | {i}/100 [00:01<00:10, avr_loss={'0.1' if i < 3 else 'nan'}]")
+    need(not run.nan_stop, "stopped before an epoch had passed")
+    for i in range(70, 80):
+        sdloss._note_loss(run, f"steps: 5%| | {i}/100 [00:01<00:10, avr_loss=nan]")
+    need("more than an epoch" in run.nan_stop and "stopped by LoRA Studio" in G.nan_text(run), "a lasting NaN not stopped")
+    run = G.Run()
+    for k in range(sdloss.NAN_EVENTS_STOP):
+        for i, v in ((10 * k + 1, "nan"), (10 * k + 2, "0.1")):
+            sdloss._note_loss(run, f"steps: 5%| | {i}/900 [00:01<00:10, avr_loss={v}]")
+    need("separate times" in run.nan_stop, "repeated NaN steps not stopped")
+    import troublezip as TZ
+    import tempfile as _t
+    import zipfile as _z
+    with _t.TemporaryDirectory() as d:
+        keep = TZ.OUT_DIR
+        TZ.OUT_DIR = Path(d)
+        try:
+            log = Path(d) / "20261215_120000_pipILLV1.log"
+            log.write_text("start\nsteps: 5%| | 5/100 [avr_loss=nan]\r\nsteps: 5%| | 6/100 [avr_loss=nan]\nHF_TOKEN=hf_" + "a" * 30 + "\n")
+            run.logfile, run.script, run.started = str(log), "", time.time()
+            zp = TZ.make(run)
+            names = _z.ZipFile(zp).namelist()
+            need({"README.txt", "report.md", "run.log", "packages.txt", "dataset.txt", "nan_steps.txt"} <= set(names),
+                 f"zip parts: {names}")
+            need("hf_aaaa" not in _z.ZipFile(zp).read("run.log").decode(), "the token is in the zip")
+        finally:
+            TZ.OUT_DIR = keep
+    return "a single NaN step passes; a lasting or repeated one stops the run and makes the zip"
 
 
 @check("a launch script never samples without prompts; --clip_skip stays")

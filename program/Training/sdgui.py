@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.141226"  # LoRA Studio version, see version.py
+__version__ = "1.151226"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -155,6 +155,9 @@ class Run:
         self.fail: dict | None = None     # {"no", "name", "msg", "tail"} from a ##LS_FAIL line
         self.nan_at: dict | None = None   # first NaN/inf avr_loss: {"step", "epoch", "stage"}
         self.nan_ok: dict | None = None   # avr_loss finite again after nan_at: {"step"} (one bad step, not diverged)
+        self.nan_events = 0               # separate NaN episodes in this run
+        self.nan_stop = ""                # why the run is stopped for NaN ('' = not); set by sdloss._note_loss
+        self.nan_stopping = False         # the stop has been sent
 
     def running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
@@ -311,15 +314,17 @@ def fail_where(run: Run) -> str:
 
 
 def diverged(run: Run) -> bool:
-    """The loss went NaN and has not come back. sd-scripts shows avr_loss, an average over the last epoch's steps,
+    """The loss went NaN and has not come back (or the run was stopped for NaN). sd-scripts shows avr_loss, an average over the last epoch's steps,
     so ONE bad step keeps it NaN until that step is replaced an epoch later; finite again = the training went on."""
-    return bool(run.nan_at) and not run.nan_ok
+    return bool(run.nan_stop) or (bool(run.nan_at) and not run.nan_ok)
 
 
 def nan_text(run: Run) -> str:
     """Why a run counts as failed because of the loss ('' when it never went NaN, or only for a step)."""
     if not diverged(run):
         return ""
+    if run.nan_stop:
+        return f"stopped by LoRA Studio: {run.nan_stop}"
     n = run.nan_at
     return f"loss turned NaN at step {n['step']}" + (f" (epoch {n['epoch']})" if n.get("epoch") else "")
 
@@ -426,6 +431,15 @@ def _reader(run: Run):
                 if len(run.lines) > MAX_KEPT_LINES:
                     del run.lines[:1000]
                 run.version += 1
+                stop_now = bool(run.nan_stop) and not run.nan_stopping
+                if stop_now:
+                    run.nan_stopping = True
+                    run.lines.append(f"--- LoRA Studio stops this run: {run.nan_stop} ---")
+            if stop_now:                              # outside the lock: this run only, the queue decides what follows
+                lf.write(f"\n--- LoRA Studio stops this run: {run.nan_stop} ---\n".encode("utf-8"))
+                lf.flush()
+                _signal(run.proc, signal.SIGINT)
+                threading.Thread(target=_escalate, args=(run.proc,), daemon=True).start()
     code = run.proc.wait()
     with run.lock:
         if run.cur:
@@ -435,10 +449,27 @@ def _reader(run: Run):
         run.ended = time.time()
         _finish_stages(run, code)
         run.version += 1
-    if nan_note(run):
+    if nan_note(run) and not run.nan_stop:
         with run.lock:
             run.lines.append(f"--- {nan_note(run)} ---")
             run.version += 1
+    if run.nan_stop:                            # everything needed to find out why, in one zip
+        try:
+            import troublezip
+            zp = troublezip.make(run)
+            msg = (f"--- Stopped for NaN ({run.nan_stop}). Everything needed to find out why is in "
+                   f"{troublezip.shown(zp)}: send that zip to Claude ---")
+        except Exception as e:                  # noqa: BLE001
+            msg = f"--- Stopped for NaN ({run.nan_stop}); the troubleshooting zip could not be made: {e} ---"
+        with run.lock:
+            run.lines.append(msg)
+            run.version += 1
+        try:
+            with open(run.logfile, "a", encoding="utf-8") as fh:
+                fh.write(f"\n{msg}\n")
+        except (OSError, TypeError):
+            pass
+        notify.warning(msg.strip("- "))
     if run.stages or diverged(run):                 # outside the lock: run_failure takes it itself
         why = sdqueue.run_failure(run, code)
         if why:

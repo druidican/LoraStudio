@@ -4,7 +4,7 @@ the loss per epoch analysed (loss_analysis: the save point to try first, rising 
 (loss_html).
 """
 from __future__ import annotations
-__version__ = "1.141226"  # LoRA Studio version, see version.py
+__version__ = "1.151226"  # LoRA Studio version, see version.py
 
 import html
 import math
@@ -15,7 +15,9 @@ import sdgui as S
 
 # --------------------------------------------------------------------------- loss indicator
 EPOCH_RE = re.compile(r"\s*epoch\s+(\d+)\s*/\s*(\d+)\s*$")
-LOSS_RE = re.compile(r"\|\s*(\d+)/\d+\s*\[.*?avr_loss=([0-9.eE+\-]+|nan|inf)\s*\]")
+LOSS_RE = re.compile(r"\|\s*(\d+)/(\d+)\s*\[.*?avr_loss=([0-9.eE+\-]+|nan|inf)\s*\]")
+NAN_EVENTS_STOP = 5         # this many separate NaN episodes in one run: stopped too (something keeps going wrong)
+NAN_MARGIN = 20             # steps past one epoch before a loss that stays NaN counts as diverged
 
 
 def _note_loss(run: S.Run, prog: str):
@@ -25,12 +27,20 @@ def _note_loss(run: S.Run, prog: str):
         return
     step = int(m.group(1)) + run.step_offset
     try:
-        val = float(m.group(2))
+        val = float(m.group(3))
     except ValueError:
         return
     if not math.isfinite(val) and (run.nan_at is None or run.nan_ok):
         run.nan_at = {"step": step, "epoch": run.epoch, "stage": run.stage_no}   # (again, after a recovery)
         run.nan_ok = None
+        run.nan_events += 1
+    if not math.isfinite(val) and not run.nan_stop:
+        total, eps = int(m.group(2)), run.epochs_total or 0
+        per_epoch = (total // eps) if eps else 300
+        if step - run.nan_at["step"] > per_epoch + NAN_MARGIN:
+            run.nan_stop = f"the loss stayed NaN for more than an epoch (since step {run.nan_at['step']})"
+        elif run.nan_events >= NAN_EVENTS_STOP:
+            run.nan_stop = f"the loss went NaN {run.nan_events} separate times"
     elif math.isfinite(val) and run.nan_at and not run.nan_ok and step > run.nan_at["step"]:
         run.nan_ok = {"step": step}               # one bad step: the epoch average is finite again
     if run.loss and run.loss[-1][0] == step:
