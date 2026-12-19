@@ -218,13 +218,14 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
 - **Wrong VAE checks**: `model_guide.identify` calls a 5-D VAE `qwen_vae` only with 16 latent channels (the 64-channel
   `qwen_image_2.1_vae` is "unknown", IDENT_VERSION 7); `sdgui.model_problem` (MODEL_NEEDS) refuses an Anima run with any
   other VAE before it starts (1.261126). musubi types check their files in stage 1 (1.211126c).
-- **NaN** (1.141226 / 1.151226): sd-scripts' avr_loss is an average over the last epoch, so one bad step keeps it NaN for an
-  epoch. `sdloss._note_loss`: `nan_at` / `nan_ok` (finite again = one bad step, `sdgui.nan_note`, not failed),
-  `diverged(run)`; `nan_stop` when it stays NaN past one epoch + `NAN_MARGIN` or after `NAN_EVENTS_STOP` episodes:
-  the reader sends SIGINT to that run only, then `Other/troublezip.make` writes `reports/nan_<log>.zip` (report.md,
-  run.log, script, nan_steps, tensorboard/, pip freeze + torch, trainer git, amd-smi, journalctl -k, dataset list;
-  everything through `report.redact`). Owner 2026-12-14: SDXL-family runs NaN since the sd-scripts update for MOSS
-  (its requirements brought transformers 5.17); only SDXL trains the CLIP text encoders. Cause not proven yet.
+- **NaN** (1.141226-1.191226): sd-scripts' avr_loss is a running TOTAL (logging_util.LossRecorder): after one NaN step
+  it stays NaN for the rest of the run (1.141226/1.151226 wrongly assumed it recovers after an epoch, so 1.151226 could
+  stop healthy runs). Since 1.191226: avr NaN only sets `nan_at`; `sdloss.check_nan` (every 30 s from the reader, and
+  `final=True` after exit) reads loss/current from the run's TensorBoard files (`run_tb_files`): NaN steps followed by
+  finite ones = `nan_ok` {bad}; `NAN_TRAIL_STOP` (20) in a row or `NAN_EVENTS_STOP` (5) in all = `nan_stop` → SIGINT
+  to that run, then `Other/troublezip.make` writes `reports/nan_<log>.zip`. `savepoint.per_epoch` uses loss/current
+  (finite means). Owner 2026-12-14/19: SDXL-family runs get single NaN steps since the sd-scripts update for MOSS (its
+  requirements brought transformers 5.17); training continues fine after them. Cause not proven.
 - **Never sample without prompts:** sd-scripts crashes at the first sample when `--sample_every_n_epochs` has no
   `--sample_prompts`; `sdgui.fix_flags` removes it when saving, when a form field is applied and when a script runs.
 - **Training stops the LLM** to free video memory (`llmlink.free_vram`); it starts again when a step needs it.

@@ -9,7 +9,7 @@ loss rose at the end (too long?), went NaN, or was still falling (the final one,
 Loss is only a rough guide for image LoRAs: the advice is "try this one first", followed by a few test pictures.
 """
 from __future__ import annotations
-__version__ = "1.141226"  # LoRA Studio version, see version.py
+__version__ = "1.191226"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -66,7 +66,8 @@ def per_epoch(scalars: dict, epochs: int | None) -> dict:
     """{epoch: loss}."""
     if scalars.get("loss/epoch"):
         return {int(s): v for s, v in scalars["loss/epoch"] if s > 0}
-    tag = next((t for t in ("loss/average", "loss/current") if scalars.get(t)), None)
+    # loss/current first: sd-scripts' loss/average stays NaN for the rest of a run after one bad step
+    tag = next((t for t in ("loss/current", "loss/average") if scalars.get(t)), None)
     if not tag or not epochs:
         return {}
     pts = scalars[tag]
@@ -76,8 +77,9 @@ def per_epoch(scalars: dict, epochs: int | None) -> dict:
     for e in range(1, epochs + 1):
         lo, hi = (e - 0.5) * per, e * per
         vals = [v for s, v in pts if lo < s <= hi]
-        if vals:
-            out[e] = sum(vals) / len(vals)
+        good = [v for v in vals if math.isfinite(v)]
+        if vals:                                     # a few bad steps do not make the epoch NaN; mostly bad ones do
+            out[e] = sum(good) / len(good) if len(good) * 2 > len(vals) else float("nan")
     return out
 
 

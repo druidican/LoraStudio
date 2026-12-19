@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.151226"  # LoRA Studio version, see version.py
+__version__ = "1.191226"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1245,37 +1245,41 @@ def _quality():
     need(not SS.add_quality("sdxl", {"label": "SDXL", "flags": []}).get("quality_words"), "plain SDXL got quality words")
 
 
-@check("one NaN step is not a diverged run; a lasting or repeated NaN stops the run and makes a troubleshooting zip")
+@check("NaN: judged by the loss of each step (sd-scripts' average stays NaN); a lasting NaN stops the run and makes a zip")
 def _nan_once():
     import sdloss
-    import savepoint as SP
-    import math as _m
-    run = G.Run()
-    for i, v in [(1, "0.12"), (2, "nan"), (3, "nan"), (4, "0.11")]:
-        sdloss._note_loss(run, f"steps:  5%| | {i}/100 [00:01<00:10, avr_loss={v}]")
-    need(run.nan_at and run.nan_ok and not G.diverged(run) and G.nan_text(run) == "", "one bad step counted as failed")
-    need("one NaN step" in G.nan_note(run), "no note for the bad step")
-    sdloss._note_loss(run, "steps:  5%| | 5/100 [00:01<00:10, avr_loss=nan]")
-    need(G.diverged(run) and "step 5" in G.nan_text(run), "NaN again after a recovery not seen")
-    need(sdloss.loss_analysis([(1, 0.1, 1), (2, float("nan"), 1), (3, 0.1, 2)])["level"] != "bad", "analysis: bad")
-    need(sdloss.loss_analysis([(1, 0.1, 1), (2, float("nan"), 1)])["level"] == "bad", "analysis: diverged not seen")
-    run = G.Run()
-    run.epochs_total = 2                                     # 100 steps, 2 epochs: 50 a epoch
-    for i in range(1, 70):
-        sdloss._note_loss(run, f"steps: 5%| | {i}/100 [00:01<00:10, avr_loss={'0.1' if i < 3 else 'nan'}]")
-    need(not run.nan_stop, "stopped before an epoch had passed")
-    for i in range(70, 80):
-        sdloss._note_loss(run, f"steps: 5%| | {i}/100 [00:01<00:10, avr_loss=nan]")
-    need("more than an epoch" in run.nan_stop and "stopped by LoRA Studio" in G.nan_text(run), "a lasting NaN not stopped")
-    run = G.Run()
-    for k in range(sdloss.NAN_EVENTS_STOP):
-        for i, v in ((10 * k + 1, "nan"), (10 * k + 2, "0.1")):
-            sdloss._note_loss(run, f"steps: 5%| | {i}/900 [00:01<00:10, avr_loss={v}]")
-    need("separate times" in run.nan_stop, "repeated NaN steps not stopped")
-    import troublezip as TZ
     import tempfile as _t
     import zipfile as _z
+    from tensorboard.compat.proto import event_pb2, summary_pb2
+    from tensorboard.summary.writer.event_file_writer import EventFileWriter
+
+    def tb(d, losses):
+        w = EventFileWriter(d)
+        for i, v in enumerate(losses, 1):
+            w.add_event(event_pb2.Event(step=i, summary=summary_pb2.Summary(
+                value=[summary_pb2.Summary.Value(tag="loss/current", simple_value=v)])))
+        w.close()
+        return sorted(Path(d).glob("events.out.tfevents.*"))
+    nan = float("nan")
     with _t.TemporaryDirectory() as d:
+        run = G.Run()
+        for i, v in [(1, "0.12"), (2, "nan"), (3, "nan"), (4, "nan")]:      # avr_loss: NaN for good after step 2
+            sdloss._note_loss(run, f"steps:  5%| | {i}/100 [00:01<00:10, avr_loss={v}]")
+        need(run.nan_at and run.nan_at["step"] == 2, "NaN avr_loss not seen")
+        sdloss.check_nan(run, files=tb(d + "/a", [0.1, nan] + [0.1] * 30), final=True)
+        need(run.nan_ok and not run.nan_stop and not G.diverged(run) and G.nan_text(run) == "", "one bad step counted as failed")
+        need("1 NaN step" in G.nan_note(run), "no note for the bad step")
+        need(sdloss.loss_analysis([(1, 0.1, 1), (2, nan, 1)], run.nan_ok)["level"] != "bad", "analysis: bad after recovery")
+        need(sdloss.loss_analysis([(1, 0.1, 1), (2, nan, 1)])["level"] == "bad", "analysis: NaN not shown")
+        run = G.Run()
+        sdloss._note_loss(run, "steps:  5%| | 2/100 [00:01<00:10, avr_loss=nan]")
+        sdloss.check_nan(run, files=tb(d + "/b", [0.1, 0.1] + [nan] * 25), final=True)
+        need("every step" in run.nan_stop and "stopped by LoRA Studio" in G.nan_text(run), "a lasting NaN not stopped")
+        run = G.Run()
+        sdloss._note_loss(run, "steps:  5%| | 2/100 [00:01<00:10, avr_loss=nan]")
+        sdloss.check_nan(run, files=tb(d + "/c", ([0.1] * 9 + [nan]) * sdloss.NAN_EVENTS_STOP + [0.1]), final=True)
+        need("NaN at" in run.nan_stop, "repeated NaN steps not stopped")
+        import troublezip as TZ
         keep = TZ.OUT_DIR
         TZ.OUT_DIR = Path(d)
         try:
@@ -1289,7 +1293,7 @@ def _nan_once():
             need("hf_aaaa" not in _z.ZipFile(zp).read("run.log").decode(), "the token is in the zip")
         finally:
             TZ.OUT_DIR = keep
-    return "a single NaN step passes; a lasting or repeated one stops the run and makes the zip"
+    return "a few NaN steps pass; NaN at every step or at many steps stops the run and makes the zip"
 
 
 @check("a launch script never samples without prompts; --clip_skip stays")

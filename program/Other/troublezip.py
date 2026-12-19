@@ -16,9 +16,8 @@ make(run) -> path of reports/nan_<run log>.zip with
 Every text goes through report.redact (tokens removed, the home folder shown as ~). The newest 10 zips are kept.
 """
 from __future__ import annotations
-__version__ = "1.151226"  # LoRA Studio version, see version.py
+__version__ = "1.191226"  # LoRA Studio version, see version.py
 
-import io
 import math
 import re
 import subprocess
@@ -77,22 +76,8 @@ def clean_log(path: Path) -> str:
 
 
 def tb_files(run) -> list[Path]:
-    """The TensorBoard files of this run: the newest run folder in the script's logging dir, written since it started."""
-    sg = _sg()
-    if sg is None or not run.script:
-        return []
-    try:
-        _, log_dir = sg.script_paths(run.script)
-    except Exception:                                   # noqa: BLE001
-        return []
-    if not log_dir or not Path(log_dir).is_dir():
-        return []
-    since = (run.started or 0) - 120
-    evs = [p for p in Path(log_dir).rglob("events.out.tfevents.*") if p.stat().st_mtime >= since]
-    if not evs:
-        return []
-    newest = max(evs, key=lambda p: p.stat().st_mtime).parent
-    return sorted(p for p in newest.glob("events.out.tfevents.*"))
+    import sdloss
+    return sdloss.run_tb_files(run)
 
 
 def nan_steps(files: list[Path]) -> str:

@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.151226"  # LoRA Studio version, see version.py
+__version__ = "1.191226"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -155,7 +155,8 @@ class Run:
         self.fail: dict | None = None     # {"no", "name", "msg", "tail"} from a ##LS_FAIL line
         self.nan_at: dict | None = None   # first NaN/inf avr_loss: {"step", "epoch", "stage"}
         self.nan_ok: dict | None = None   # avr_loss finite again after nan_at: {"step"} (one bad step, not diverged)
-        self.nan_events = 0               # separate NaN episodes in this run
+        self.nan_events = 0               # NaN steps in the run's TensorBoard log (sdloss.check_nan)
+        self.nan_checked = 0.0            # when check_nan last looked
         self.nan_stop = ""                # why the run is stopped for NaN ('' = not); set by sdloss._note_loss
         self.nan_stopping = False         # the stop has been sent
 
@@ -314,8 +315,8 @@ def fail_where(run: Run) -> str:
 
 
 def diverged(run: Run) -> bool:
-    """The loss went NaN and has not come back (or the run was stopped for NaN). sd-scripts shows avr_loss, an average over the last epoch's steps,
-    so ONE bad step keeps it NaN until that step is replaced an epoch later; finite again = the training went on."""
+    """The loss went NaN and has not come back (or the run was stopped for NaN). sd-scripts' avr_loss stays NaN for the
+    rest of the run after one bad step, so sdloss.check_nan judges by the loss of each step in the TensorBoard log."""
     return bool(run.nan_stop) or (bool(run.nan_at) and not run.nan_ok)
 
 
@@ -333,8 +334,9 @@ def nan_note(run: Run) -> str:
     """A short note for a run whose loss went NaN for a single step and came back."""
     if not (run.nan_at and run.nan_ok):
         return ""
-    return (f"one NaN step at step {run.nan_at['step']}; the loss was normal again from step {run.nan_ok['step']}, "
-            "so training went on (not counted as failed)")
+    bad = run.nan_ok.get("bad") or []
+    return (f"{len(bad)} NaN step(s) (" + ", ".join(str(s) for s in bad[:8]) + "); the loss of the other steps was normal, "
+            "so training went on (not counted as failed; sd-scripts' avr_loss stays NaN after one bad step)")
 
 
 def stage_html() -> str:
@@ -377,9 +379,9 @@ def stage_html() -> str:
         sname = stages[nan["stage"] - 1]["name"] if 1 <= nan.get("stage", 0) <= len(stages) else "training"
         body.append(f"<div class='lsmsg lsbad'>⚠️ <b>NaN loss</b> first seen at step {nan['step']}"
                     + (f" (epoch {nan['epoch']})" if nan.get("epoch") else "") + f" in stage <b>{html.escape(sname)}</b>. "
-                    + ("The shown loss is an average over the last epoch, so a single bad step keeps it NaN for about one "
-                       "epoch: if it is still NaN after that, the training has diverged (stop it, retrain at half the "
-                       "learning rate)." if running else "It stayed NaN: this run is counted as failed and not marked Completed.")
+                    + ("sd-scripts' average stays NaN after even one bad step: LoRA Studio reads the loss of each step in "
+                       "the training log (about every 2 minutes) and stops the run only when it keeps being NaN."
+                       if running else "It stayed NaN: this run is counted as failed and not marked Completed.")
                     + "</div>")
     body.append("</div>")
     return "".join(body)
@@ -431,10 +433,16 @@ def _reader(run: Run):
                 if len(run.lines) > MAX_KEPT_LINES:
                     del run.lines[:1000]
                 run.version += 1
+                check = bool(run.nan_at) and not run.nan_stop
                 stop_now = bool(run.nan_stop) and not run.nan_stopping
                 if stop_now:
                     run.nan_stopping = True
                     run.lines.append(f"--- LoRA Studio stops this run: {run.nan_stop} ---")
+            if check:                                 # outside the lock: the per-step loss in the TensorBoard log
+                try:
+                    sdloss.check_nan(run)
+                except Exception:                     # noqa: BLE001
+                    pass
             if stop_now:                              # outside the lock: this run only, the queue decides what follows
                 lf.write(f"\n--- LoRA Studio stops this run: {run.nan_stop} ---\n".encode("utf-8"))
                 lf.flush()
@@ -449,6 +457,11 @@ def _reader(run: Run):
         run.ended = time.time()
         _finish_stages(run, code)
         run.version += 1
+    if run.nan_at and not run.nan_stop:         # the last word: the log is complete now
+        try:
+            sdloss.check_nan(run, final=True)
+        except Exception:                         # noqa: BLE001
+            pass
     if nan_note(run) and not run.nan_stop:
         with run.lock:
             run.lines.append(f"--- {nan_note(run)} ---")

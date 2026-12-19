@@ -14,14 +14,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.151226"
-VERSION = "1.151226"
+__version__ = "1.191226"
+VERSION = "1.191226"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.151226",
+    "version.py": "1.191226",
     "program/lspaths.py": "1.201126e",
-    "program/Training/sdgui.py": "1.151226",
+    "program/Training/sdgui.py": "1.191226",
     "program/Training/sd_script.py": "1.301126e",
     "program/Data/sd_prepare.py": "1.301126e",
     "program/Training/sd_settings.py": "1.221126",
@@ -74,7 +74,7 @@ RELEASE: dict = {
     "program/UI/ds_results.py": "1.271126c",
     "program/UI/ds_review.py": "1.271126c",
     "program/Training/sdqueue.py": "1.281126d",
-    "program/Training/sdloss.py": "1.151226",
+    "program/Training/sdloss.py": "1.191226",
     "program/Data/dsfiles.py": "0",
     "program/Data/dssort.py": "1.281126d",
     "program/Data/dsresize.py": "0",
@@ -101,19 +101,19 @@ RELEASE: dict = {
     "program/Other/statusbar.py": "1.141226",
     "program/Other/home.py": "1.201126e",
     "program/Other/gpusmi.py": "1.051126b",
-    "program/Training/savepoint.py": "1.141226",
+    "program/Training/savepoint.py": "1.191226",
     "program/Settings/shortcut.py": "1.231126",
     "program/Settings/launchopts.py": "1.131126c",
     "program/Settings/firstrun.py": "1.281126d",
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.151226",
+    "selftest.py": "1.191226",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
     "program/Other/report.py": "1.131126c",
-    "program/Other/troublezip.py": "1.151226",
+    "program/Other/troublezip.py": "1.191226",
     "program/Other/manual.py": "1.131126c",
     "program/Settings/notice.py": "1.281126d",
     "program/Settings/venvcheck.py": "1.191126g",
@@ -127,6 +127,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.191226", "NaN fix: sd-scripts' loss shown during training stays NaN for the rest of a run after even one bad step, so 1.151226 could stop a healthy run. LoRA Studio now reads the loss of each step in the training log: a few NaN steps and the run goes on (the log names them); NaN at 20 steps in a row or 5 in all stops the run and makes the troubleshooting zip. The save point advice uses the per-step loss too."),
     ("1.151226", "A run whose loss stays NaN for more than an epoch, or goes NaN five separate times, is stopped by itself, and everything needed to find out why is put into one zip (userdata/reports/nan_<run>.zip): the run log, the launch script, the loss log, the trainer's packages and versions, GPU and kernel messages, and a list of the dataset's pictures and captions. Tokens are removed."),
     ("1.141226", "A single NaN loss step no longer counts as a diverged run: sd-scripts shows an average over the last epoch, so one bad step kept it NaN for an epoch. LoRA Studio now waits; when the loss is normal again the run goes on, is not marked failed, and its later save points are offered. Still NaN after that = diverged, as before."),
     ("1.131226", "The shared AI helper file is updated with RPGAssistant 3.10.0 (RPGAssistant now asks Claude on Linux too; LoRA Studio keeps its local LLM, nothing changes here)."),

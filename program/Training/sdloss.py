@@ -4,7 +4,7 @@ the loss per epoch analysed (loss_analysis: the save point to try first, rising 
 (loss_html).
 """
 from __future__ import annotations
-__version__ = "1.151226"  # LoRA Studio version, see version.py
+__version__ = "1.191226"  # LoRA Studio version, see version.py
 
 import html
 import math
@@ -16,8 +16,12 @@ import sdgui as S
 # --------------------------------------------------------------------------- loss indicator
 EPOCH_RE = re.compile(r"\s*epoch\s+(\d+)\s*/\s*(\d+)\s*$")
 LOSS_RE = re.compile(r"\|\s*(\d+)/(\d+)\s*\[.*?avr_loss=([0-9.eE+\-]+|nan|inf)\s*\]")
-NAN_EVENTS_STOP = 5         # this many separate NaN episodes in one run: stopped too (something keeps going wrong)
-NAN_MARGIN = 20             # steps past one epoch before a loss that stays NaN counts as diverged
+# sd-scripts' avr_loss is a running total: after ONE NaN step it stays NaN for the rest of the run (logging_util.
+# LossRecorder: NaN - NaN = NaN). Whether the training itself is broken is read from the per-step loss in the run's
+# TensorBoard log (loss/current), which TensorBoard writes about every 2 minutes.
+NAN_EVENTS_STOP = 5         # this many NaN steps in one run: stopped (something keeps going wrong)
+NAN_TRAIL_STOP = 20         # this many NaN steps in a row at the end of the log: the training is broken
+NAN_CHECK_EVERY = 30        # seconds between looks at the TensorBoard log while avr_loss is NaN
 
 
 def _note_loss(run: S.Run, prog: str):
@@ -30,19 +34,8 @@ def _note_loss(run: S.Run, prog: str):
         val = float(m.group(3))
     except ValueError:
         return
-    if not math.isfinite(val) and (run.nan_at is None or run.nan_ok):
-        run.nan_at = {"step": step, "epoch": run.epoch, "stage": run.stage_no}   # (again, after a recovery)
-        run.nan_ok = None
-        run.nan_events += 1
-    if not math.isfinite(val) and not run.nan_stop:
-        total, eps = int(m.group(2)), run.epochs_total or 0
-        per_epoch = (total // eps) if eps else 300
-        if step - run.nan_at["step"] > per_epoch + NAN_MARGIN:
-            run.nan_stop = f"the loss stayed NaN for more than an epoch (since step {run.nan_at['step']})"
-        elif run.nan_events >= NAN_EVENTS_STOP:
-            run.nan_stop = f"the loss went NaN {run.nan_events} separate times"
-    elif math.isfinite(val) and run.nan_at and not run.nan_ok and step > run.nan_at["step"]:
-        run.nan_ok = {"step": step}               # one bad step: the epoch average is finite again
+    if not math.isfinite(val) and run.nan_at is None:
+        run.nan_at = {"step": step, "epoch": run.epoch, "stage": run.stage_no}   # judged by check_nan from now on
     if run.loss and run.loss[-1][0] == step:
         return
     run.loss.append((step, val, run.epoch))
@@ -54,7 +47,63 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else float("nan")
 
 
-def loss_analysis(samples):
+def run_tb_files(run) -> list:
+    """The TensorBoard files of this run: the newest run folder in the script's logging dir, written since it started."""
+    from pathlib import Path
+    if not run.script:
+        return []
+    try:
+        _, log_dir = S.script_paths(run.script)
+    except Exception:                                   # noqa: BLE001
+        return []
+    if not log_dir or not Path(log_dir).is_dir():
+        return []
+    since = (run.started or 0) - 120
+    evs = [p for p in Path(log_dir).rglob("events.out.tfevents.*") if p.stat().st_mtime >= since]
+    if not evs:
+        return []
+    newest = max(evs, key=lambda p: p.stat().st_mtime).parent
+    return sorted(newest.glob("events.out.tfevents.*"))
+
+
+def step_losses(files) -> list:
+    """[(step, loss)] of loss/current (the loss of each step) in these TensorBoard files."""
+    import lora_library as LL
+    pts = []
+    for f in files:
+        pts += LL.read_tb_scalars(f).get("loss/current", [])
+    return sorted(pts)
+
+
+def check_nan(run, files=None, final=False):
+    """While avr_loss is NaN: read the per-step loss. NaN steps followed by normal ones = occasional bad steps
+    (run.nan_ok, the training goes on); NAN_TRAIL_STOP NaN steps in a row or NAN_EVENTS_STOP in all = run.nan_stop."""
+    import time
+    if not run.nan_at or run.nan_stop:
+        return
+    now = time.time()
+    if not final and now - run.nan_checked < NAN_CHECK_EVERY:
+        return
+    run.nan_checked = now
+    pts = step_losses(run_tb_files(run) if files is None else files)
+    if not pts:
+        return                                        # no TensorBoard log (yet): nothing to judge by
+    bad = [s for s, v in pts if not math.isfinite(v)]
+    trail = 0
+    for _, v in reversed(pts):
+        if math.isfinite(v):
+            break
+        trail += 1
+    run.nan_events = len(bad)
+    if trail >= NAN_TRAIL_STOP:
+        run.nan_stop = f"the loss of every step has been NaN since step {pts[-trail][0]}"
+    elif len(bad) >= NAN_EVENTS_STOP:
+        run.nan_stop = f"the loss went NaN at {len(bad)} steps (" + ", ".join(str(x) for x in bad[:8]) + ")"
+    elif bad and trail == 0:
+        run.nan_ok = {"step": pts[-1][0], "bad": bad}
+
+
+def loss_analysis(samples, recovered=None):
     """Plain-language reading of the avr_loss history. Returns dict with epochs, best/worst, verdict.
     avr_loss is only a smoothed training signal: it does not measure likeness. The verdicts compare the
     run with itself (its own best so far), not with a fixed number."""
@@ -62,14 +111,16 @@ def loss_analysis(samples):
     bad = [x for x in samples if not math.isfinite(x[1])]
     good = [x for x in samples if math.isfinite(x[1])]
     out = {"n": len(good), "epochs": [], "best": None, "worst": None, "level": "info", "msgs": []}
-    if bad and not math.isfinite(samples[-1][1]):
-        out["level"] = "bad"
-        out["msgs"].append(f"avr_loss is NaN/inf since step {bad[0][0]}. It is an average over the last epoch, so one "
-                           "bad step keeps it NaN for about an epoch; still NaN after that = the training has diverged: "
-                           "stop it, halve the learning rate and restart (or resume from the last good state).")
+    if bad and recovered:
+        out["msgs"].append(f"avr_loss is NaN since step {bad[0][0]}: sd-scripts' running average stays NaN for the rest "
+                           f"of the run after one bad step. The loss of each step is normal again ({len(recovered['bad'])} "
+                           "NaN step(s) so far), so the training goes on.")
     elif bad:
-        out["msgs"].append(f"One NaN step around step {bad[0][0]}: the loss was normal again afterwards, so the "
-                           "training went on (an occasional bad step, not a diverged run).")
+        out["level"] = "bad"
+        out["msgs"].append(f"avr_loss is NaN since step {bad[0][0]}. sd-scripts' running average stays NaN after even one "
+                           "bad step, so LoRA Studio reads the loss of each step in the training log (written about "
+                           "every 2 minutes): a few bad steps and the run goes on; NaN at every step and the run is "
+                           "stopped.")
     if len(good) < 8:
         if not bad:
             out["msgs"].append("Collecting data... (needs a few dozen steps)")
@@ -160,7 +211,7 @@ def loss_html() -> str:
     if S.RUN.proc is None or not samples:
         return ("<div class='lossbox'><span class='lossmuted'>Loss indicator: waiting for avr_loss values "
                 "(they appear once training prints its progress bar).</span></div>")
-    an = loss_analysis(samples)
+    an = loss_analysis(samples, S.RUN.nan_ok)
     col = {"ok": "var(--ls-ok)", "info": "var(--ls-info)", "warn": "var(--ls-warn)", "bad": "var(--ls-bad)"}[an["level"]]
     icon = {"ok": "🟢", "info": "⚪", "warn": "🟠", "bad": "🔴"}[an["level"]]
     msgs = "".join(f"<div>{html.escape(m).replace('**', '')}</div>" for m in an["msgs"])
