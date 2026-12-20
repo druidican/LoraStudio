@@ -4,7 +4,7 @@
 the CSS of all of them (added to the page by shell.py). The data comes from lora_library.py (LIB).
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -482,8 +482,8 @@ def details_html(lib: LL.Library, lora: LL.Lora) -> tuple[str, str]:
                   + ", ".join(str(e) for e, _ in lora.epoch_files) + "</div>")
     used = ""
     try:
-        import insights
-        u = insights.usage_of(lora)
+        import libpictures
+        u = libpictures.usage_of(lora)
         if u and u["pictures"]:
             used = (f"<div class='ll-muted' style='margin-top:6px'>Used in <b>{u['pictures']}</b> of your pictures"
                     + (f", usually at strength <b>{u['strength']:.2f}</b>" if u.get("strength") is not None else "")

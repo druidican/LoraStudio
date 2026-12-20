@@ -11,7 +11,7 @@ The Health check lists what is set and working, what needs a look and what is mi
 opens the panel where it is fixed.
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -27,7 +27,7 @@ NAV = [                                       # five groups (LoRA Studio 2, 1.22
      [("start", "Start and network"), ("folders", "Folders"), ("find", "Find on this computer"),
       ("look", "Look and base models")]),
     ("g_train", "Trainers and models", "sd-scripts, musubi, PyTorch, GPU, model files",
-     [("trainers", "Trainers and GPU"), ("models", "Model files"), ("speed", "Speed test")]),
+     [("trainers", "Trainers and GPU"), ("models", "Model files")]),
     ("g_help", "Helpers", "local LLM, Claude, ComfyUI test pictures", [("ai", "AI helpers"), ("comfy", "Test pictures (ComfyUI)")]),
     ("g_care", "Care", "backup, updates, version", [("backup", "Backup"), ("updates", "Updates"), ("version", "Version")]),
 ]

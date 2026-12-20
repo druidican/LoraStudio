@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Collection: Browse (Pictures or Status), the LoRA page, Insights and Maintenance, chosen in the left menu (which
+"""Collection: Browse (Pictures or Status), the LoRA page and Maintenance, chosen in the left menu (which
 also holds the search and the filters of Browse, and the parts of an open LoRA page).
 
 The tiles and cards are drawn by lora_library (render_gallery, render_library) as one piece of HTML: a filter change
@@ -8,7 +8,7 @@ that send an event back here (emitEvent): a tile opens its dataset page, a type 
 Select mode is kept in the browser (picked cards get the class ll-picked) and read when a button needs it.
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 from nicegui import run, ui
 
@@ -138,7 +138,6 @@ class Collection:
             SM.header("Collection")
             self.m = {"Pictures": SM.Item("photo_library", "Pictures", on_click=lambda: self.go_browse("Pictures")),
                       "Status": SM.Item("fact_check", "Status", on_click=lambda: self.go_browse("Status")),
-                      "insights": SM.Item("insights", "Insights", on_click=lambda: self.go_tab("insights")),
                       "maint": SM.Item("build", "Maintenance", on_click=lambda: self.go_tab("maint"))}
             with ui.column().classes("w-full gap-0") as self.m_lora:
                 SM.header("LoRA")
@@ -199,16 +198,6 @@ class Collection:
         self.tabs.value = "lora"
         self.lora.tabs.value = part
         self.draw_menu()
-
-    async def insights(self, force: bool):
-        if getattr(self, "cmp_draw", None):              # Compare settings: read the comparisons again
-            await self.cmp_draw()
-        if self.ins_html.content and not force:
-            return
-        import insights
-        self.ins_html.content = '<p class="ls-note">Reading …</p>'
-        data = await run.io_bound(insights.compute, LIB, force=force)
-        self.ins_html.content = insights.page_html(data, LL.esc)
 
     # ------------------------------------------------------------------ events
     def open_tile(self, ds_name: str):
@@ -273,8 +262,6 @@ def build(shell):
 
     def tab_changed(e):
         c.draw_menu()
-        if e.value == "insights":
-            return c.insights(False)
     with ui.column().classes("ls-page gap-2"):
         with ui.tab_panels(value="browse", on_change=tab_changed).props("animated=false") \
                 .classes("w-full bg-transparent") as c.tabs:
@@ -286,23 +273,10 @@ def build(shell):
                     c.lora = lora_page.build(shell, c)
                 except ModuleNotFoundError:
                     note("The LoRA page comes in the next step of the move.")
-            with ui.tab_panel("insights").classes("p-0 pt-2"):
-                build_insights(c)
             with ui.tab_panel("maint").classes("p-0 pt-2"):
                 build_maintenance(c)
     c.draw_menu()
     return c
-
-
-def build_insights(c: Collection):
-    ui.label("Insights").classes("ls-h")
-    note("What your own datasets, LoRAs and runs say, read on this computer: the datasets behind your good and weak "
-         "LoRAs, and what your graphics card managed per LoRA type. Rate runs in Results (or on a LoRA page) to teach "
-         "it. With few LoRAs these are hints, not rules: each says how many it comes from.")
-    ui.button("Read again", on_click=lambda: c.insights(True)).props("outline dense no-caps")
-    import cmp_ui                                        # Compare settings: what won, per LoRA type
-    c.cmp_draw = cmp_ui.best_card()
-    c.ins_html = ui.html("", sanitize=False).classes("w-full")
 
 
 def build_maintenance(c: Collection):

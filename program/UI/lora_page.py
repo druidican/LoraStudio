@@ -2,7 +2,7 @@
 """Collection › LoRA page: one LoRA (all its versions) in four parts: Overview, Pictures (made with it), Training and
 Edit. The data and the actions are in Gallery/lorapage.py; this file only draws them."""
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 from nicegui import run, ui
 
@@ -311,7 +311,7 @@ class LoraPage:
             f["version"] = ui.input("Version (shown in ComfyUI's LoRA Manager)").props("outlined dense").classes("w-72")
             f["clip_skip"] = ui.number("Clip skip", min=1, precision=0).props("outlined dense").classes("w-32")
             with ui.column().classes("gap-0"):
-                note("Your rating (4-5 good, 1-2 weak: Collection › Insights compares the datasets behind them)")
+                note("Your rating (1-5; the same as on the run's page in Results)")
                 f["rating"] = ui.toggle({0: "–", 1: "1", 2: "2", 3: "3", 4: "4", 5: "5"}, value=0).props("dense unelevated")
         f["trigger"] = ui.textarea("Trigger words (one per line)").props("outlined autogrow").classes("w-full")
         f["description"] = ui.textarea("Description").props("outlined autogrow").classes("w-full")

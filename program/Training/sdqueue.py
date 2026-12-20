@@ -5,7 +5,7 @@ model (make_room: ComfyUI unloads, the queue waits). The queue survives a restar
 One run itself (Run, the reader, start and stop) is in sdgui.py.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -281,14 +281,6 @@ def queue_start(stop_on_fail):
     if S.RUN.running():
         notify.warning("A run is in progress. Wait for it to finish (or press Stop now), then start the queue.")
         return
-    try:
-        import speedjobs
-        if speedjobs.busy():
-            notify.warning("A speed test is running (Settings › Speed test). Start the queue when it has finished, "
-                       "or stop it there.")
-            return
-    except ImportError:
-        pass
     with QLOCK:
         if not any(i["state"] == "queued" for i in QUEUE["items"]):
             notify.warning("No waiting items in the queue.")

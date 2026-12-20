@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -311,7 +311,7 @@ SCRIPT_DIR_OLD = 'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" 
 
 
 def script_home(p) -> Path:
-    """The dataset folder of a launch script (one up for a script in _old_runs/ or _compare/; for the copy kept with a
+    """The dataset folder of a launch script (one up for a script in _old_runs/ or an old _compare/; for the copy kept with a
     run log, the dataset of the script it was copied from)."""
     p = Path(p)
     if p.suffix == ".sh" and p.parent == S.LOG_DIR:
@@ -593,14 +593,6 @@ def build_prompts(sc, stats, cfg):
     return path, sc.build_prompts_text(caps, lora.name.lower(), lora.name, cfg)[0], True
 
 
-def _speed(tkey, cfg) -> dict:
-    try:
-        import speedjobs
-        return speedjobs.apply(tkey, cfg)
-    except Exception:                                  # noqa: BLE001
-        return cfg
-
-
 def caption_ext_for(ds, tkey) -> str:
     """The caption set a new launch script of this type trains on (Datasets: Gather › Setup and Train & review › Train), else IMG.txt."""
     try:
@@ -812,17 +804,8 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
         samples = False                              # musubi types train without sample images
     stats = with_virtual_row(dataset_stats(ds))
     cfg = tuned_cfg(tkey, cfg, stats)
-    cfg = _speed(tkey, cfg)                           # Settings › Speed test: "use the faster settings" for this type
     import nanlearn
     cfg, nan_notes = nanlearn.apply_cfg(tkey, cfg)    # NaN fixes you chose on Home for this type
-    prof, prof_notes = None, []
-    if ds:                                             # Train & review › Train's settings profile (Training/profiles.py) wins
-        try:
-            import profiles as PR
-            prof = PR.load(tkey, PR.chosen(ds, tkey))
-            cfg, prof_notes = PR.apply_cfg(cfg, prof, CHOICE["purpose"])
-        except Exception as e:                         # noqa: BLE001
-            print(f"[profiles] {e}")
     cfg["caption_ext"] = caption_ext_for(ds, tkey)
     if ds:                                             # the kind of the pictures and the look of the result
         try:
@@ -886,17 +869,8 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
             text = lean.mark(ds, tkey, text)
         except Exception as e:                         # noqa: BLE001
             print(f"[lean] {e}")
-    try:                                               # settings that won your comparisons (Training/compare.py)
-        import compare
-        text, cnotes = compare.apply(tkey, text) if prof is None else (text, [])   # a chosen profile wins
-        if prof is not None:
-            import profiles as PR
-            text, cnotes = PR.mark(text, prof), prof_notes
-        cnotes = list(nan_notes) + list(cnotes or [])
-        if cnotes:
-            text = re.sub(r"^(#!/bin/bash\n)", lambda m: m.group(1) + "".join(f"# {n}\n" for n in cnotes), text, count=1)
-    except Exception as e:                             # noqa: BLE001
-        print(f"[compare] {e}")
+    if nan_notes:
+        text = re.sub(r"^(#!/bin/bash\n)", lambda m: m.group(1) + "".join(f"# {n}\n" for n in nan_notes), text, count=1)
     if not musubi:
         text = add_logging(text)
     text, _ = sd_settings.scrub_hf(text)                         # the token is passed when the script runs, never stored

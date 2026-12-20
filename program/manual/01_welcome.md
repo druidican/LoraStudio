@@ -15,13 +15,13 @@ them.
 |---|---|
 | **Home** | The start page: what you just trained (with its test pictures), what is training now, what needs a look (setup, datasets, LoRA files), the last results and the datasets you worked on last |
 | **Datasets** | Your datasets (+ New dataset). Each dataset has its own page with four parts, chosen in the left menu: **Prepare** (the stages Gather, Pick and Prepare, from a folder of pictures to captions), **Train** (the launch script and its place in the queue), **Results** (its runs: what to try first, comparing versions, your rating) and **LoRA** (its LoRA files) |
-| **Collection** | Your finished LoRAs: one tile per dataset (a click opens the dataset page's LoRA part), the LoRA page with versions, pictures made with it, its training data; Insights (what your own runs say); Maintenance (sync with LoRA Manager) |
+| **Collection** | Your finished LoRAs: one tile per dataset (a click opens the dataset page's LoRA part), the LoRA page with versions, pictures made with it, its training data; Maintenance (sync with LoRA Manager) |
 | **Settings** | Five groups: **Health** (everything LoRA Studio needs, in one list), **Folders and start**, **Trainers and models**, **Helpers** (the local LLM, Claude, ComfyUI test pictures) and **Care** (backup, updates, version). A group shows all its parts one under the other |
 
 ## The left menu
 
 Each area has its own menu on the left: on Home the cards of the page and where you left off; on Datasets a search,
-the filters, **Sort** (last changed, name, stage, rating, number of pictures) and, for an open dataset, its steps (✓ done, ! needs a look) and its Train, Results and LoRA parts; on Collection the search, Pictures / Status / Insights / Maintenance, the
+the filters, **Sort** (last changed, name, stage, rating, number of pictures) and, for an open dataset, its steps (✓ done, ! needs a look) and its Train, Results and LoRA parts; on Collection the search, Pictures / Status / Maintenance, the
 filters (with **Sort**: last trained, name, status, rating, size) and the parts of an open LoRA page; on Settings the
 five groups, with a count of what needs a look. **Fold in** at the bottom folds the menu to a strip of
 icons (hover one for its name; the search icon folds it out again); the browser remembers it.

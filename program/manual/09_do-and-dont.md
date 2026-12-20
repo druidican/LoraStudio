@@ -17,8 +17,6 @@
   Z-Image: the FLUX `ae`).
 - **Do** use a **Z-Image Turbo** LoRA at about strength **1.3**: it was trained with the training adapter, which is not
   in the finished file, so it comes through weaker at 1.0. Its test pictures are made at 1.3.
-- **Do** keep a settings profile (Train & review › Train) for settings you found good, and share the `.toml` file instead of a
-  launch script.
 
 ## Don't
 
@@ -50,5 +48,4 @@
 | **Text encoder** | The part of the model that reads the prompt; trained lightly, it learns what the trigger word means |
 | **Flow shift** | For flow models (Z-Image, FLUX, Anima): where in the noise the training spends its time; higher = more on large shapes (face, build), lower = more on fine detail |
 | **Training adapter** | For Z-Image Turbo: a helper LoRA merged in while training, so the sped-up model can be trained; not part of the finished LoRA |
-| **Settings profile** | The training settings of one LoRA type in a `.toml` file, to share and import (Train & review › Train) |
 | **int8 / fp8 / GGUF** | Smaller versions of a model file for making pictures; train on the full (bf16) file |

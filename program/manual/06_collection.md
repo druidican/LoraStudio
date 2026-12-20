@@ -1,8 +1,7 @@
 # The Collection
 
-The Collection's pages are in the left menu: **Pictures** and **Status** (the two ways to browse), **Insights** (see
-[Results](#results)) and **Maintenance**; an open **LoRA page** adds its parts (Overview, Pictures, Training, Edit)
-under *LoRA*. The search field and the filters (base model, order, preview, favorites, status) are in the menu too.
+The Collection's pages are in the left menu: **Pictures** and **Status** (the two ways to browse) and **Maintenance**; an open **LoRA page** adds its parts (Overview, Pictures, Training, Edit)
+under *LoRA*. The search field and the filters (base model, sort, preview, favorites, status) are in the menu too.
 
 ## Pictures and Status
 
@@ -71,7 +70,7 @@ Click a tile for its **LoRA page**; the *Version* menu at the top switches betwe
   to try first). They are read from the LoRA file, its launch script and its logs, once per version; *Read the
   training again* after you changed the script or the log. *Train a new version…* opens the dataset's Train part.
 - **Edit**: display name, character (groups it in the Collection), version (shown in ComfyUI's LoRA Manager), clip skip,
-  **Your rating** (4-5 good, 1-2 weak, for Collection › Insights; the same rating as on the run's page in Results), trigger words, description, notes, strength and CLIP strength,
+  **Your rating** (1-5; the same rating as on the run's page in Results), trigger words, description, notes, strength and CLIP strength,
   the preview's NSFW level, favorite, and a flag with its reason. Saved in LoRA Manager's format in the dataset's
   `LoraManager/` folder (a `.bak` is kept).
 

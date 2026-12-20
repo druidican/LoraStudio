@@ -4,9 +4,11 @@ and save point (by the LoRA names in their prompts, also old names you linked: p
 LoRA's pictures with the details of one (render_pictures, picture_details). The picture index is picgallery.py.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import re
+import statistics
+import threading
 import time
 from pathlib import Path
 
@@ -239,3 +241,55 @@ def picture_details(path: str, gid: str):
         lines.append(f"Seed: `{e['seed']}`")
     lines.append(f"Read from: {'the .json next to it' if e.get('src') == 'json' else 'the PNG metadata'}")
     return LL.load_image(Path(path), 2048), "  \n".join(lines), e.get("prompt") or ""
+
+
+# --------------------------------------------------------------------------- how you use your LoRAs (LoRA page)
+_LOCK = threading.Lock()
+TTL = 600
+
+
+def usage_rows(lib) -> list[dict]:
+    """Per LoRA (all versions together): pictures made with it, the strength you use, when last, file sizes."""
+    lib.ensure_loaded()
+    pics = PG.index()["pics"]
+    by_name: dict = {}
+    for path, e in pics.items():
+        when = (e.get("sig") or [0])[0]
+        for n, st in (e.get("loras") or {}).items():
+            by_name.setdefault(n, []).append((st, when))
+    out = []
+    for gid, members in lib.groups.items():
+        mine = [m for m in members if m.dataset is not None]
+        if not mine:
+            continue
+        names = {PG.norm(m.stem) for m in mine} | set(picture_aliases(gid))
+        uses = [u for n in names for u in by_name.get(n, [])]
+        per = {m.stem: len(by_name.get(PG.norm(m.stem), [])) for m in mine}
+        strengths = [s for s, _ in uses if isinstance(s, (int, float))]
+        last = max((w for _, w in uses), default=0)
+        out.append({"gid": gid, "name": mine[-1].display_name or gid, "label": mine[-1].base, "pictures": len(uses),
+                    "strength": statistics.median(strengths) if strengths else None, "per_version": per,
+                    "last": time.strftime("%Y-%m-%d", time.localtime(last)) if last else "",
+                    "versions": len(mine)})
+    return sorted(out, key=lambda r: -r["pictures"])
+
+
+def usage_of(lora) -> dict | None:
+    """{pictures, strength} for one LoRA (all its versions), kept for 10 minutes; None when not known."""
+    with _LOCK:
+        hit = _USE if time.time() - _USE.get("t", 0) < TTL else None
+    if hit is None:                                    # only the picture index: quick, also on the first LoRA page
+        try:
+            import lora_library as LL
+            rows = usage_rows(LL.LIB)
+        except Exception:                              # noqa: BLE001
+            return None
+        with _LOCK:
+            _USE.clear()
+            _USE.update(t=time.time(), rows={r["gid"]: r for r in rows})
+        hit = _USE
+    return hit["rows"].get(lora.gid)
+
+
+_USE: dict = {}
+

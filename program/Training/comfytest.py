@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import contextlib
 import json
@@ -1010,12 +1010,6 @@ def _finish(logname: str, say=None) -> str:
 def after_run(logname: str, say=None) -> str:
     """Called by the queue right after a run finished well, before the next one starts."""
     say = say or (lambda t: None)
-    try:                                                # a run of a comparison: its own pictures come after the queue
-        f = _run_facts(logname)
-        if f and Path(f["script"]).parent.name == "_compare":
-            return "A run of a comparison: its test pictures are made when all its runs are done."
-    except Exception:                                    # noqa: BLE001
-        pass
     cfg = settings()
     if not cfg.get("auto"):
         try:
@@ -1038,16 +1032,11 @@ def after_run(logname: str, say=None) -> str:
 
 def after_queue(lognames: list[str]):
     """Called when the training queue has finished: remember its runs for Home › Just trained (their test pictures
-    were made after each run, see after_run), and make the pictures of comparisons whose runs are all done."""
+    were made after each run, see after_run)."""
     try:
         BATCH_FILE.write_text(json.dumps({"logs": list(lognames), "at": time.time()}), encoding="utf-8")
     except OSError:
         pass
-    try:
-        import compare
-        compare.after_queue()
-    except Exception as e:                               # noqa: BLE001
-        print(f"[compare] {e}")
 
 
 def _kick():

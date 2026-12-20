@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226c"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -169,24 +169,6 @@ def _noobai():
     need("masterpiece, best quality, newest" in vp and "--sample_sampler euler" in vp, "V-pred quality words / sampler")
     need(G.script_type("a.sh", vp) == "noobai_vpred" and G.script_type("b.sh", eps) == "noobai", "types not recognised")
     return "EPS and V-pred scripts as expected"
-
-
-@check("compare settings: one setting changed per run, blind rows, a clear winner offered")
-def _compare():
-    import compare as CMP
-    ill = sd_script.make_plan(DS, "illustrious")["script_text"]
-    vs = CMP.variants_for(ill, ["lr", "rank", "te"])
-    keys = [v["key"] for v in vs]
-    need(keys == ["base", "lr5e5", "lr2e4", "r16x16", "r64x64", "teoff"], keys)
-    te = CMP.apply_variant(ill, vs[-1])
-    need("--network_train_unet_only" in te, "text encoders not switched off")
-    need("--learning_rate 2e-4" in CMP.apply_variant(ill, vs[2]) and "--network_dim 16 --network_alpha 16" in
-         CMP.apply_variant(ill, vs[3]), "learning rate / rank not changed")
-    e = {"id": "x", "groups": ["lr"], "base": CMP.base_values(ill), "runs": [{**v, "script": ""} for v in vs[:3]],
-         "rows": [{"i": i, "order": ["base", "lr5e5", "lr2e4"], "pick": ["lr2e4"]} for i in range(4)]}
-    sm = CMP.summary(e)
-    need(sm["groups"]["lr"]["winner"] == "lr2e4" and sm["groups"]["lr"]["clear"], sm)
-    return "variants, rows and the winner as expected"
 
 
 @check("character defaults: Illustrious as tested, SDXL text encoders, FLUX/Chroma rank 32, Z-Image Base without the adapter")
@@ -407,17 +389,6 @@ def _speed():
     G._TYPE_CACHE.clear()
     t = 'accelerate launch sdxl_train_network.py --output_name "pipILLV1"\n'
     need(G.script_type("x.sh", t) == "illustrious" and len(G._TYPE_CACHE) == 1, "type cache")
-
-
-@check("speed test: variants and the changes it reports")
-def _speedtest():
-    import speedtest as ST
-    args = ["--dit", "m.safetensors", "--blocks_to_swap", "10", "--gradient_checkpointing", "--sdpa"]
-    names = [v["name"] for v in ST.variants(args, {"use_pinned_memory_for_block_swap", "sage_attn", "sdpa",
-                                                   "fp8_base", "compile"}, False)]
-    need({"baseline", "swap6", "pinned", "no_checkpointing", "sage_attn", "fp8", "compile"} <= set(names), names)
-    ch = ST.changes(args, ST.setopt(ST.drop(args, "sdpa"), "blocks_to_swap", 6) + ["--sage_attn"])
-    need(("blocks_to_swap", "10", "6") in ch and any(k == "sdpa" and n is ST.MISSING for k, o, n in ch), ch)
 
 
 @check("a run stopped before its final LoRA counts as not run")
@@ -713,34 +684,6 @@ def _moss():
           "links": [[1, 2, 0, 1, 2, "CONDITIONING"], [2, 3, 0, 2, 1, "STRING"]]}
     need(CT.read_workflow(ui)["negative"] == "blurry", "negative from a primitive node")
     return "DiT / int8 / W4A8 told apart, script, test graph, API workflow read"
-
-
-@check("settings profiles: import checks, apply, export")
-def _profiles():
-    import profiles as PR
-    bad = ('[profile]\nname = "x"\ntype = "flux1dev"\n[character]\nlearning_rate = 8e-5\n'
-           'optimizer_type = "AdamW8bit; rm -rf ~"\nnetwork_dim = 5000\nmodel = "/home/x.safetensors"\n[foo]\na = 1\n')
-    p, problems = PR.parse(bad)
-    need(p["settings"]["character"] == {"learning_rate": 8e-5}, f"checked values: {p['settings']}")
-    need(len(problems) == 4, f"refused: {problems}")
-    cfg, notes = PR.apply_cfg({"lr": "1e-4", "flags": ["--network_dim 16 --network_alpha 16"], "steps": 1000},
-                              {"name": "t", "settings": {"character": {"learning_rate": 5e-5, "network_dim": 32,
-                                                                       "steps": 2400, "noise_offset": 0.05}}}, "character")
-    need(cfg["lr"] == "5e-05" and "--network_dim 32 --network_alpha 16" in cfg["flags"] and cfg["steps"] == 2400
-         and "--noise_offset 0.05" in cfg["flags"], f"apply_cfg: {cfg}")
-    script = ("#!/bin/bash\n# Output xV1. Plan: … (target 2000)\naccelerate launch sdxl_train_network.py \\\n  --network_dim 16 \\\n"
-              "  --network_train_unet_only \\\n  --optimizer_type AdamW8bit --learning_rate 1e-4 \\\n  --seed 1\n")
-    got = PR.from_script(script, "character")
-    need(got["learning_rate"] == 1e-4 and got["network_dim"] == 16 and got["steps"] == 2000
-         and got["network_train_unet_only"] is True and got["optimizer_type"] == "AdamW8bit", f"from_script: {got}")
-    t2 = PR.apply_text(script, {"name": "t", "settings": {"character": {"learning_rate": 3e-4,
-                                                                       "network_train_unet_only": False,
-                                                                       "discrete_flow_shift": 3.0}}}, "character")
-    need("--learning_rate 0.0003" in t2 and "network_train_unet_only" not in t2 and "--discrete_flow_shift 3" in t2
-         and "# lorastudio-profile: t" in t2, "apply_text")
-    p2, _ = PR.parse(PR.to_toml({"name": "rt", "type": "sdxl", "settings": {"style": got}}))
-    need(p2["settings"]["style"]["learning_rate"] == 1e-4, "round trip")
-    return "bad values refused, applied, exported"
 
 
 @check("applications-menu shortcut (made in a throw-away folder)")
@@ -1145,31 +1088,6 @@ def _tcard():
     tips = _j.loads(m["usage_tips"])
     need(tips.get("strength") == 0.8 and tips.get("clip_skip") == 1, f"usage tips not merged: {tips}")
     need(m["model_name"] == "mine" and m["modelDescription"] == "", "LoRA Manager's own fields were changed")
-
-
-@check("Insights: good datasets against the others, and the batch sizes the graphics card managed")
-def _insights():
-    import insights as IN
-    mk = lambda v, n, c: {"type": "sdxl", "label": "SDXL", "verdict": v, "why": "", "stem": "x", "ds": "d",
-                          "facts": {"pictures": n, "close": c}}
-    s = IN.dataset_summary([mk("good", 40, 0.3), mk("good", 36, 0.35), mk("weak", 15, 0.8), mk("weak", 18, 0.7)])[0]
-    need(s["n_good"] == 2 and s["weak_is_rated"], f"wrong counts: {s}")
-    need(any("Pictures" in n and "more" in n for n in s["notes"]), f"no note about the number of pictures: {s['notes']}")
-    runs = [{"type": "sdxl", "label": "SDXL", "batch": b, "res": "1024", "result": r, "sps": sp}
-            for b, r, sp in ((2, "done", 1.5), (2, "done", 1.7), (4, "oom", None), (1, "done", 0.9))]
-    g = IN.gpu_summary(runs)[0]
-    need(g["safe"] == 2 and g["oom_at"] == 4, f"wrong batch advice: {g}")
-    need(abs([c for c in g["batches"] if c["batch"] == 2][0]["sps"] - 1.6) < 1e-6, "wrong seconds per step")
-    need(IN._speed("steps: 10/100 [00:01<00:10, 2.00it/s] steps: 20/100 [00:02, 2.00it/s]") == 0.5, "tqdm speed not read")
-    need(IN._best_epoch("Try epoch 10 first, then the final (12)") == 10 and IN._best_epoch("Try the final (12) first") == 12,
-         "the save point advice is not read")
-    st = lambda v, lr, best: {"type": "sdxl", "label": "SDXL", "verdict": v, "facts": {}, "stem": "x",
-                              "settings": {"lr": lr, "epochs": 10, "best_ratio": best / 10, "best_epoch": best}}
-    rows = [st("good", 1e-4, 6), st("good", 1e-4, 5), st("weak", 3e-4, 7), st("weak", 3e-4, 6)]
-    ss = IN.settings_summary(rows)[0]
-    need(ss["good"]["lr"] == 1e-4 and any("Learning rate" in n for n in ss["notes"]), f"settings not compared: {ss}")
-    es = IN.epochs_summary(rows)[0]
-    need(es["n"] == 4 and es["ratio"] == 0.6 and "fewer epochs" in es["note"], f"early save points not seen: {es}")
 
 
 @check("character description: suggested from the left-out tags, added next to the trigger word")

@@ -4,7 +4,7 @@ rating, report, TensorBoard) and comparing runs. The data and the HTML parts are
 come back as ls_rs_box events (open, best). Test pictures, keeping a save point and the export are on Review and export
 (ds_review.py)."""
 from __future__ import annotations
-__version__ = "1.271126c"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 from nicegui import ui
 
@@ -144,8 +144,6 @@ class Results:
                 ui.button("Refresh", on_click=self.draw_list).props("flat dense no-caps")
                 ui.button("Compare the ticked", on_click=self.compare).props("unelevated dense no-caps color=primary")
             self.msg0 = ui.markdown("")
-            import cmp_ui                                # Compare settings: the comparisons and the blind rating
-            cmp_ui.ResultsCard(lambda: self.ds)
             self.lst = ui.html("", sanitize=False).classes("w-full").props('id="rs_list"')
         with ui.column().classes("w-full gap-3") as self.cmp_col:
             ui.button("← All runs", on_click=lambda: (self.draw_list(), self.show("list"))).props("flat dense no-caps")
@@ -226,7 +224,7 @@ class Results:
                                          placeholder="for example: it stopped at epoch 3 / the pictures look burnt") \
                     .props("outlined dense").classes("w-full")
                 self.rep_msg = ui.markdown("")
-                note("A new version opens Train of this dataset. 4-5 good, 1-2 weak: Insights learns from your rating.")
+                note("A new version opens Train of this dataset.")
                 self.again_msg = ui.markdown("")
                 with ui.expansion("TensorBoard").classes("w-full"):
                     with ui.row().classes("w-full items-end gap-2"):

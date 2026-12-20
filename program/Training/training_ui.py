@@ -8,7 +8,7 @@ Results  every finished run from the run logs, newest first. Opening one shows t
          its log. TensorBoard is tucked away in a fold-out there.
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -816,7 +816,7 @@ def rating_of(info) -> int:
 
 
 def set_rating(st: dict, rate) -> str:
-    """Your rating of the run's LoRA (the same one as on its LoRA page › Edit; Insights counts it)."""
+    """Your rating of the run's LoRA (the same one as on its LoRA page › Edit)."""
     info = script_info(st["script"]) if st and st.get("script") and Path(st["script"]).is_file() else None
     l = _lora_of(info)
     if l is None:
@@ -829,12 +829,7 @@ def set_rating(st: dict, rate) -> str:
     else:
         ov.pop("rating", None)
     LL.LIB.save_data()
-    try:
-        import insights
-        insights.forget()
-    except Exception:                                    # noqa: BLE001
-        pass
-    return f"✔ Rated {rate} of 5: Insights counts it." if rate else "✔ Rating removed."
+    return f"✔ Rated {rate} of 5." if rate else "✔ Rating removed."
 
 
 def toggle_best(logname: str) -> str:

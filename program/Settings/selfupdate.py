@@ -11,7 +11,7 @@
     5. Restart LoRA Studio (button) to use the new version. Roll back puts the files of before the last update back.
 """
 from __future__ import annotations
-__version__ = "1.201126e"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import ast
 import json
@@ -35,7 +35,9 @@ STATE = {"busy": False}
 
 
 OBSOLETE = ("program/Other/ticker.py", "program/Other/loadjoin.py", "program/Other/livepoll.py",   # Gradio parts (1.131126c)
-            "program/Data/consistency.py")                                                            # removed in 1.151126h
+            "program/Data/consistency.py",                                                            # removed in 1.151126h
+            "program/Training/compare.py", "program/UI/cmp_ui.py", "program/Training/profiles.py",   # LoRA Studio 2 (1.221226d)
+            "program/Training/speedjobs.py", "program/Training/speedtest.py", "program/Gallery/insights.py")
 
 
 def remove_obsolete(say=print) -> int:

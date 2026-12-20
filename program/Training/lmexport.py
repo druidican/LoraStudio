@@ -11,7 +11,7 @@ listed in civitai.customImages). The dataset's own LoRA card gets the same data;
 Every step is checked at the end. The page is program/UI/ds_review.py.
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -44,8 +44,6 @@ def runs_of(ds: str) -> list[dict]:
     for r in T.runs():
         info = r.get("info")
         if not info or info["dataset"] != ds or r.get("result") != "done":
-            continue
-        if Path(info["path"]).parent.name == "_compare":
             continue
         if not CT.results(info) and r["log"] not in CT.JOBS and r["log"] not in CT.PENDING:
             continue                                     # no test pictures, none being made

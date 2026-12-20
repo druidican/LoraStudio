@@ -45,9 +45,9 @@ LoRA Studio folder, the shortcut follows at the next start.
 
 **The phone page** (`/m`): with *Reachable on the network* and a login, open `http://<this computer>:<port>/m` on
 your phone on the same Wi-Fi (this card shows the exact address); add it to the home screen to open it like an app.
-It shows what is training (or a running speed test: the variant, what it does, the GPU), a progress bar with the
+It shows what is training, a progress bar with the
 percentage and the time left, step, epoch, loss and running time;
-when a run failed, LoRA Studio's explanation and the last lines of the error; the newest sample picture; the queue, and *Rate the pictures* when a comparison (Results › Compare settings) waits for you.
+when a run failed, LoRA Studio's explanation and the last lines of the error; the newest sample picture; the queue.
 **Stop now** and **Stop after this run** (while training) and **Start the queue** (when something waits) ask first.
 The page is small and asks for about 1 KB every 10 s while training, once a minute otherwise, and not at all while
 the phone's screen is off; the picture is fetched only when a new one appears. Light or dark follows the phone.
@@ -112,7 +112,7 @@ scripts use them. *Refresh file lists* reads the folders again; *training_settin
 
 > **Don't** pick ComfyUI's small int8 / fp8 / GGUF files (`…_int8_convrot`, `…_fp8_mixed`, `.gguf`) for training:
 > they are for making pictures (MOSS-Image is the exception: sd-scripts trains on its `…_int8_convrot` files). musubi-tuner types (Z-Image, Qwen-Image, FLUX.2) stop at stage 1 *Check files* with
-> the file's name; use the full bf16 file (musubi makes it smaller in memory itself with fp8, see Speed test). Z-Image
+> the file's name; use the full bf16 file (musubi makes it smaller in memory itself with fp8). Z-Image
 > needs plain Qwen3 4B as its text encoder (`qwen_3_4b.safetensors`), not Qwen3-VL. A VAE with a similar name can
 > be another VAE: Anima and Qwen-Image train with `qwen_image_vae.safetensors`, Z-Image with the FLUX `ae.safetensors`.
 > MOSS-Image trains with `qwen3.5_9b_int8_convrot.safetensors`, not the W4A8 GPTQ text encoder ComfyUI uses: a run with
@@ -130,32 +130,6 @@ installed with `install.sh` and chose *use my own trainers*, these point at your
   the picture tools* adds what is missing.
 - **Advanced: low-level trainer and GPU values**: environment values for the trainers (*Save environment*), and
   *Update all launch scripts* writes changed values into the scripts you already have.
-
-## Speed test
-
-Which settings make each LoRA type train fastest on **your** computer? The table lists every LoRA type: whether it
-can be tested (its model files and trainer are there), its last test (how fast it trains now, and the fastest that
-was found) and whether the faster settings are in use.
-
-- Tick the types to test, choose how thorough (*Quick*, *Full*, or *Only how fast it trains now*) and press *Start
-  the speed test*. Test a few types now and others later: every result is kept.
-- Each type trains a few steps on an invented test dataset (20 plain pictures; none of your datasets is used) with
-  one setting changed at a time: fewer swapped blocks, pinned memory for block swapping, no gradient checkpointing,
-  other attention (sage, flash, xformers), fp8, torch.compile, and the ROCm settings TunableOp, MIOpen fast search and
-  expandable memory. Only what your sd-scripts or musubi-tuner support is tried. A setting that runs out of memory or
-  gets a NaN loss is reported as such; then the faster ones are tried together.
-- **Results**: pick a type to read its report (each setting with seconds per step, the change against now and the
-  video memory). Tick **Use the faster settings for new launch scripts of this type** to make every new launch
-  script of that type use the fastest result; your existing scripts stay as they are (make a new version in Train & review › Train).
-  Untick to go back. A later test of the same type updates the settings in use.
-- **While it runs** the card shows the type, which variant of how many and what it changes, **what it does right
-  now** (preparing, loading the model, caching latents, compiling, warming up, measuring), the step and seconds per
-  step, how long the variant has run, about how long the type still takes, how busy the GPU is and its video memory,
-  and the trainer's last line; *The trainer's output* shows its last 40 lines. Every variant loads the model again,
-  so the GPU waits (near 0 %) for a minute or more per variant while it loads; torch.compile keeps it waiting while
-  the CPU compiles. The status strip and the phone page show the speed test too.
-- Close ComfyUI before a test; the LLM is stopped by itself. The training queue does not start while a test runs,
-  and a test does not start during a training run. *Stop* ends it after the running step.
 
 ## AI helpers
 

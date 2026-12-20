@@ -5,7 +5,7 @@ fields, Completed, accepting warnings, copying to the LoRA folder, reading the t
 (head, training card, versions, picture grid) come from lora_library.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import copy
 import json
@@ -61,8 +61,8 @@ def details(key: str) -> dict | None:
         filled.append("trigger word")
     use = None
     try:
-        import insights
-        use = insights.usage_of(lora)
+        import libpictures
+        use = libpictures.usage_of(lora)
     except Exception:                            # noqa: BLE001
         pass
     if strength is None and use and use.get("strength") is not None and use["pictures"] >= 3:
@@ -154,11 +154,6 @@ def save_edits(key: str, e: dict) -> str:
         ov["rating"] = int(e["rating"])
     else:
         ov.pop("rating", None)
-    try:
-        import insights
-        insights.forget()
-    except Exception:                            # noqa: BLE001
-        pass
     if e.get("flag") and e["flag"] != "none":
         ov["flag"], ov["flag_reason"] = e["flag"], e.get("reason") or ""
     else:

@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.221226c"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -340,20 +340,12 @@ def s4_html(ds) -> str:
 
 # --------------------------------------------------------------------------- 5 Select
 def s5_suggest_html(ds, n, rng, why) -> str:
-    hint = ""
-    try:                                                 # what the datasets of your good LoRAs of this type had
-        import insights as IN
-        t = (F.meta(ds)["types"] or [""])[0]
-        hint = IN.dataset_hint(t) if t else ""
-    except Exception:                                    # noqa: BLE001
-        pass
     bal = ""
     if F.meta(ds).get("purpose") == "worn":              # a worn item: how the kinds are spread (from the captions)
         bal = re.sub(r"\*\*", "", dsworn.worn_balance(ds)) or ("Worn item: name the kinds in Prepare › Captions (Kinds and where they "
                                                            "are worn) to see how many pictures each kind has.")
     return (f'<div class="ds-sug"><span class="rs-label">SUGGESTED SIZE</span><div class="rs-big">{n} pictures '
             f'<span class="ls-note">({rng} works)</span></div><div class="ls-note">{esc(why)}</div>'
-            + (f'<div class="ls-note" style="margin-top:6px">★ {esc(hint)}</div>' if hint else "")
             + (f'<div class="ls-note" style="margin-top:6px">{esc(bal)}</div>' if bal else "") + '</div>')
 
 
@@ -609,32 +601,7 @@ def calc(ds, tkey, text):
         calc_html += (f'<p class="ls-note"><b>Recommended repeats: {rec["want_repeats"]}</b> (the folder says {rep}). Change '
                       "Repeats below, or use the Repeat folder fold-out.</p>")
     eff = []
-    sps, gnote = _sec_per_step(tkey), ""
-    try:                                                 # your own runs of this type: per batch size, and memory
-        import insights as IN
-        g = next((x for x in IN.compute()["gpu"] if x["type"] == tkey), None)
-        if g:
-            same = [c["sps"] for c in g["batches"] if c["sps"] and c["batch"] == bs]
-            if same:
-                sps = sorted(same)[len(same) // 2]
-            if g["oom_at"] and bs >= g["oom_at"]:
-                gnote = (f"batch {g['oom_at']} ran out of video memory before"
-                         + (f"; batch {g['safe']} finished" if g["safe"] else "") + " (Collection › Insights)")
-            elif g["safe"] and bs <= g["safe"]:
-                gnote = f"batch {bs} has finished before on this computer"
-    except Exception:                                    # noqa: BLE001
-        pass
-    if gnote:
-        eff.append(("Your graphics card", "⚠ too big?" if "ran out" in gnote else "fits", gnote))
-    try:                                                 # what your good LoRAs of this type were trained with
-        import insights as IN
-        sh, eh = IN.settings_hint(tkey), IN.epochs_hint(tkey, ep)
-        if sh:
-            eff.append(("Your good LoRAs", "for comparison", sh[:1].upper() + sh[1:] + " (Collection › Insights)."))
-        if eh:
-            eff.append(("Epochs", "maybe fewer", eh[:1].upper() + eh[1:] + "."))
-    except Exception:                                    # noqa: BLE001
-        pass
+    sps = _sec_per_step(tkey)
     if sps and total:
         mins = sps * total / 60
         line = f"about {mins:.0f} min"

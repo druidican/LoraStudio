@@ -9,11 +9,10 @@ KEYS. The answer goes next to the zip (<run>.claude.md), into the run log and in
 
 When the same cause comes back for one LoRA type (SAME_RUNS runs, or SAME_DATASETS different datasets),
 `suggestions` offers its setting changes for that type on Home (owner: suggest, one click). *Use* keeps them in
-nanlearn.json "use"; `apply_cfg` puts them into every new plan of that type (after the speed test, before a step-9
-profile); *Undo* takes them out again. Nothing is changed without the click.
+nanlearn.json "use"; `apply_cfg` puts them into every new plan of that type; *Undo* takes them out again. Nothing is changed without the click.
 """
 from __future__ import annotations
-__version__ = "1.211226"  # LoRA Studio version, see version.py
+__version__ = "1.221226d"  # LoRA Studio version, see version.py
 
 import json
 import re

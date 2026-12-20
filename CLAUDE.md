@@ -80,18 +80,6 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   (ETag, 10 s running / 60 s idle, paused when hidden), `/m/sample` (newest sample, 640 px JPEG), POST stop / after /
   start; data in `Other/mobile.py`. Behind `login.allowed()` (also guards `/pic` and the file route now);
   `/login?next=/m` returns there. Address shown in Settings › Start and network (`mobile.phone_text`).
-- **Compare settings** (1.201126c, `Training/compare.py`, UI `UI/cmp_ui.py`): runs from the standard script with ONE
-  setting changed (lr / rank / te; epochs = the baseline's save points), scripts in `<dataset>/_compare/` (SCRIPT_DIR
-  one up, OUTPUT_DIR `_compare/model`, skipped by the Collection and `list_scripts`), one JSON per comparison in
-  `userdata/compare/`. `comfytest.after_queue` → `compare.after_queue` makes 6 pictures per entry (`comfytest.prepare`
-  is shared with `make`); blind rows A, B … (also `/m/rate`); `summary` (clear = ≥3 picks and 2× the next), `best`
-  per type (offer after 2 clear wins), `compare_use.json` applied in `sd_script.make_plan` (`compare.apply`).
-- **Settings profiles** (1.241126, `Training/profiles.py`, step 9 row in `UI/ds_train.py`): per LoRA type, TOML
-  (`[profile]` name/type/author/note + `[character]`/`[style]`/`[concept]`), only the `KEYS` whitelist, each value
-  checked (`check`: numbers in range, one safe word) because scripts are bash; never model files, memory settings,
-  paths or tokens. Original = no file. Kept in `userdata/profiles/<type>/`; chosen per dataset and type in meta
-  `profile` (owner: a personal choice, not a system one). `make_plan` applies it after `_speed` (`apply_cfg`) and
-  skips `compare.apply` then; a saved script gets `apply_text`; scripts carry `# lorastudio-profile:`.
 - **Updater** (`ghupdate.py`): channel *Releases only* (default) or *Betas too*; the token is never sent along a
   redirect to another host (codeload); *Test token* explains each failure.
 - **WD tagger writes every tag** for characters and worn items; step 7's *tags → trigger words* card moves the
@@ -169,12 +157,6 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   `own_add`, card `ds_gapfill.own_card`): your ComfyUI pictures with this dataset's LoRA alone (Collection picture
   index); you tick which the LLM scans (the sort's questions, answers in `.lsflow/gapfill/found_cache.json`), then which
   join the repeat folder as copies `own_<framing>_N`, pinned keep, counted as LoRA-made (`share_note` warns > 25 %).
-- **Speed test**: `Training/speedtest.py` (terminal, one launch script) and `Training/speedjobs.py` (Settings ›
-  Speed test, per LoRA type, invented dataset in `userdata/speedtest/`, results.json, use.json applied in
-  `sd_script.make_plan` via `_speed`). The launch script is run up to `accelerate` with a bash function recording it.
-  1.191126i: `speedtest.NOW` (variant, phase from the trainer's lines `PHASES`, step, s/step, log) →
-  `speedjobs.status()` / `log_tail()` → the Speed test card, the status strip and the phone page; trainer output is
-  unbuffered (`PYTHONUNBUFFERED`) and each variant's log flushed.
 - **Worn item** purpose (clothes / equipment / jewelry): kinds and places, *Make the words the same*, balance check;
   the sort finds the item with OWLv2 (`pictools.find_items`, kind words), Select adds `closeup_*.png` where it is
   small (`dsworn.add_closeups`), *Weight per kind* links the pictures into `.lsflow/kinds_view/<rep×w>_<kind>` in the
@@ -343,7 +325,12 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
   Helpers expansion (detailed scan, gap fill, own pictures); `Data/dsrename.renumber` on every dataset open
   (`pg_datasets.go`), texts say "Pick › Select" etc. instead of step numbers), 3 Prepare (1.221226c, DONE:
   `dsflow.prepare_checklist` → `datasets_ui.checklist_html` on top of tabs 6/7/8 (`ds_steps.checklist`,
-  `page.refresh_checklist`), `dstags.spellings`; Review in three columns: folder + checks | editor + pictures | tags), 4 Train & review + removals, 5 Collection + manual pictures.
+  `page.refresh_checklist`), `dstags.spellings`; Review in three columns: folder + checks | editor + pictures | tags),
+  4 removals (1.221226d, DONE: Compare settings, Settings profiles, Speed test and Insights are gone, with their
+  plan hooks (`make_plan` applies only the NaN fixes now), the phone page's rating, their selftests and manual parts;
+  the files are in `selfupdate.OBSOLETE`; the LoRA usage numbers moved to `libpictures.usage_of`; old `_compare/`
+  folders on disk are still skipped by the listings). Stage 4 keeps its four tabs (Train, Review and export,
+  Results, LoRA files), 4 Train & review + removals, 5 Collection + manual pictures.
 
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal
