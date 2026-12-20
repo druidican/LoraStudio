@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.201226b"  # LoRA Studio version, see version.py
+__version__ = "1.201226c"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1492,6 +1492,32 @@ def _older():
     need("keep V2" in DEL.older_text(e) and "V1" in DEL.older_text(e), DEL.older_text(e))
     need(DEL.delete_older([]) == "Nothing to delete.", "empty")
     return "mark, list text"
+
+
+@check("debug mode: caught errors are recorded once per place")
+def _debuglog():
+    import contextlib
+    import io
+    import debuglog as DL
+    DL._ROOTS = (str(Path(__file__).resolve().parent) + "/",)
+    DL._SEEN.clear()
+
+    def boom():
+        try:
+            int("x")
+        except ValueError as e:
+            return e
+    e = boom()
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        for _ in range(5):
+            DL._handled(boom.__code__, 0, e)
+        DL._handled(boom.__code__, 0, FileNotFoundError(2, "gone", "/x/y.json"))
+        DL._handled(boom.__code__, 0, StopIteration())
+    t = out.getvalue()
+    need(t.count("caught and handled") == 3 and "only counted" in t and "ValueError" in t, t)
+    need("file not there" in t and "/x/y.json" in t and "StopIteration" not in t, t)
+    return "3 times then counted, missing files short"
 
 
 @check("the page builds (every tab)")

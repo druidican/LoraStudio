@@ -12,7 +12,7 @@ for f in $FILES; do cp -p "$SRC/$f" "$B/LoraStudio/"; done
 cp -p "$SRC/install-windows.ps1" "$SRC/Install LoRA Studio.cmd" "$B/LoraStudio/"
 cp -r "$SRC/program" "$B/LoraStudio/"
 find "$B" -name __pycache__ -prune -exec rm -rf {} +
-chmod +x "$B/LoraStudio/install.sh" "$B/LoraStudio/start.sh"
+chmod +x "$B/LoraStudio/install.sh" "$B/LoraStudio/start.sh" "$B/LoraStudio/start-debug.sh"
 for bad in huggingtoken.txt github_token.txt; do
     if find "$B" -name "$bad" | grep -q .; then echo "STOP: $bad would go into the zip" >&2; exit 1; fi
 done

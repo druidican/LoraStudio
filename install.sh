@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-# LoRA Studio version 1.291126b
+# LoRA Studio version 1.201226c
 # LoRA Studio installer: LoRA Studio + sd-scripts + musubi-tuner in ONE folder with ONE Python 3.12 venv.
 #
 #   unzip LoraStudio.zip && cd LoraStudio && ./install.sh
@@ -68,7 +68,7 @@ MU_REPO="https://github.com/kohya-ss/musubi-tuner.git"
 ADAPTER_REPO="ostris/zimage_turbo_training_adapter"
 ADAPTER_FILE="zimage_turbo_training_adapter_v2.safetensors"
 
-APP_FILES="lora_studio.py version.py selftest.py requirements.txt start.sh install.sh README.md INSTALL.md REFERENCE.md LICENSE NOTICE"
+APP_FILES="lora_studio.py version.py selftest.py requirements.txt start.sh start-debug.sh install.sh README.md INSTALL.md REFERENCE.md LICENSE NOTICE"
 APP_DIRS="program"                          # the program by topic (Gallery Data Training Settings Other), manual, logo
 DATA_FILES="library_settings.txt training_settings.txt huggingtoken.txt completed.json library_data.json
 model_ids.json hash_cache.json picture_index.json launch_settings.json"
@@ -481,7 +481,7 @@ if [ "$SRC" != "$(cd "$TARGET" && pwd -P)" ]; then
         [ -d "$SRC/$d" ] || die "the folder $d is missing in $SRC (unpack the whole zip)"
         rm -rf "$TARGET/$d.new" && cp -r "$SRC/$d" "$TARGET/$d.new" && rm -rf "$TARGET/$d" && mv "$TARGET/$d.new" "$TARGET/$d"
     done
-    chmod +x "$TARGET/start.sh" "$TARGET/install.sh"
+    chmod +x "$TARGET/start.sh" "$TARGET/start-debug.sh" "$TARGET/install.sh"
     ok "copied the program to $TARGET (your settings in $TARGET/userdata are not touched)"
 else
     ok "running inside $TARGET: files are already in place"

@@ -15,6 +15,14 @@ the file to send when something is wrong. **Report for Claude** makes one file a
 [Training](#training)). **Licences and credits**: LoRA Studio's licence (GPL-3.0-only) and the notice about
 sd-scripts and musubi-tuner.
 
+**Debug mode** (when a problem keeps coming back): close LoRA Studio, open a terminal in the LoRA Studio folder and
+run `./start-debug.sh`. It starts the program as usual, but everything also goes into
+`userdata/logs/debug-<date>-<time>.log`: every error with its full traceback, also the errors the program catches and
+carries on after (the same place at most three times, then only counted; a missing optional file is one short line),
+and every browser page that connects or disconnects (a page that lost its connection is why buttons can stop
+answering: reload it). Do what goes wrong, close LoRA Studio (Ctrl+C in the terminal) and send that log file. The
+newest 20 debug logs are kept.
+
 ## Settings › Updates
 
 ![Settings › Updates](img/set_updates.jpg)

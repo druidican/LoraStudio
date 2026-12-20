@@ -9,7 +9,7 @@ LoRA Studio: train LoRAs with sd-scripts and musubi-tuner, make the datasets, ke
 Run:  python lora_studio.py [--port 7860] [--host 127.0.0.1] [--auth user:password] [--no-browser]
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.201226c"  # LoRA Studio version, see version.py
 
 import argparse
 import os
@@ -187,6 +187,8 @@ def main():
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print(f"\n*** Listening on {args.host}:{args.port}: anyone on your network can open the program. "
               f"{'A login is required.' if auth else 'No login is set: use --auth user:password.'} ***\n")
+    import debuglog                                     # start-debug.sh: errors with traces and the browser connection
+    debuglog.setup(PROG, HERE)
     fav = PROG / "logo" / "favicon.png"
     ui.run(host=args.host, port=args.port, title="LoRA Studio", favicon=fav if fav.is_file() else None,
            show=not args.no_browser, reload=False, storage_secret=login.storage_secret(), show_welcome_message=True)

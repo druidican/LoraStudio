@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.201226b"
-VERSION = "1.201226b"
+__version__ = "1.201226c"
+VERSION = "1.201226c"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
-    "lora_studio.py": "1.281126d",
-    "version.py": "1.201226b",
+    "lora_studio.py": "1.201226c",
+    "version.py": "1.201226c",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.191226",
     "program/Training/sd_script.py": "1.301126e",
@@ -108,7 +108,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.201226b",
+    "selftest.py": "1.201226c",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
@@ -123,11 +123,14 @@ RELEASE: dict = {
     "program/Training/Lora_Datatypes.py": "1.301126e",
     "program/Training/Training_Recommendations.py": "1.301126e",
     "program/Other/lora_studio.css": "1.281126b",
-    "install.sh": "1.291126b",
+    "install.sh": "1.201226c",
     "start.sh": "1.281126d",
+    "start-debug.sh": "1.201226c",
+    "program/Other/debuglog.py": "1.201226c",
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.201226c", "Debug mode: close LoRA Studio and run ./start-debug.sh. It starts as usual, and writes userdata/logs/debug-<date>-<time>.log with every error and its full traceback (also errors the program catches and carries on after) and every browser page that connects or disconnects. Send that file when a problem keeps coming back."),
     ("1.201226b", "Collection: a 🗑 older mark on LoRAs whose older versions still have files in the dataset's model/ folder; click it to keep the newest and move the older versions' final files, save points and resume states to the Trash. Maintenance › Older versions does it for the whole Collection."),
     ("1.201226", "Step 8 Review: Tags across the dataset — every tag of the tag captions in alphabetical order with its count; delete, rename or add a tag (after the trigger word or at the end) in every caption at once; Undo step by step."),
     ("1.191226", "NaN fix: sd-scripts' loss shown during training stays NaN for the rest of a run after even one bad step, so 1.151226 could stop a healthy run. LoRA Studio now reads the loss of each step in the training log: a few NaN steps and the run goes on (the log names them); NaN at 20 steps in a row or 5 in all stops the run and makes the troubleshooting zip. The save point advice uses the per-step loss too."),
@@ -343,6 +346,8 @@ PARTS = [
     ("program/Other/lora_studio.css", "the look"),
     ("install.sh", "installer"),
     ("start.sh", "start script"),
+    ("start-debug.sh", "start in debug mode, with a log file"),
+    ("program/Other/debuglog.py", "Debug mode: errors with tracebacks, browser connections"),
 ]
 
 _PY = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.M)
