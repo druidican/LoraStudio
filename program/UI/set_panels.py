@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.221226f"  # LoRA Studio version, see version.py
+__version__ = "1.221226g"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -1098,7 +1098,7 @@ def picks_card():
         ui.label("Recommended models to train on").classes("font-semibold")
         st = HD.store_root()
         note("Per LoRA type, the models worth training a LoRA on: for photo LoRAs the picks of the photorealism guide "
-             "(insiderllm.com, December 2026), else the type's own base model. *Download and use* fetches every file "
+             "(insiderllm.com, December 2026), else the type's own base model. Download and use fetches every file "
              "the type needs (checkpoint, or diffusion model + text encoder + VAE) into "
              + (f"`{st}`" if st else "the `_models` folder of your dataset folder") + ", so a reinstall never loses "
              "them, links them into your models folder for ComfyUI, and sets this type's model files: new launch "
