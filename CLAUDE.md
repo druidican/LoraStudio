@@ -314,6 +314,18 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
 
 ## Open
 
+- **LoRA Studio 2, the overhaul (owner approved 2026-12-21):** mockups in the design canvas
+  https://claude.ai/artifact/MscnEfpGJBmD3ur7Xik9RC (Home, Dataset › Pick / Prepare / Train & review, Collection,
+  Settings). Dark studio look (near-black panels, amber #f0a92a, teal #3fb8a5 for done, Inter + JetBrains Mono).
+  4 areas (Home, Datasets, Collection, Settings; the Queue = an activity strip on every page). Dataset: 4 stages
+  (1 Gather = folder + setup + Find a person; 2 Pick = usable scan + rough sort + sort + select, one picture wall with
+  "Pick the best"; 3 Prepare = watermarks/size + captions + look + review checks + tags across the dataset; 4 Train &
+  review = plan, runs, test pictures per save point, export). Helpers in a drawer. Settings 12 groups → 5 (Health,
+  Folders and start, Trainers and models, Helpers, Care). REMOVE: Compare settings, Settings profiles, Speed test,
+  Insights. KEEP the phone page (owner checks training on it). NEW: sort in Datasets and Collection (name, last
+  changed/trained, stage/status, rating, size); pictures renamed `<dataset>_001` … for new imports, existing datasets
+  and pictures found later, when the dataset opens, never while a run uses it (captions, pins, .lsflow caches follow).
+
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal
   release. The Gradio version is kept on the branch `old`. Plan and decisions: `docs/NICEGUI_PLAN.md`.
