@@ -4,7 +4,7 @@
 the CSS of all of them (added to the page by shell.py). The data comes from lora_library.py (LIB).
 """
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226e"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -333,7 +333,7 @@ def render_gallery(lib: LL.Library, search: str, base: str, sort: str, only_prev
         return f'<div class="ll-wrap"><p class="ll-muted">{msg}</p></div>'
     head = (f'<div class="ll-muted" style="margin:2px 0 10px">{len(by_ds)} datasets with LoRAs ({n_files} files) '
             f'&middot; newest picture shown (or the version marked ★ best), labels = LoRA types (&#10003; = Completed) &middot; '
-            f'click a tile to open its newest LoRA, or a label to open that type</div>')
+            f'click a tile to see its LoRAs on the right, or a label to open that LoRA&#39;s page</div>')
     return f'<div class="ll-wrap">{head}<div class="ll-ggrid">{"".join(parts)}</div></div>'
 
 

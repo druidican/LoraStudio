@@ -8,7 +8,7 @@ that send an event back here (emitEvent): a tile opens its dataset page, a type 
 Select mode is kept in the browser (picked cards get the class ll-picked) and read when a button needs it.
 """
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226e"  # LoRA Studio version, see version.py
 
 from nicegui import run, ui
 
@@ -125,9 +125,12 @@ class Collection:
                 ui.button("Delete…", on_click=self.delete).props("outline dense no-caps color=negative")
             self.sel_tools.set_visibility(False)
         self.msg = note("")
-        self.view = ui.html(self.browse_html(), sanitize=False).classes("w-full")
-        note("Click a tile: its dataset page. Click a type label on a tile, or a card in Status: that LoRA's page. "
-             "A green label = Completed.")
+        with ui.row().classes("w-full no-wrap items-start gap-4"):
+            self.view = ui.html(self.browse_html(), sanitize=False).classes("grow min-w-0")
+            self.side = ui.column().classes("w-80 flex-none gap-3 ls-side-panel")
+            self.side.set_visibility(False)
+        note("Click a tile: its LoRA on the right (versions, clean-up, the way to its dataset). Click a type label on a "
+             "tile, or a card in Status: that LoRA's page. A green label = Completed.")
 
     # ------------------------------------------------------------------ the left menu
     def build_menu(self):
@@ -201,14 +204,56 @@ class Collection:
 
     # ------------------------------------------------------------------ events
     def open_tile(self, ds_name: str):
-        if "datasets" in self.shell.pages:
-            self.shell.go("datasets", ds=ds_name, part="lora")
-        else:                                            # until the dataset page is moved: its newest LoRA's page
-            key = ds_name.lower()
-            g = next((g for g, m in LIB.groups.items() if m and m[-1].dataset is not None
-                      and m[-1].dataset.name.lower() == key), None)
-            if g:
-                self.open_lora("gid:" + g)
+        """A tile: the panel on the right with this dataset's LoRAs (every type), their versions and what to do."""
+        from widgets import pic_url
+        key = ds_name.lower()
+        groups = [(g, m) for g, m in LIB.groups.items() if m and m[-1].dataset is not None
+                  and m[-1].dataset.name.lower() == key]
+        if not groups:
+            return
+        groups.sort(key=lambda gm: -max(self._mtime(l) for l in gm[1]))
+        newest = groups[0][1][-1]
+        pic = next((l.preview for _, m in groups for l in reversed(m) if l.preview), None)
+        self.side.clear()
+        self.side.set_visibility(True)
+        with self.side:
+            with ui.row().classes("w-full items-center"):
+                ui.label(newest.dataset.name).classes("text-xl font-bold grow")
+                ui.button(icon="close", on_click=lambda: self.side.set_visibility(False)).props("flat round dense") \
+                    .tooltip("Close")
+            if pic:
+                ui.image(pic_url(pic, 640)).classes("w-full rounded-lg")
+            trig = newest.trigger_words[0].split(",")[0] if newest.trigger_words else ""
+            if trig:
+                ui.label(trig).classes("mono text-sm").style("background:#17191c;border:1px solid #262a2f;"
+                                                            "border-radius:8px;padding:8px 10px")
+            import libcards
+            for g, members in groups:
+                with ui.card().props("flat bordered").classes("ls-card w-full gap-1").style("padding:12px"):
+                    with ui.row().classes("w-full items-center"):
+                        ui.label(f"{members[-1].base} · {len(members)} version{'s' if len(members) != 1 else ''}") \
+                            .classes("font-semibold grow")
+                        ui.button("Open", on_click=lambda g=g: self.open_lora("gid:" + g)).props("flat dense no-caps")
+                    for l in reversed(members):
+                        r = int(LIB.overrides(l.key).get("rating") or 0)
+                        done = " · ✓ Completed" if LL.is_completed(l) else ""
+                        ui.label(f"{l.vlabel} · {l.stem}{done}" + ("  " + "★" * r if r else "")) \
+                            .classes("ls-note truncate w-full")
+                    if len(members) > 1 and libcards.old_left(members):
+                        ui.button("Delete older versions…", on_click=lambda g=g: self.older([g])) \
+                            .props("outline dense no-caps color=primary")
+            with ui.row().classes("w-full gap-2"):
+                ui.button("Open the dataset", on_click=lambda: self.shell.go("datasets", ds=newest.dataset.name, step=1)) \
+                    .props("outline dense no-caps").classes("grow")
+                ui.button("Train a new version", on_click=lambda: self.shell.go("datasets", ds=newest.dataset.name, step=9)) \
+                    .props("outline dense no-caps").classes("grow")
+
+    @staticmethod
+    def _mtime(l) -> float:
+        try:
+            return l.path.stat().st_mtime
+        except OSError:
+            return 0
 
     async def older(self, gids):
         """The cards' 🗑 older mark: keep the newest version, move the older ones' model/ files to the Trash."""
@@ -229,6 +274,7 @@ class Collection:
             msg = await run.io_bound(DEL.delete_older, entries)
             ui.notify(msg.split("\n")[0], multi_line=True)
             self.redraw()
+            self.side.set_visibility(False)
 
     def open_lora(self, key: str):
         self.tabs.value = "lora"

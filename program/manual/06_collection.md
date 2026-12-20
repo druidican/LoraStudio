@@ -8,12 +8,13 @@ under *LoRA*. The search field and the filters (base model, sort, preview, favor
 One tile per dataset with the picture of its newest (or ★ best) LoRA, and a label per LoRA type (✓ = Completed). With
 *Colour the Collection cards by purpose* on (Settings › Look and base models), each card has a border and a label in
 the colour of its purpose (character, art style, object, worn item, action / pose, concept). A click on a tile opens
-the dataset page at its **LoRA** part (its LoRAs, with *Open the LoRA page*); a click on a type label on the tile opens
-that LoRA page directly.
+a **panel on the right**: the picture, the trigger word, each LoRA type with its versions (✓ Completed, your stars),
+*Open* for its LoRA page, *Delete older versions…* when older versions still have files, and *Open the dataset* /
+*Train a new version*. A click on a type label on the tile opens that LoRA page directly.
 
 ![The Collection](img/collection.jpg)
 
-- **Search** by name, character or trigger word; filter by **Base model**; sort *Newest first* or by *Name*;
+- **Search** by name, character or trigger word; filter by **Base model**; **Sort** by last trained, name, status, rating or size;
   *Only with preview picture*, *Favorites only*.
 - **Pictures / Status**: the tiles, or a list with the warnings and problems of the LoRA files themselves.
 - **Select**: tick tiles (or *Select all shown*), then *✓ Mark Completed* or *Mark not completed*. **Completed** marks a
@@ -50,7 +51,7 @@ stay. The mark goes away once nothing is left. Maintenance › *Older versions* 
 
 ## The LoRA page
 
-Click a tile for its **LoRA page**; the *Version* menu at the top switches between the versions.
+*Open* in a tile's panel (or a type label on the tile) opens its **LoRA page**; the *Version* menu at the top switches between the versions.
 
 ![The LoRA page of pip](img/lorapage.jpg)
 

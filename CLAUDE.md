@@ -330,7 +330,11 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
   plan hooks (`make_plan` applies only the NaN fixes now), the phone page's rating, their selftests and manual parts;
   the files are in `selfupdate.OBSOLETE`; the LoRA usage numbers moved to `libpictures.usage_of`; old `_compare/`
   folders on disk are still skipped by the listings). Stage 4 keeps its four tabs (Train, Review and export,
-  Results, LoRA files), 4 Train & review + removals, 5 Collection + manual pictures.
+  Results, LoRA files), 5 Collection + pictures (1.221226e, DONE: a tile opens a side panel (`pg_collection.open_tile`:
+  each type's versions, Open, Delete older versions, Open the dataset, Train a new version); 21 manual pictures retaken
+  dark from the demo world with `tools/manual_shots.py`; still light/old: workflow, good_bad, framing, fixed, rough,
+  step5_gaps, own_pics, step7_look/tags/worn, run states, results/review, lorapage, delete, set_models, set_comfy,
+  set_updates, set_github, install pictures), 4 Train & review + removals, 5 Collection + manual pictures.
 
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal

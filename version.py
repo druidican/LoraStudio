@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226d"
-VERSION = "1.221226d"
+__version__ = "1.221226e"
+VERSION = "1.221226e"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226d",
+    "version.py": "1.221226e",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226b",
     "program/Training/sd_script.py": "1.221226d",
@@ -74,13 +74,13 @@ RELEASE: dict = {
     "program/Data/dsresize.py": "1.221226b",
     "program/Data/dscaptions.py": "1.221226c",
     "program/Data/dsworn.py": "1.221226b",
-    "program/Gallery/libcards.py": "1.221226d",
+    "program/Gallery/libcards.py": "1.221226e",
     "program/Gallery/libpictures.py": "1.221226d",
     "program/Gallery/libsync.py": "1.271126b",
     "program/Training/lmexport.py": "1.221226d",
     "program/Data/fixedfeat.py": "1.221226b",
     "program/UI/pg_queue.py": "1.221226",
-    "program/UI/pg_collection.py": "1.221226d",
+    "program/UI/pg_collection.py": "1.221226e",
     "program/UI/lora_page.py": "1.221226d",
     "program/UI/pg_settings.py": "1.221226",
     "program/UI/set_panels.py": "1.221226d",
@@ -126,6 +126,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226e", "LoRA Studio 2, part 5: in the Collection a click on a tile shows its LoRAs on the right (each type's versions with Completed and your stars, Open, Delete older versions, Open the dataset, Train a new version). The manual's pictures of the changed pages are new, in the dark look."),
     ("1.221226d", "LoRA Studio 2, part 4: the features you did not use are gone: Compare settings, Settings profiles, the Speed test and Insights (with the phone page's rating of comparisons). New launch scripts no longer take settings from them; the NaN fixes you chose on Home still apply. Their old files are moved to update_backups/obsolete/. The LoRA page still shows how often you used a LoRA and at what strength."),
     ("1.221226c", "LoRA Studio 2, part 3: Prepare. Each Prepare tab starts with a checklist (watermarks, size, captions, tags spelled two ways, fixed features, review) with ✓ / ! / ○; a click opens the tab that deals with it. Review is laid out in three columns: the folder and checks, the picture you clicked with its captions above all the pictures, and the tags across the dataset on the right."),
     ("1.221226b", "LoRA Studio 2, part 2: a dataset page in four stages (Gather, Pick, Prepare, Train & review): pills at the top, the stage's parts as tabs under them, the four stages in the left menu. Pick opens on the picture wall with Pick the best (rough pass for big datasets, the sort, the detailed scan in one go; nothing moves until Confirm selection); the helpers sit in one fold under the pictures. Pictures are renamed to <dataset>_001, _002 … when a dataset is made, gets pictures or is opened; captions, untouched copies, close-ups, pins and the sort's notes follow (never while a training run uses it)."),
