@@ -5,7 +5,7 @@ WD tagger's tags, fixed features taken out), the tags → trigger words card (mo
 of the subject.
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import re
 import shutil
@@ -121,7 +121,7 @@ def write_set(ds, url, model, trigger, leave_out, style, length, detail, ext, on
         return
     import features as FT
     if not FT.have("ollama"):
-        yield f"Sentences (`IMG{ext}`) need the LLM, which is not installed: write them in 8 Review, or install the LLM."
+        yield f"Sentences (`IMG{ext}`) need the LLM, which is not installed: write them in Prepare › Review, or install the LLM."
         return
     bad = sd_prepare._oc_check(ds, url, model, trigger)
     if bad:

@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -290,6 +290,12 @@ def step3(page):
     draw()
 
 
+def checklist(page, step: int):
+    """Prepare's checklist on top of its three tabs (dsflow.prepare_checklist): what is done, what needs a look."""
+    box = ui.html(V.checklist_html(page.s["ds"], step), sanitize=False).classes("w-full")
+    page.refresh_checklist = lambda: setattr(box, "content", V.checklist_html(page.s["ds"], step))
+
+
 # --------------------------------------------------------------------------- 4 Sort
 def step4(page):
     ds = page.s["ds"]
@@ -524,6 +530,7 @@ def step6(page):
     import sd_prepare as SP
     ds = page.s["ds"]
     head("Watermarks and size")
+    checklist(page, 6)
     saved = (F._load(ds, "resize.json", {}) or {}).get("max_side")
     with ui.expansion("Watermarks", value=True).classes("w-full ls-card"):
         note("Pictures where the sort found marks added on top of the picture (watermarks, site names, logo stamps, "
@@ -792,9 +799,10 @@ def step7(page):
          "Tags (Illustrious, Pony, SDXL anime, Anima) are written by the WD tagger (run by sd-scripts; the first time it "
          "downloads about 1.2 GB). Only general tags: no character names, so the trigger word stands for them; the Never "
          "describe list applies as usual. Sentences (FLUX, Qwen-Image, Z-Image, …) are written by "
-         "The LLM.")
+         "the LLM.")
+    checklist(page, 7)
     if not FT.have("ollama"):
-        note("The LLM is not installed: tag sets work, sentence captions do not. Write those yourself in 8 Review (click "
+        note("The LLM is not installed: tag sets work, sentence captions do not. Write those yourself in Prepare › Review (click "
              f"a picture), or put .txt files next to the pictures. The LLM: {FT.ollama_guide()}, then Settings › Start "
              "and network.")
     ui.html(V.s7_rec_html(purpose), sanitize=False).classes("w-full")
@@ -1047,38 +1055,44 @@ def step7(page):
 def step8(page):
     ds = page.s["ds"]
     head("Review")
+    checklist(page, 8)
     sets = dscaptions.caption_sets(ds)
     fixed_draw = fixed_check_card(page, ds, lambda: draw())
     with ui.row().classes("w-full no-wrap items-start gap-4"):
-        with ui.card().props("flat bordered").classes("ls-card w-72 flex-none gap-1"):
+        with ui.card().props("flat bordered").classes("ls-card w-64 flex-none gap-1"):
             ui.label("The folder").classes("font-semibold")
             tree = ui.html("", sanitize=False)
             ui.label("Checks").classes("font-semibold")
             checks = ui.html("", sanitize=False)
-        with ui.column().classes("grow min-w-0 gap-2"):
+        with ui.column().classes("grow min-w-0 gap-3"):
+            with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
+                with ui.row().classes("w-full no-wrap items-start gap-4"):
+                    img = ui.image("").classes("w-64 flex-none rounded")
+                    img.set_visibility(False)
+                    with ui.column().classes("grow min-w-0 gap-2"):
+                        name = ui.label("Click a picture to see and edit its caption.").classes("ls-note")
+                        cap1 = ui.textarea(f"Caption IMG{sets[0]['ext']}").props("outlined autogrow") \
+                            .classes("w-full").style("font-family:'JetBrains Mono',monospace")
+                        cap2 = ui.textarea(f"Caption IMG{sets[1]['ext']}" if len(sets) > 1 else "Second caption set") \
+                            .props("outlined autogrow").classes("w-full")
+                        cap2.set_visibility(len(sets) > 1)
+                        msg = ui.markdown("")
+                        cur = {"p": ""}
+
+                        def save():
+                            if not cur["p"]:
+                                msg.content = "Click a picture first."
+                                return
+                            p = Path(cur["p"])
+                            dscaptions.set_file(p, sets[0]["ext"]).write_text((cap1.value or "").strip() + "\n", encoding="utf-8")
+                            if len(sets) > 1 and (cap2.value or "").strip():
+                                dscaptions.set_file(p, sets[1]["ext"]).write_text(cap2.value.strip() + "\n", encoding="utf-8")
+                            msg.content = f"✔ Saved the caption of {p.name}."
+                        ui.button("Save", on_click=save).props("unelevated dense no-caps color=primary")
             show = ui.toggle(["Problems first", "All"], value="Problems first").props("dense no-caps unelevated")
             g = ui.html("", sanitize=False).classes("w-full")
-        with ui.card().props("flat bordered").classes("ls-card w-96 flex-none gap-2"):
-            img = ui.image("").classes("w-full rounded")
-            img.set_visibility(False)
-            name = ui.label("Click a picture to see and edit its caption.").classes("ls-note")
-            cap1 = ui.textarea("Caption").props("outlined autogrow").classes("w-full")
-            cap2 = ui.textarea(f"Caption IMG{sets[1]['ext']}" if len(sets) > 1 else "Second caption set") \
-                .props("outlined autogrow").classes("w-full")
-            cap2.set_visibility(len(sets) > 1)
-            msg = ui.markdown("")
-            cur = {"p": ""}
-
-            def save():
-                if not cur["p"]:
-                    msg.content = "Click a picture first."
-                    return
-                p = Path(cur["p"])
-                dscaptions.set_file(p, sets[0]["ext"]).write_text((cap1.value or "").strip() + "\n", encoding="utf-8")
-                if len(sets) > 1 and (cap2.value or "").strip():
-                    dscaptions.set_file(p, sets[1]["ext"]).write_text(cap2.value.strip() + "\n", encoding="utf-8")
-                msg.content = f"✔ Saved the caption of {p.name}."
-            ui.button("Save caption changes", on_click=save).props("outline dense no-caps")
+        with ui.column().classes("w-80 flex-none gap-2"):
+            tags_card(page, ds, lambda: draw())
 
     def draw():
         tree.content, checks.content, g.content = V.s8_render(ds, show.value)
@@ -1093,6 +1107,7 @@ def step8(page):
         cap1.value = dscaptions.read_set(p, sets[0]["ext"]) or ""
         cap2.value = (dscaptions.read_set(p, sets[1]["ext"]) or "") if len(sets) > 1 else ""
         msg.content = ""
+        ui.run_javascript("window.scrollTo({top: 0, behavior: 'smooth'})")
 
     def fix(arg):
         action, _, path = arg.partition("|")
@@ -1104,7 +1119,6 @@ def step8(page):
         page.go(step=9)
     page.on_pick, page.on_fix = pick, fix
     show.on_value_change(lambda: draw())
-    tags_card(page, ds, lambda: draw())
     ui.button("Continue to Train →", on_click=done).props("unelevated no-caps color=primary")
     draw()
 
@@ -1118,33 +1132,31 @@ def tags_card(page, ds, redraw):
     state = {"rows": rows}
     with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
         title = ui.label("").classes("font-semibold")
-        note("Every tag of the tag captions (IMG" + ext + ") in alphabetical order, with the number of captions it is in. "
-             "Click a tag to pick it. Changes are made in every tag caption at once; the trigger word is never changed "
-             "and the sentence captions are not touched. Undo takes the changes back one at a time.")
-        with ui.row().classes("w-full no-wrap items-start gap-4"):
-            with ui.column().classes("w-96 flex-none gap-1"):
-                filt = ui.input("Search the tags").props("outlined dense clearable").classes("w-full")
-                lst = ui.html("", sanitize=False).classes("w-full")
-            with ui.column().classes("grow min-w-0 gap-2"):
-                with ui.row().classes("w-full items-center gap-2"):
-                    tag = ui.input("Tag (several: separate with commas to delete)").props("outlined dense").classes("grow")
-                    ui.button("Delete everywhere", on_click=lambda: act(dstags.delete(ds, tag.value or ""))) \
-                        .props("outline dense no-caps color=negative")
-                with ui.row().classes("w-full items-center gap-2"):
-                    newname = ui.input("New name").props("outlined dense").classes("grow")
-                    ui.button("Rename everywhere", on_click=lambda: act(dstags.rename(ds, tag.value or "", newname.value or ""))) \
-                        .props("outline dense no-caps")
-                with ui.row().classes("w-full items-center gap-2"):
-                    addt = ui.input("Tag(s) to add").props("outlined dense").classes("grow")
-                    where = ui.radio({"after": "after the trigger word", "end": "at the end"}, value="after").props("inline dense")
-                    ui.button("Add to every caption", on_click=lambda: act(dstags.add(ds, addt.value or "", where.value))) \
-                        .props("outline dense no-caps")
-                msg = ui.markdown("")
-                undo = ui.button("Undo", on_click=lambda: act(dstags.undo(ds))).props("outline dense no-caps")
+        note("Every tag of the tag captions (IMG" + ext + "), A to Z, with the number of captions it is in. Click one to "
+             "pick it. Changes go into every tag caption at once; the trigger word and the sentence captions are never "
+             "touched. Undo goes back one change at a time.")
+        filt = ui.input("Search the tags").props("outlined dense clearable").classes("w-full")
+        lst = ui.html("", sanitize=False).classes("w-full")
+        spell = ui.label("").classes("text-xs").style("color:#f0a92a")
+        tag = ui.input("Tag (several: commas, to delete)").props("outlined dense").classes("w-full")
+        newname = ui.input("New name").props("outlined dense").classes("w-full")
+        with ui.row().classes("w-full gap-2 no-wrap"):
+            ui.button("Rename", on_click=lambda: act(dstags.rename(ds, tag.value or "", newname.value or ""))) \
+                .props("outline dense no-caps").classes("grow")
+            ui.button("Delete", on_click=lambda: act(dstags.delete(ds, tag.value or ""))) \
+                .props("outline dense no-caps color=negative").classes("grow")
+        addt = ui.input("Tag(s) to add").props("outlined dense").classes("w-full")
+        where = ui.radio({"after": "after the trigger word", "end": "at the end"}, value="after").props("inline dense")
+        ui.button("Add to every caption", on_click=lambda: act(dstags.add(ds, addt.value or "", where.value))) \
+            .props("outline dense no-caps").classes("w-full")
+        msg = ui.markdown("")
+        undo = ui.button("Undo", on_click=lambda: act(dstags.undo(ds))).props("flat dense no-caps")
 
     def show():
-        title.text = f"Tags across the dataset: {len(state['rows'])} tags in {ncap} captions"
+        title.text = f"Tags across the dataset · {len(state['rows'])} tags"
         lst.content = V.tags_html(state["rows"], filt.value or "")
+        sp = dstags.spellings(ds)
+        spell.text = (" · ".join(" / ".join(g) for g in sp[:3]) + ": the same tag spelled more than one way") if sp else ""
         last = dstags.can_undo(ds)
         undo.text = f"Undo: {last}" if last else "Undo"
         undo.set_enabled(bool(last))
@@ -1154,6 +1166,7 @@ def tags_card(page, ds, redraw):
         state["rows"] = dstags.counts(ds)[1]
         show()
         redraw()
+        getattr(page, "refresh_checklist", lambda: None)()
 
     def pick(t):
         tag.value = t

@@ -6,7 +6,7 @@ The patterns are checked in order; the first one that matches wins, so the speci
 log line that matched (shown under the description, for the curious).
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import re
 
@@ -50,12 +50,12 @@ RULES = [
     ("CAPTION", r"caption file not found|captions? (are|is) missing|UnicodeDecodeError",
      "A caption file could not be read",
      "A caption is missing where the script needs one, or a caption file has characters the trainer cannot read.",
-     "Datasets › 8 Review lists pictures without a caption; save broken caption files again as UTF-8."),
+     "Datasets › Prepare › Review lists pictures without a caption; save broken caption files again as UTF-8."),
     ("IMAGE", r"cannot identify image file|PIL\.UnidentifiedImageError|image file is truncated|broken data stream|"
               r"Decompressed Data Too Large",
      "A picture is broken",
      "One of the pictures could not be opened (damaged, half downloaded, or not really a picture).",
-     "Run Datasets › 3 Usable scan: it finds broken files; move them to _reserve or delete them."),
+     "Run Datasets › Pick › Scan: it finds broken files; move them to _reserve or delete them."),
     ("GPUFAULT", r"HSA_STATUS_ERROR_MEMORY_FAULT|Memory access fault by GPU|Memory Fault Error|"
                  r"illegal memory access was encountered|hipErrorIllegalAddress",
      "The GPU crashed (memory access fault)",

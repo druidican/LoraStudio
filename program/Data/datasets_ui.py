@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -84,9 +84,21 @@ def bar_html(st) -> str:
     for n in dict((a, c) for a, _, c in F.STAGES)[cur]:
         on = " ds-tab-on" if n == step else ""
         tabs.append(f'<button class="ds-tab{on}" onclick="{send(f"step|{n}")}">{esc(F.STEP_TAB[n])}</button>')
-    return (f'<div class="ds-head"><div class="ds-head-l"><span class="ds-name">{esc(ds)}</span>'
+    return (f'<div class="ds-head"><div class="ds-head-l"><span class="ds-hname">{esc(ds)}</span>'
             f'<span class="ds-sub">{sub}</span></div><div class="ds-stages">{"".join(pills)}</div></div>'
             f'<div class="ds-tabs">{"".join(tabs)}</div>')
+
+
+def checklist_html(ds, step: int) -> str:
+    """Prepare's checklist, on top of each of its tabs: ✓ / ! / ○ per item; a click opens the tab that fixes it."""
+    items = []
+    for name, state, text, n in F.prepare_checklist(ds):
+        mark = {"done": "✓", "warn": "!", "optional": "✓"}.get(state, "○")
+        cls = {"done": "ok", "optional": "ok", "warn": "warn"}.get(state, "todo")
+        here = " ds-ck-here" if n == step else ""
+        items.append(f'<button class="ds-ck ds-ck-{cls}{here}" onclick="{send(f"step|{n}")}" title="{esc(text)}">'
+                     f'<span class="ds-ck-m">{mark}</span><span><b>{esc(name)}</b><small>{esc(text)}</small></span></button>')
+    return f'<div class="ds-cklist">{"".join(items)}</div>'
 
 
 # --------------------------------------------------------------------------- 1 Folder (New dataset)

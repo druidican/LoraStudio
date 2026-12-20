@@ -14,19 +14,19 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226b"
-VERSION = "1.221226b"
+__version__ = "1.221226c"
+VERSION = "1.221226c"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226b",
+    "version.py": "1.221226c",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226b",
     "program/Training/sd_script.py": "1.221226b",
     "program/Data/sd_prepare.py": "1.221226",
     "program/Training/sd_settings.py": "1.221126",
-    "program/Data/datasets_ui.py": "1.221226b",
-    "program/Data/dsflow.py": "1.221226b",
+    "program/Data/datasets_ui.py": "1.221226c",
+    "program/Data/dsflow.py": "1.221226c",
     "program/Data/facefind.py": "1.281126b",
     "program/Training/training_ui.py": "1.221226b",
     "program/Settings/settings_ui.py": "1.221226",
@@ -69,7 +69,7 @@ RELEASE: dict = {
     "program/UI/setup_page.py": "1.281126d",
     "program/UI/pg_home.py": "1.211226",
     "program/UI/pg_datasets.py": "1.221226b",
-    "program/UI/ds_steps.py": "1.221226b",
+    "program/UI/ds_steps.py": "1.221226c",
     "program/UI/ds_train.py": "1.221226b",
     "program/UI/ds_results.py": "1.271126c",
     "program/UI/ds_review.py": "1.271126c",
@@ -78,7 +78,7 @@ RELEASE: dict = {
     "program/Data/dsfiles.py": "0",
     "program/Data/dssort.py": "1.221226b",
     "program/Data/dsresize.py": "1.221226b",
-    "program/Data/dscaptions.py": "1.221226b",
+    "program/Data/dscaptions.py": "1.221226c",
     "program/Data/dsworn.py": "1.221226b",
     "program/Gallery/libcards.py": "1.221226",
     "program/Gallery/libpictures.py": "1.271126b",
@@ -108,21 +108,21 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226b",
+    "selftest.py": "1.221226c",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
-    "program/Training/failcodes.py": "1.281126d",
+    "program/Training/failcodes.py": "1.221226c",
     "program/Other/report.py": "1.131126c",
     "program/Other/troublezip.py": "1.211226",
-    "program/Data/dstags.py": "1.201226",
+    "program/Data/dstags.py": "1.221226c",
     "program/Other/manual.py": "1.131126c",
     "program/Settings/notice.py": "1.281126d",
     "program/Settings/venvcheck.py": "1.191126g",
     "program/Settings/features.py": "1.301126e",
     "program/Other/studio_css.py": "1.011126",
-    "program/Training/Lora_Datatypes.py": "1.301126e",
+    "program/Training/Lora_Datatypes.py": "1.221226c",
     "program/Training/Training_Recommendations.py": "1.301126e",
-    "program/Other/lora_studio.css": "1.221226b",
+    "program/Other/lora_studio.css": "1.221226c",
     "install.sh": "1.201226c",
     "start.sh": "1.281126d",
     "start-debug.sh": "1.201226c",
@@ -132,6 +132,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226c", "LoRA Studio 2, part 3: Prepare. Each Prepare tab starts with a checklist (watermarks, size, captions, tags spelled two ways, fixed features, review) with ✓ / ! / ○; a click opens the tab that deals with it. Review is laid out in three columns: the folder and checks, the picture you clicked with its captions above all the pictures, and the tags across the dataset on the right."),
     ("1.221226b", "LoRA Studio 2, part 2: a dataset page in four stages (Gather, Pick, Prepare, Train & review): pills at the top, the stage's parts as tabs under them, the four stages in the left menu. Pick opens on the picture wall with Pick the best (rough pass for big datasets, the sort, the detailed scan in one go; nothing moves until Confirm selection); the helpers sit in one fold under the pictures. Pictures are renamed to <dataset>_001, _002 … when a dataset is made, gets pictures or is opened; captions, untouched copies, close-ups, pins and the sort's notes follow (never while a training run uses it)."),
     ("1.221226", "LoRA Studio 2, part 1: a new dark studio look (one look, no light mode); four areas at the top (Home, Datasets, Collection, Settings); the Queue opens on the right from the activity pill at the top, on every page; Settings in five groups (Health, Folders and start, Trainers and models, Helpers, Care), each showing all its parts; Sort in the dataset list (last changed, name, stage, rating, pictures) and the Collection (last trained, name, status, rating, size)."),
     ("1.211226", "NaN: the troubleshooting zip of a run stopped for NaN now goes into the dataset folder (nan_reports/). With a Claude API key (Settings › AI helpers), Claude reads it by itself and writes the likely reason and the settings to change into the run log and next to the zip. When the same reason comes back for one LoRA type (3 runs or 2 datasets), Home offers the fix with one click (Use / Undo / Not now); new plans of that type then use it."),

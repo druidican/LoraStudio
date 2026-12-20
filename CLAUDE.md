@@ -341,7 +341,9 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
   stage's tabs (`step|n`); the left menu shows the 4 stages; Pick opens on Select (5) with `ds_steps.pick_card`
   (Pick the best = `dssort.sort_all`: rough sort when > ROUGH_FROM, sort, detailed scan; step 4 uses it too) and the
   Helpers expansion (detailed scan, gap fill, own pictures); `Data/dsrename.renumber` on every dataset open
-  (`pg_datasets.go`), texts say "Pick › Select" etc. instead of step numbers), 3 Prepare, 4 Train & review + removals, 5 Collection + manual pictures.
+  (`pg_datasets.go`), texts say "Pick › Select" etc. instead of step numbers), 3 Prepare (1.221226c, DONE:
+  `dsflow.prepare_checklist` → `datasets_ui.checklist_html` on top of tabs 6/7/8 (`ds_steps.checklist`,
+  `page.refresh_checklist`), `dstags.spellings`; Review in three columns: folder + checks | editor + pictures | tags), 4 Train & review + removals, 5 Collection + manual pictures.
 
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal

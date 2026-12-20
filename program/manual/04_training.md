@@ -50,7 +50,7 @@ wrong, what it means and what to do, in the queue, the top bar and on the run's 
 | **Not started: the text encoder does not fit MOSS-Image** | the W4A8 GPTQ text encoder and int8 files with input scales (some "uncensored" ones; sd-scripts stops with *Unexpected key(s) … input_scale*) work only in ComfyUI: pick `qwen3.5_9b_int8_convrot.safetensors` in Settings › Model files (*Download the missing model files* in Gather › Setup gets it) |
 | **The model does not fit this LoRA type** | pick the right base model for the type |
 | **No pictures to train on** | the repeat folder `<N>_<dataset name>` must hold the pictures |
-| **A picture is broken** | Datasets › 3 Usable scan finds it |
+| **A picture is broken** | Datasets › Pick › Scan finds it |
 | **The GPU could not be used** | Settings › Version › Check this machine |
 | **A program or Python package is missing** | check the venv in Settings › Trainers and GPU |
 | **The trainer does not know an option** | Datasets › 9 › *Check flags against my trainer* |

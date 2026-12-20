@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""The tags of a dataset's tag captions (Datasets › 8 Review, the card *Tags across the dataset*): every tag (each spelling
+"""The tags of a dataset's tag captions (Datasets › Prepare › Review, the card *Tags across the dataset*): every tag (each spelling
 apart) with the number of captions it is in, and changes across every caption at once: delete, rename, add (after the trigger word or
 at the end). Only the tag captions (the caption set of style "tags": IMG.txt or IMG.tags.txt); sentence captions are
 never touched. The trigger word (the first tag) is left out of the list and never changed. Every change is recorded
@@ -7,7 +7,7 @@ in UNDO (one entry per change, newest last; *Undo* takes them back one at a time
 (the safety copy in gui_logs/).
 """
 from __future__ import annotations
-__version__ = "1.201226"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import re
 from pathlib import Path
@@ -64,6 +64,15 @@ def counts(ds) -> tuple[str, list[tuple[str, int]], int]:
         for t in set(t for i, t in enumerate(tags) if not _is_trigger(tags, i, trig)):
             n[t] = n.get(t, 0) + 1
     return ext, sorted(n.items(), key=lambda r: (_key(r[0]), r[0])), len(caps)
+
+
+def spellings(ds) -> list[list[str]]:
+    """Tags spelled more than one way (blue_eyes / blue eyes / Blue eyes), each group most used first."""
+    _, rows, _ = counts(ds)
+    groups: dict = {}
+    for t, n in rows:
+        groups.setdefault(_key(t), []).append((n, t))
+    return [[t for _, t in sorted(g, reverse=True)] for g in groups.values() if len(g) > 1]
 
 
 def _write(ds, desc: str, changed: dict) -> None:

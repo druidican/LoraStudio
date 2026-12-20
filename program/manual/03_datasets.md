@@ -33,7 +33,7 @@ folder and moves the pictures in (*Create and continue*). Folders that already a
 
 The **dataset list** shows your datasets with their next step (Sort in the left menu); open one and it starts where
 you were. The left menu shows the four stages with their state (✓ done, ! needs a look).
-Step **1 Folder** shows every step in a list, and the dataset's folders (`10_name`, `_originals`, `model`, `log`). When one is missing (a
+**Gather › Folder** shows every part in a list, and the dataset's folders (`10_name`, `_originals`, `model`, `log`). When one is missing (a
 dataset made by hand, or a folder deleted), it is made as soon as you open the dataset, and the row says what was
 made; a new `_originals/` then holds copies of the pictures as they are now.
 
@@ -221,6 +221,12 @@ They are found through the LoRA page's *Pictures made with it* (scan your pictur
 A few that show what the dataset lacks (a side view, another outfit) help. Many teach the LoRA its own mistakes:
 when more than a quarter of the repeat folder is made by the LoRA, the card warns.
 
+## Prepare: the checklist
+
+Each Prepare tab starts with the **checklist**: Watermarks, Size, Captions, Tags (a tag spelled more than one way,
+such as `blue_eyes` and `blue eyes`), Fixed features (captions that still name one) and Review, each with ✓ done,
+! needs a look or ○ not yet, and a few words. Click an item to open the tab that deals with it.
+
 ## Prepare › Watermarks and size
 
 ![Prepare › Watermarks and size: watermarks first, then the size of each picture](img/step6.jpg)
@@ -251,7 +257,7 @@ model (Illustrious, NoobAI, Pony, Anima) that look fights the model: strange hal
 
 - **Kinds of pictures**: the sort (Pick › Sort) asks the LLM per picture whether it is a photo, a drawing, a 3D render or a
   painting. For datasets sorted before, **Check picture kinds** asks only that (quick); *Check them all again* asks
-  for every picture. The most common kind counts; when more than 1 in 5 are of another kind, 8 Review says so.
+  for every picture. The most common kind counts; when more than 1 in 5 are of another kind, Prepare › Review says so.
 - **Training adds words for that kind** behind every caption (the caption files stay as they are):
   Illustrious, NoobAI and Anima photos get `realistic, photorealistic, photo (medium)`, Pony photos `photo, realistic`
   (and no `source_anime` in front: Pony has no source word for photos), SDXL, FLUX, Z-Image and the other
@@ -321,19 +327,21 @@ puts the captions from before the last run back.
 
 ![Prepare › Review: every tag of the dataset with its count](img/step8_tags.jpg)
 
-The last look: pictures without a caption, captions without the trigger word first, very long captions. Click a
-picture to see and edit its caption, then *Save caption changes*.
+The last look, in three columns: on the left the folder and the checks (pictures without a caption, captions
+without the trigger word first, very long captions); in the middle the picture you clicked with its caption(s) to
+edit (*Save*) above all the pictures (*Problems first* or *All*); on the right the **tags across the dataset**.
 
 **Fixed features** (on top, when the dataset has them): captions that still name a fixed feature or one of its wrong
 words, for example written by hand or by an older caption run. *Take out* (one picture) or *Take them out everywhere*
-removes them (in sentences, the part of the sentence that names it); Prepare › Captions's *Undo last change* brings them back.
+removes them (in sentences, the part of the sentence that names it); the Captions tab's *Undo last change* brings them back.
 
-**Tags across the dataset** (under the pictures, when the dataset has tag captions): every tag of the tag captions
+**Tags across the dataset** (on the right, when the dataset has tag captions): every tag of the tag captions
 (IMG.txt, or IMG.tags.txt next to sentence captions) in alphabetical order, with the number of captions it is in. Each
-spelling is its own row, so `blue_eyes` next to `blue eyes` shows at once. Click a tag to pick it, or search the list.
+spelling is its own row, so `blue_eyes` next to `blue eyes` shows at once (and a line under the list names them).
+Click a tag to pick it, or search the list.
 
-- **Delete everywhere** takes the tag (or several, separated by commas) out of every caption.
-- **Rename everywhere** gives it the new name in every caption; a caption that already has the new name keeps it once.
+- **Delete** takes the tag (or several, separated by commas) out of every caption.
+- **Rename** gives it the new name in every caption; a caption that already has the new name keeps it once.
 - **Add to every caption** puts one or more tags *after the trigger word* or *at the end*, in every caption that does
   not have them yet.
 - **Undo** takes the changes back one at a time, newest first (the button says which).
@@ -373,7 +381,7 @@ script text** shows the script itself.
 
 **Quality words**: a **Pony** LoRA type (a subtype with Pony in its name) trains with `score_9, score_8_up,
 score_7_up` and the source word of your choice in front of every caption (not for photos: see *The look of the
-result* in 7 Captions), an **Illustrious** one with `masterpiece, best quality` behind
+result* in Prepare › Captions), an **Illustrious** one with `masterpiece, best quality` behind
 it, a **NoobAI-XL** one (EPS or V-pred) with `masterpiece, best quality, newest, absurdres, highres` in front of it.
 The launch script adds them while training (`--caption_prefix` / `--caption_suffix`, the caption files stay as
 they are; for Pony and NoobAI `--keep_tokens` keeps them and the trigger word in front), and new sample prompts get them too

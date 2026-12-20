@@ -21,7 +21,7 @@ State lives in <dataset>/.lsflow/: dataset.json (setup and step times), scan.jso
 resize.json. Nothing in there is needed by the trainers.
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -73,6 +73,47 @@ def stage_states(ds) -> dict:
     except OSError:
         trained = False
     out[4] = "done" if trained else "todo"
+    return out
+
+
+def prepare_checklist(ds) -> list[tuple[str, str, str, int]]:
+    """Prepare's checklist: [(name, state done|warn|todo, a few words, the step that fixes it)]."""
+    import dstags
+    st = step_states(ds)
+    m = meta(ds)
+    out = []
+    try:
+        import sdgui
+        found, pending = sdgui._marks_counts(ds)
+    except Exception:                                    # noqa: BLE001
+        found, pending = 0, 0
+    if m.get("wm_done") or m.get("wm_removed"):
+        out.append(("Watermarks", "done", "removed or checked", 6))
+    elif pending:
+        out.append(("Watermarks", "warn", f"{pending} not decided", 6))
+    else:
+        out.append(("Watermarks", "todo" if not found else "done", "not checked yet" if not found else "decided", 6))
+    s, t = st.get("resize", ("todo", ""))
+    out.append(("Size", s, t, 6))
+    s, t = st.get("tags", ("todo", ""))
+    out.append(("Captions", s, t, 7))
+    try:
+        sp = dstags.spellings(ds)
+    except Exception:                                    # noqa: BLE001
+        sp = []
+    if sp:
+        out.append(("Tags", "warn", f"{len(sp)} tag{'s' if len(sp) != 1 else ''} spelled two ways ({' / '.join(sp[0][:2])})", 8))
+    elif dstags.tag_ext(ds):
+        out.append(("Tags", "done", "one spelling each", 8))
+    try:
+        import fixedfeat
+        nfx = len(fixedfeat.check(ds))
+    except Exception:                                    # noqa: BLE001
+        nfx = 0
+    if nfx:
+        out.append(("Fixed features", "warn", f"{nfx} caption{'s' if nfx != 1 else ''} still name one", 8))
+    s, t = st.get("review", ("todo", ""))
+    out.append(("Review", s, t, 8))
     return out
 
 

@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226c"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1617,6 +1617,18 @@ def _rename():
         d = json.loads((root / F.FLOW_DIR / "sort.json").read_text())
         need(list(d["pics"]) == [str(rep / f"{name}_003.png")] and d["names"] == [f"{name}_004.jpg", "x.png"], d)
         need(R.renumber(name) == "", "renamed twice")
+        (rep / f"{name}_003.tags.txt").unlink()
+        (root / F.FLOW_DIR / "sort.json").unlink()              # the pretend sort above is not a real one
+        (rep / f"{name}_003.txt").write_text(f"{name}, blue_eyes\n")
+        (rep / f"{name}_004.txt").write_text(f"{name}, blue eyes, smile\n")
+        m = F.meta(name)
+        m["types"], m["trigger"] = ["illustrious"], name
+        F.meta_save(name, m)
+        import dstags
+        need(dstags.spellings(name) == [["blue eyes", "blue_eyes"]] or dstags.spellings(name) == [["blue_eyes", "blue eyes"]],
+             dstags.spellings(name))
+        ck = {n: st for n, st, _, _ in F.prepare_checklist(name)}
+        need(ck.get("Tags") == "warn" and "Review" in ck, ck)
         need(F.stage_of(5) == 2 and F.stage_of(12) == 4 and F.stage_home(name, 2) == 5, "stages")
     finally:
         shutil.rmtree(root, ignore_errors=True)
