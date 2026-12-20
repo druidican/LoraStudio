@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.191226"  # LoRA Studio version, see version.py
+__version__ = "1.201226"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -487,6 +487,49 @@ def _fixed():
         m["fixed"] = old or []
         F.meta_save(DS, m)
     return "tags, sentences, class word, step 8"
+
+
+@check("step 8: tags across the dataset (count, rename, add, delete, undo)")
+def _dstags():
+    import dsflow as F
+    import dstags
+    m = F.meta(DS)
+    keep = {k: m.get(k) for k in ("types", "trigger")}
+    files = [p.with_suffix(".txt") for p in F.images(DS)]
+    before = [f.read_text() for f in files]
+    try:
+        m["types"], m["trigger"] = ["illustrious"], "selftest_set"
+        F.meta_save(DS, m)
+        for i, f in enumerate(files):
+            f.write_text(f"selftest_set, a person, picture {i}\n")
+        files[0].write_text("selftest_set, a person, blue_eyes, red background\n")
+        files[1].write_text("selftest_set, blue eyes, a person\n")
+        ext, rows, n = dstags.counts(DS)
+        d = dict(rows)
+        need(ext == ".txt" and n == len(files) and "selftest_set" not in d, f"{ext} {n} {rows}")
+        need(d.get("blue_eyes") == 1 and d.get("blue eyes") == 1 and d.get("a person") == len(files), rows)
+        need([r[0] for r in rows] == sorted((r[0] for r in rows), key=lambda t: (t.replace("_", " ").lower(), t)), rows)
+        dstags.rename(DS, "blue_eyes", "blue eyes")
+        need(dict(dstags.counts(DS)[1]).get("blue eyes") == 2 and "blue_eyes" not in dict(dstags.counts(DS)[1]), "rename")
+        dstags.add(DS, "solo", "after")
+        dstags.add(DS, "simple background", "end")
+        first = files[2].read_text().strip()
+        need(first.startswith("selftest_set, solo, ") and first.endswith(", simple background"), first)
+        dstags.delete(DS, "a person, red background")
+        d = dict(dstags.counts(DS)[1])
+        need("a person" not in d and "red background" not in d and d.get("solo") == len(files), d)
+        for _ in range(4):
+            dstags.undo(DS)
+        need([f.read_text() for f in files][:2] == ["selftest_set, a person, blue_eyes, red background\n",
+                                                    "selftest_set, blue eyes, a person\n"], "undo")
+        need(dstags.undo(DS) == "Nothing to undo.", "undo empty")
+    finally:
+        for f, t in zip(files, before):
+            f.write_text(t)
+        m = F.meta(DS)
+        m.update(keep)
+        F.meta_save(DS, m)
+    return "spellings apart, rename, add after trigger / at end, delete, undo ×4"
 
 
 @check("review and export: the check at the end")

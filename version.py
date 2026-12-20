@@ -14,18 +14,18 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.191226"
-VERSION = "1.191226"
+__version__ = "1.201226"
+VERSION = "1.201226"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.281126d",
-    "version.py": "1.191226",
+    "version.py": "1.201226",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.191226",
     "program/Training/sd_script.py": "1.301126e",
     "program/Data/sd_prepare.py": "1.301126e",
     "program/Training/sd_settings.py": "1.221126",
-    "program/Data/datasets_ui.py": "1.291126",
+    "program/Data/datasets_ui.py": "1.201226",
     "program/Data/dsflow.py": "1.281126d",
     "program/Data/facefind.py": "1.281126b",
     "program/Training/training_ui.py": "1.301126",
@@ -69,7 +69,7 @@ RELEASE: dict = {
     "program/UI/setup_page.py": "1.281126d",
     "program/UI/pg_home.py": "1.271126",
     "program/UI/pg_datasets.py": "1.281126b",
-    "program/UI/ds_steps.py": "1.281126d",
+    "program/UI/ds_steps.py": "1.201226",
     "program/UI/ds_train.py": "1.241126",
     "program/UI/ds_results.py": "1.271126c",
     "program/UI/ds_review.py": "1.271126c",
@@ -108,12 +108,13 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.191226",
+    "selftest.py": "1.201226",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
     "program/Other/report.py": "1.131126c",
     "program/Other/troublezip.py": "1.191226",
+    "program/Data/dstags.py": "1.201226",
     "program/Other/manual.py": "1.131126c",
     "program/Settings/notice.py": "1.281126d",
     "program/Settings/venvcheck.py": "1.191126g",
@@ -127,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.201226", "Step 8 Review: Tags across the dataset — every tag of the tag captions in alphabetical order with its count; delete, rename or add a tag (after the trigger word or at the end) in every caption at once; Undo step by step."),
     ("1.191226", "NaN fix: sd-scripts' loss shown during training stays NaN for the rest of a run after even one bad step, so 1.151226 could stop a healthy run. LoRA Studio now reads the loss of each step in the training log: a few NaN steps and the run goes on (the log names them); NaN at 20 steps in a row or 5 in all stops the run and makes the troubleshooting zip. The save point advice uses the per-step loss too."),
     ("1.151226", "A run whose loss stays NaN for more than an epoch, or goes NaN five separate times, is stopped by itself, and everything needed to find out why is put into one zip (userdata/reports/nan_<run>.zip): the run log, the launch script, the loss log, the trainer's packages and versions, GPU and kernel messages, and a list of the dataset's pictures and captions. Tokens are removed."),
     ("1.141226", "A single NaN loss step no longer counts as a diverged run: sd-scripts shows an average over the last epoch, so one bad step kept it NaN for an epoch. LoRA Studio now waits; when the loss is normal again the run goes on, is not marked failed, and its later save points are offered. Still NaN after that = diverged, as before."),
@@ -329,6 +331,7 @@ PARTS = [
     ("program/Training/failcodes.py", "what went wrong in a failed run, in a few words"),
     ("program/Other/report.py", "Report for Claude"),
     ("program/Other/troublezip.py", "Troubleshooting zip of a run stopped for NaN"),
+    ("program/Data/dstags.py", "Tags across a dataset: counts, delete, rename, add"),
     ("program/Other/manual.py", "the manual (the ? button)"),
     ("program/Settings/notice.py", "the notice about sd-scripts / musubi-tuner (first page, once)"),
     ("program/Settings/venvcheck.py", "the training venv: PyTorch and its ROCm / CUDA parts belong together"),

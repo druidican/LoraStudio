@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.201226"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -1072,8 +1072,63 @@ def step8(page):
         page.go(step=9)
     page.on_pick, page.on_fix = pick, fix
     show.on_value_change(lambda: draw())
+    tags_card(page, ds, lambda: draw())
     ui.button("Continue to Train →", on_click=done).props("unelevated no-caps color=primary")
     draw()
+
+
+def tags_card(page, ds, redraw):
+    """Step 8: every tag of the tag captions with its count; delete, rename or add a tag in every caption (dstags)."""
+    import dstags
+    ext, rows, ncap = dstags.counts(ds)
+    if not ext:
+        return
+    state = {"rows": rows}
+    with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
+        title = ui.label("").classes("font-semibold")
+        note("Every tag of the tag captions (IMG" + ext + ") in alphabetical order, with the number of captions it is in. "
+             "Click a tag to pick it. Changes are made in every tag caption at once; the trigger word is never changed "
+             "and the sentence captions are not touched. Undo takes the changes back one at a time.")
+        with ui.row().classes("w-full no-wrap items-start gap-4"):
+            with ui.column().classes("w-96 flex-none gap-1"):
+                filt = ui.input("Search the tags").props("outlined dense clearable").classes("w-full")
+                lst = ui.html("", sanitize=False).classes("w-full")
+            with ui.column().classes("grow min-w-0 gap-2"):
+                with ui.row().classes("w-full items-center gap-2"):
+                    tag = ui.input("Tag (several: separate with commas to delete)").props("outlined dense").classes("grow")
+                    ui.button("Delete everywhere", on_click=lambda: act(dstags.delete(ds, tag.value or ""))) \
+                        .props("outline dense no-caps color=negative")
+                with ui.row().classes("w-full items-center gap-2"):
+                    newname = ui.input("New name").props("outlined dense").classes("grow")
+                    ui.button("Rename everywhere", on_click=lambda: act(dstags.rename(ds, tag.value or "", newname.value or ""))) \
+                        .props("outline dense no-caps")
+                with ui.row().classes("w-full items-center gap-2"):
+                    addt = ui.input("Tag(s) to add").props("outlined dense").classes("grow")
+                    where = ui.radio({"after": "after the trigger word", "end": "at the end"}, value="after").props("inline dense")
+                    ui.button("Add to every caption", on_click=lambda: act(dstags.add(ds, addt.value or "", where.value))) \
+                        .props("outline dense no-caps")
+                msg = ui.markdown("")
+                undo = ui.button("Undo", on_click=lambda: act(dstags.undo(ds))).props("outline dense no-caps")
+
+    def show():
+        title.text = f"Tags across the dataset: {len(state['rows'])} tags in {ncap} captions"
+        lst.content = V.tags_html(state["rows"], filt.value or "")
+        last = dstags.can_undo(ds)
+        undo.text = f"Undo: {last}" if last else "Undo"
+        undo.set_enabled(bool(last))
+
+    def act(text):
+        msg.content = text
+        state["rows"] = dstags.counts(ds)[1]
+        show()
+        redraw()
+
+    def pick(t):
+        tag.value = t
+        newname.value = t
+    page.on_tagpick = pick
+    filt.on_value_change(lambda: show())
+    show()
 
 
 def fixed_check_card(page, ds, redraw):

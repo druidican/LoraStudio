@@ -309,12 +309,26 @@ puts the captions from before the last run back.
 
 ![Step 8: the folder, the checks and every picture with its caption](img/step8.jpg)
 
+![Step 8: every tag of the dataset with its count](img/step8_tags.jpg)
+
 The last look: pictures without a caption, captions without the trigger word first, very long captions. Click a
 picture to see and edit its caption, then *Save caption changes*.
 
 **Fixed features** (on top, when the dataset has them): captions that still name a fixed feature or one of its wrong
 words, for example written by hand or by an older caption run. *Take out* (one picture) or *Take them out everywhere*
 removes them (in sentences, the part of the sentence that names it); step 7's *Undo last change* brings them back.
+
+**Tags across the dataset** (under the pictures, when the dataset has tag captions): every tag of the tag captions
+(IMG.txt, or IMG.tags.txt next to sentence captions) in alphabetical order, with the number of captions it is in. Each
+spelling is its own row, so `blue_eyes` next to `blue eyes` shows at once. Click a tag to pick it, or search the list.
+
+- **Delete everywhere** takes the tag (or several, separated by commas) out of every caption.
+- **Rename everywhere** gives it the new name in every caption; a caption that already has the new name keeps it once.
+- **Add to every caption** puts one or more tags *after the trigger word* or *at the end*, in every caption that does
+  not have them yet.
+- **Undo** takes the changes back one at a time, newest first (the button says which).
+
+The trigger word is never changed, and the sentence captions are not touched.
 
 ## 9 · Train (the Train part)
 

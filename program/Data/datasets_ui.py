@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.291126"  # LoRA Studio version, see version.py
+__version__ = "1.201226"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -474,6 +474,20 @@ REC_TEXT = {
 def s7_rec_html(purpose) -> str:
     t, body = REC_TEXT.get(purpose, REC_TEXT["character"])
     return f'<div class="ls-card ds-rec"><span class="rs-label">RECOMMENDED FOR A {t.upper()} LORA</span><div>{body}</div></div>'
+
+
+def tags_html(rows, filt: str = "") -> str:
+    """Datasets › 8: every tag of the tag captions with its count, alphabetical; a click picks it (tagpick|tag)."""
+    f = (filt or "").strip().lower()
+    shown = [(t, n) for t, n in rows if not f or f in t.lower()]
+    if not shown:
+        return "<div class='ls-note'>" + ("No tag matches." if rows else "No tag captions yet (step 7).") + "</div>"
+    items = "".join(f'<div class="ds-tagrow" onclick="{send("tagpick|" + t)}"><span>{esc(t)}</span><b>{n}</b></div>'
+                    for t, n in shown)
+    return ('<style>.ds-tagbox{max-height:420px;overflow:auto;border:1px solid var(--ls-line,#ddd);border-radius:6px}'
+            '.ds-tagrow{display:flex;justify-content:space-between;gap:8px;padding:2px 8px;cursor:pointer}'
+            '.ds-tagrow:hover{background:rgba(127,127,127,.15)}.ds-tagrow b{opacity:.7;font-weight:600}</style>'
+            f'<div class="ds-tagbox">{items}</div>')
 
 
 def s8_render(ds, show="Problems first"):
