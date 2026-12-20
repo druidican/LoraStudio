@@ -121,8 +121,8 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   `changed` show it. Pages draw their menu in `draw_menu()` (counts, active item, ✓ / ! states). The top tabs stay.
   Datasets: search + filters + the dataset list as a grid (`.ds-egrid`); an open dataset shows its steps (step 1 is the
   overview of all steps) and Train / Results / LoRA. Collection: search, Pictures / Status / Insights / Maintenance,
-  the filters and an open LoRA page's parts (`tab_panels` without tab bars). Settings: the groups + search. Queue:
-  counts and Start. Home: the cards and Continue. The old stepper, part bar and sub-tab bars are gone.
+  the filters and an open LoRA page's parts (`tab_panels` without tab bars). Settings: the five groups. Home: the cards
+  and Continue. The old stepper, part bar and sub-tab bars are gone.
 - **The dataset page**: five parts: Prepare (steps 1-8, reopens at `prep`), Train (step 9,
   `UI/ds_train.py`), Results (`UI/ds_results.py`), Review and export (step 12) and LoRA (cards → `lsOpenLora`).
   ds_box actions `part|`, `dspart|ds|n` (Collection tiles), `run|log` and `review|log` (status strip, Home).
@@ -330,6 +330,13 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
   Insights. KEEP the phone page (owner checks training on it). NEW: sort in Datasets and Collection (name, last
   changed/trained, stage/status, rating, size); pictures renamed `<dataset>_001` … for new imports, existing datasets
   and pictures found later, when the dataset opens, never while a run uses it (captions, pins, .lsflow caches follow).
+  Release order: 1 look + areas (1.221226, DONE: theme.css dark only via `ui.dark_mode(True)` + `ui.colors`, the theme
+  is a plain <style> in the head because NiceGUI's add_css layer loses to Quasar's !important (text on amber buttons is
+  coloured on `.q-btn__content`); header = logo, 4 tabs, `shell._activity` pill + machine meters, ?, power; the Queue
+  is `shell.qdrawer` (right drawer, `shell.go("queue")` / `open_queue`, pg_queue without a menu, ticks only when open);
+  Settings = `settings_ui.NAV` five groups `g_*`, a group shows all its panels, a panel key scrolls to it; Sort in
+  the dataset list (`pg_datasets.SORTS`, remembered in user storage) and the Collection (`render_gallery` sort)),
+  2 stages Gather + Pick + renaming, 3 Prepare, 4 Train & review + removals, 5 Collection + manual pictures.
 
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal

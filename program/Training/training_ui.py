@@ -8,7 +8,7 @@ Results  every finished run from the run logs, newest first. Opening one shows t
          its log. TensorBoard is tucked away in a fold-out there.
 """
 from __future__ import annotations
-__version__ = "1.301126"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -770,7 +770,7 @@ def run_again(state):
         return "The launch script of this run no longer exists."
     with sdqueue.QLOCK:
         sdqueue.QUEUE["items"].append({"path": state["script"], "resume": "", "state": "queued", "note": ""})
-    return "Added to the queue (the Queue tab)."
+    return "Added to the queue (the activity pill at the top opens it)."
 
 
 # --------------------------------------------------------------------------- the pages

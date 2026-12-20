@@ -1,8 +1,8 @@
 # Training: the Queue
 
-The **Queue** tab lists one launch script per dataset and LoRA type, with when it last ran and how. Tick several and
+The **training queue** opens on the right when you click the activity pill at the top (on every page). It lists one launch script per dataset and LoRA type, with when it last ran and how. Tick several and
 *Add the ticked to the queue*, or press *Add* on one. *Start queue* trains them one after the other. (A dataset page's
-Train part can put a script in the queue and start it in one go.) When a run ends, the status strip says so; click it
+Train part can put a script in the queue and start it in one go.) When a run ends, the activity pill says so; click it
 to open that run's Review and export (its test pictures; a failed run opens in Results).
 
 ![The Queue: the launch scripts and the queue](img/run.jpg)

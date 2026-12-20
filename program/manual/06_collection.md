@@ -18,7 +18,7 @@ that LoRA page directly.
   *Only with preview picture*, *Favorites only*.
 - **Pictures / Status**: the tiles, or a list with the warnings and problems of the LoRA files themselves.
 - **Select**: tick tiles (or *Select all shown*), then *✓ Mark Completed* or *Mark not completed*. **Completed** marks a
-  version as finished: its launch script is hidden in the Queue. A new version starts unmarked. *Delete…* removes the
+  version as finished: its launch script is hidden in the queue. A new version starts unmarked. *Delete…* removes the
   selected LoRAs (see *Deleting a LoRA* below).
 - *Rescan folders* reads your LoRA folders again (new or removed files).
 

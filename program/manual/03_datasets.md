@@ -416,5 +416,5 @@ Z-Image …) always train on their own set.
 **Save as new version** writes `pipILLV1.sh`, the next one `pipILLV2.sh`; older scripts move to `_old_runs/`.
 **Save and add to the queue** saves the open script (or saves it as its new version when none is open) and puts it in
 the queue. With *Start the queue when nothing is training* ticked (remembered), training starts at once and the status
-strip at the top follows it; otherwise the **Queue** tab starts the queue. The card *This dataset in the queue*
+strip at the top follows it; otherwise the training queue (the activity pill at the top) starts it. The card *This dataset in the queue*
 at the bottom shows its queue items and its last runs (a click opens the run in Results).

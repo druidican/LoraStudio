@@ -265,7 +265,6 @@ How the Collection looks and how it tells which base model a LoRA was trained on
 - **Colour the Collection cards by purpose**: a border and a label in the colour of the purpose (character, art
   style, object, worn item, action / pose, concept). Pick the colours and press *Save colours*; *Default colours* goes back; off
   keeps every card white.
-- The moon button at the top right of every page switches between dark and light.
 
 ## Backup, Updates and Version
 

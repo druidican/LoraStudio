@@ -8,7 +8,7 @@ that send an event back here (emitEvent): a tile opens its dataset page, a type 
 Select mode is kept in the browser (picked cards get the class ll-picked) and read when a button needs it.
 """
 from __future__ import annotations
-__version__ = "1.201226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 from nicegui import run, ui
 
@@ -54,7 +54,7 @@ window.llToggle = function(gid, btn){
 class Collection:
     def __init__(self, shell):
         self.shell = shell
-        self.f = {"search": "", "base": "All", "sort": "Newest first", "only_preview": False, "favorites": False,
+        self.f = {"search": "", "base": "All", "sort": "Last trained", "only_preview": False, "favorites": False,
                   "look": "Pictures", "status": ["Warnings", "Problems"], "group": "Character"}
         self.tabs = None
         self.view = None
@@ -152,8 +152,8 @@ class Collection:
                 self.base_dd = ui.select(["All"] + LIB.base_names(), value="All", label="Base model",
                                          on_change=lambda e: self.set(base=e.value)).props("outlined dense") \
                     .classes("w-full")
-                ui.radio(["Newest first", "Name"], value="Newest first",
-                         on_change=lambda e: self.set(sort=e.value)).props("dense")
+                ui.select(["Last trained", "Name", "Status", "Rating", "Size"], value="Last trained", label="Sort",
+                          on_change=lambda e: self.set(sort=e.value)).props("outlined dense").classes("w-full")
                 ui.checkbox("Only with preview picture", on_change=lambda e: self.set(only_preview=e.value)).props("dense")
                 ui.checkbox("Favorites only", on_change=lambda e: self.set(favorites=e.value)).props("dense")
                 with ui.column().classes("gap-1") as self.status_box:

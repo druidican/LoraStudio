@@ -11,7 +11,7 @@ listed in civitai.customImages). The dataset's own LoRA card gets the same data;
 Every step is checked at the end. The page is program/UI/ds_review.py.
 """
 from __future__ import annotations
-__version__ = "1.271126c"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -302,7 +302,7 @@ def export(log: str, label: str, form: dict, say=None) -> list[tuple[str, str, s
     if lo is not None and form.get("done"):
         msg = lorapage.set_done(lo.key, True)
         steps.append(("✔" if msg else "!", f"{info['type']} {info.get('version', '')} marked Completed".replace("  ", " "),
-                      "its launch script is hidden in the Queue" if msg else "this LoRA has no dataset"))
+                      "its launch script is hidden in the queue" if msg else "this LoRA has no dataset"))
     try:
         LL.LIB.scan()
     except Exception:                                    # noqa: BLE001

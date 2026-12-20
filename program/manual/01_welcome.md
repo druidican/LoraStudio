@@ -6,22 +6,24 @@ Everything you see here (pictures, runs, losses) is made-up test data.
 
 ![The whole way, from pictures to a LoRA in the Collection](img/workflow.jpg)
 
-## The tabs
+## The four areas
 
-| Tab | What it is for |
+LoRA Studio has one dark look and four areas at the top; the training queue opens from the activity pill next to
+them.
+
+| Area | What it is for |
 |---|---|
 | **Home** | The start page: what you just trained (with its test pictures), what is training now, what needs a look (setup, datasets, LoRA files), the last results and the datasets you worked on last |
 | **Datasets** | Your datasets (+ New dataset). Each dataset has its own page with four parts, chosen in the left menu: **Prepare** (steps 1-8, from a folder of pictures to captions), **Train** (the launch script and its place in the queue), **Results** (its runs: what to try first, comparing versions, your rating) and **LoRA** (its LoRA files) |
-| **Queue** | All launch scripts, the queue and the run that is training now |
 | **Collection** | Your finished LoRAs: one tile per dataset (a click opens the dataset page's LoRA part), the LoRA page with versions, pictures made with it, its training data; Insights (what your own runs say); Maintenance (sync with LoRA Manager) |
-| **Settings** | Folders, model files, trainers and GPU, the LLM, ComfyUI, backups, updates, version |
+| **Settings** | Five groups: **Health** (everything LoRA Studio needs, in one list), **Folders and start**, **Trainers and models**, **Helpers** (the local LLM, Claude, ComfyUI test pictures) and **Care** (backup, updates, version). A group shows all its parts one under the other |
 
 ## The left menu
 
-Each tab has its own menu on the left: on Home the cards of the page and where you left off; on Datasets a search,
-the filters and, for an open dataset, its steps (✓ done, ! needs a look) and its Train, Results and LoRA parts; on Queue
-the counts and Start; on Collection the search, Pictures / Status / Insights / Maintenance, the filters and the parts
-of an open LoRA page; on Settings the groups, with a search. **Fold in** at the bottom folds the menu to a strip of
+Each area has its own menu on the left: on Home the cards of the page and where you left off; on Datasets a search,
+the filters, **Sort** (last changed, name, stage, rating, number of pictures) and, for an open dataset, its steps (✓ done, ! needs a look) and its Train, Results and LoRA parts; on Collection the search, Pictures / Status / Insights / Maintenance, the
+filters (with **Sort**: last trained, name, status, rating, size) and the parts of an open LoRA page; on Settings the
+five groups, with a count of what needs a look. **Fold in** at the bottom folds the menu to a strip of
 icons (hover one for its name; the search icon folds it out again); the browser remembers it.
 
 **?** at the top right opens this manual at the chapter of the page you are on, with all chapters on the left; *Close* takes you back to where you were.
@@ -30,15 +32,14 @@ icons (hover one for its name; the search icon folds it out again); the browser 
 
 ![The status bar](img/topbar.jpg)
 
-It is the same on every page: what is training now (step, loss, time left), how busy the GPU, CPU and RAM are (AMD:
+It is the same on every page. The **activity pill** shows what is training now (step, loss, time left), how busy the GPU, CPU and RAM are (AMD:
 from `amd-smi` with ROCm 10 and newer, `rocm-smi` before; NVIDIA: `nvidia-smi`), and
 which LLM model sits in video memory (Settings › AI helpers starts and stops it). When a run ends it says so, with
-the save point to try first, or what went wrong. Click it to go to the queue, or to the finished run in its dataset's
-Results.
+the save point to try first, or what went wrong. Click the pill to open the **training queue** on the right (the launch scripts, the queue, the run
+that is training now), or after a run its Review and export (a failed run: why it failed). On a narrow window the
+GPU, CPU and RAM meters are hidden.
 
-Three buttons sit at the top right of every page:
-
-- **Moon**: dark or light.
+Two buttons sit at the top right of every page:
 - **?**: this manual, at the chapter of the page you are on.
 - **⏻ Shut down**: stops LoRA Studio after asking. While a training run or the queue is running, it says so and stops
   the run first, like *Stop now* (the save points written so far stay). Start it again from the applications menu

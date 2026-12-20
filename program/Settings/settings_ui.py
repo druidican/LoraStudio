@@ -11,7 +11,7 @@ The Health check lists what is set and working, what needs a look and what is mi
 opens the panel where it is fixed.
 """
 from __future__ import annotations
-__version__ = "1.291126"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -21,22 +21,24 @@ import time
 from pathlib import Path
 
 
-NAV = [                                       # grouped like the work: start, datasets, training, results, collection
-    ("", [("health", "Health check")]),
-    ("START", [("start", "Start and network"), ("folders", "Folders"), ("find", "Find on this computer")]),
-    ("DATASETS", [("ai", "AI helpers")]),
-    ("TRAINING", [("trainers", "Trainers and GPU"), ("models", "Model files"), ("speed", "Speed test")]),
-    ("RESULTS", [("comfy", "Test pictures (ComfyUI)")]),
-    ("COLLECTION", [("look", "Look and base models")]),
-    ("CARE", [("backup", "Backup"), ("updates", "Updates"), ("version", "Version")]),
+NAV = [                                       # five groups (LoRA Studio 2, 1.221226); each opens its panels together
+    ("g_health", "Health", "everything LoRA Studio needs, in one list", [("health", "Health check")]),
+    ("g_start", "Folders and start", "datasets, LoRAs, models, port, login, look",
+     [("start", "Start and network"), ("folders", "Folders"), ("find", "Find on this computer"),
+      ("look", "Look and base models")]),
+    ("g_train", "Trainers and models", "sd-scripts, musubi, PyTorch, GPU, model files",
+     [("trainers", "Trainers and GPU"), ("models", "Model files"), ("speed", "Speed test")]),
+    ("g_help", "Helpers", "local LLM, Claude, ComfyUI test pictures", [("ai", "AI helpers"), ("comfy", "Test pictures (ComfyUI)")]),
+    ("g_care", "Care", "backup, updates, version", [("backup", "Backup"), ("updates", "Updates"), ("version", "Version")]),
 ]
-KEYS = [k for _, items in NAV for k, _ in items]
+KEYS = [k for _, _, _, items in NAV for k, _ in items]
+GROUP_OF = {k: g for g, _, _, items in NAV for k, _ in items}
 NAV_PART = {"ai": "ollama", "trainers": "sd_scripts"}       # greyed with "(… missing)" when that part is not installed
 
 
 def nav_label(key: str) -> str:
     import features as FT
-    label = dict(i for _, it in NAV for i in it)[key]
+    label = dict(i for _, _, _, it in NAV for i in it)[key]
     return FT.label(label, NAV_PART[key]) if key in NAV_PART else label
 
 

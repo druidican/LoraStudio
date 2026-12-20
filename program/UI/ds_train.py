@@ -3,7 +3,7 @@
 saving and the queue. The script logic is sd_script.py (cs_* return what changed as a dict); the plan and the
 settings table are datasets_ui (calc, apply_settings, SETTINGS)."""
 from __future__ import annotations
-__version__ = "1.241126"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 from pathlib import Path
 
@@ -255,7 +255,7 @@ class Train:
                 out += " Training starts now: the status strip at the top follows it."
         else:
             waiting = sum(1 for i in sdqueue.QUEUE["items"] if i["state"] == "queued")
-            out += f" {waiting} waiting; the Queue tab starts the queue."
+            out += f" {waiting} waiting; the queue (the activity pill at the top) starts it."
         self.w_msg.content = out
         self.w_queue.content = V.queue_card(self.ds)
 

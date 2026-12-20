@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.301126g"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import contextlib
 import json
@@ -968,7 +968,7 @@ def free_memory(url=None):
         pass
 
 
-NOW: dict = {}      # what is being made right now (the Queue page and the status strip show it)
+NOW: dict = {}      # what is being made right now (the queue drawer and the activity pill show it)
 
 
 def now_text() -> str:

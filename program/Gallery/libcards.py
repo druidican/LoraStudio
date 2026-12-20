@@ -4,7 +4,7 @@
 the CSS of all of them (added to the page by shell.py). The data comes from lora_library.py (LIB).
 """
 from __future__ import annotations
-__version__ = "1.201226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -253,9 +253,25 @@ def render_gallery(lib: LL.Library, search: str, base: str, sort: str, only_prev
             continue
         tiles.append((key, members, top, pic_src, mtime(hits[0])))
 
-    if sort == "Name" or sort == "Character":
+    def size(t):
+        total = 0
+        for l in t[1]:
+            for f in (l.path, l.dataset_path):
+                try:
+                    total += f.stat().st_size if f is not None else 0
+                except OSError:
+                    pass
+        return total
+    if sort in ("Name", "Character"):
         tiles.sort(key=lambda t: t[2].dataset.name.lower())
-    else:
+    elif sort == "Status":                               # problems first, then warnings, then Completed last
+        tiles.sort(key=lambda t: (-max(LL.STATUS_ORDER[l.status] for l in t[1]), LL.is_completed(t[2]),
+                                  t[2].dataset.name.lower()))
+    elif sort == "Rating":
+        tiles.sort(key=lambda t: (-max(int(lib.overrides(l.key).get("rating") or 0) for l in t[1]), -t[4]))
+    elif sort == "Size":
+        tiles.sort(key=size, reverse=True)
+    else:                                                # Last trained (the newest file)
         tiles.sort(key=lambda t: t[4], reverse=True)
 
     pc = purpose_colors(lib)

@@ -8,7 +8,7 @@ Pictures, grids and lists are drawn as HTML by datasets_ui's renderers; their cl
 (route). What each step does to the dataset folder is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.281126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -149,8 +149,34 @@ class Datasets:
         step = s.get("prep") if s.get("prep_ds") == ds and s.get("prep") else min(F.next_step(ds), 8)
         self.go(view="flow", mode="edit", ds=ds, step=int(step))
 
+    SORTS = ["Last changed", "Name", "Stage", "Rating", "Pictures"]
+
+    def sort_rows(self, rows: list, how: str) -> list:
+        """The dataset list in the chosen order (Datasets › Sort)."""
+        import lora_library as LL
+
+        def changed(r):
+            try:
+                root = dsfiles.lora_path(r["ds"])
+                return max([root.stat().st_mtime] + [p.stat().st_mtime for p in root.iterdir() if p.is_dir()])
+            except OSError:
+                return 0
+
+        def rating(r):
+            name = r["ds"].lower()
+            return max([int(LL.LIB.overrides(l.key).get("rating") or 0) for l in LL.LIB.loras.values()
+                        if l.dataset is not None and l.dataset.name.lower() == name] or [0])
+        key = {"Name": (lambda r: r["ds"].lower(), False), "Stage": (lambda r: r["next"], True),
+               "Rating": (rating, True), "Pictures": (lambda r: r["n"], True)}.get(how, (changed, True))
+        return sorted(rows, key=key[0], reverse=key[1])
+
     def draw_list(self):
-        rows = F.overview(dsfiles.list_lora_dirs())
+        rows = self.sort_rows(F.overview(dsfiles.list_lora_dirs()), self.m_sort.value)
+        try:
+            from nicegui import app
+            app.storage.user["ds_sort"] = self.m_sort.value
+        except Exception:                                # noqa: BLE001
+            pass
         find = (self.m_find.value or "").strip().lower()
         only_new = self.m_new.value
         out = []
@@ -212,6 +238,15 @@ class Datasets:
                 SM.header("Show")
                 with ui.column().classes("ls-mfilters gap-0 q-mini-drawer-hide"):
                     self.m_new = ui.checkbox("Only not trained yet", on_change=lambda: self.draw_list()).props("dense")
+                SM.header("Sort")
+                with ui.column().classes("ls-mfilters gap-0 q-mini-drawer-hide"):
+                    from nicegui import app
+                    try:
+                        was = app.storage.user.get("ds_sort", "Last changed")
+                    except Exception:                    # noqa: BLE001
+                        was = "Last changed"
+                    self.m_sort = ui.select(self.SORTS, value=was if was in self.SORTS else "Last changed",
+                                            on_change=lambda: self.draw_list()).props("dense outlined").classes("w-full")
             with ui.column().classes("w-full gap-0") as self.m_ds:
                 self.m_card = ui.html("", sanitize=False).classes("ls-mcard")
                 SM.header("Prepare")

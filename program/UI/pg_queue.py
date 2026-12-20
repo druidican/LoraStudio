@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Queue: the launch scripts, the queue and the run that is training now.
+"""The queue drawer (opened from the header's activity pill): the launch scripts, the queue and the run that is
+training now.
 
 The lists are drawn by training_ui (scripts_html, queue_html) and sdgui (stage, progress, loss); their buttons send
 ls_tr_box events (lsSend) that tr_action handles. Two timers keep the queue and the live run current; each only
 changes what changed.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import json
 
@@ -49,40 +50,9 @@ class Queue:
         self.set_html(self.queue, "queue", q)
         self.msg.text = msg
 
-    # ------------------------------------------------------------------ the left menu
-    def build_menu(self):
-        import sidemenu as SM
-
-        def jump(a):
-            return lambda: ui.run_javascript(f"document.getElementById('{a}')?.scrollIntoView({{behavior:'smooth',block:'start'}})")
-        with self.shell.menu.section("queue"):
-            SM.header("Queue")
-            self.m = {"running": SM.Item("play_arrow", "Running", on_click=jump("q_live")),
-                      "queued": SM.Item("hourglass_empty", "Waiting", on_click=jump("tr_queue")),
-                      "done": SM.Item("check_circle", "Done", on_click=jump("tr_queue")),
-                      "failed": SM.Item("error", "Failed", on_click=jump("tr_queue"))}
-            SM.header("Add")
-            SM.Item("description", "Launch scripts", on_click=jump("tr_scripts"))
-            SM.header("Controls")
-            self.m_start = SM.Item("play_circle", "Start the queue",
-                                   on_click=lambda: (T.start_queue(sdqueue.QUEUE.get("stop_on_fail", True)), self.draw_lists()))
-            self.m_after = SM.Item("stop_circle", "Stop after this run", on_click=sdqueue.queue_stop_after_current)
-
-    def draw_menu(self):
-        items = sdqueue.QUEUE["items"]
-        n = {k: sum(1 for i in items if i.get("state") == k) for k in ("queued", "done")}
-        n["failed"] = sum(1 for i in items if i.get("state") in ("failed", "stopped"))
-        n["running"] = 1 if sg.RUN.running() else 0
-        for k, it in self.m.items():
-            it.set_right(str(n[k]))
-        self.m["running"].active(bool(n["running"]))
-        self.m["failed"].set_icon("error", "warn" if n["failed"] else "")
-        self.m["done"].set_icon("check_circle", "ok" if n["done"] else "")
-        self.m_start.show(bool(n["queued"]) and not sdqueue.QUEUE.get("running") and not n["running"])
-        self.m_after.show(bool(sdqueue.QUEUE.get("running")) and not sdqueue.QUEUE.get("stop_flag"))
-
     def tick(self):
-        self.draw_menu()
+        if not self.shell.qdrawer.value:                 # closed: nothing to redraw
+            return
         self.set_html(self.queue, "queue", T.queue_html())
         import comfytest as CT
         now = dict(CT.NOW)
@@ -112,7 +82,6 @@ class Queue:
         self.draw_lists()
 
     def build(self):
-        self.build_menu()
         trains = FT.have("sd_scripts") or FT.have("musubi")
         with ui.column().classes("ls-page gap-3"):
             if not trains:

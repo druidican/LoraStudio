@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""The frame around every page: the header (logo, tabs, ?, dark/light), the status strip, the left menu (sidemenu.py:
-each page fills shell.menu.section(<its key>)) and the tab panels.
+"""The frame around every page: the header (logo, the four areas, the activity pill, the machine, ?, power), the left
+menu (sidemenu.py: each page fills shell.menu.section(<its key>)), the tab panels and the queue drawer on the right.
 
 Each page is a module program/UI/pg_<key>.py with build(shell) -> an object (or None) that may have on_show(**kw): called when
 the page is opened with shell.go(key, **kw), e.g. shell.go("datasets", ds="pip", part="results").
-The status strip is redrawn by a timer only when its text changed.
+The activity pill shows the training run (or the queue's state) and opens the queue drawer (pg_queue.py); shell.go("queue")
+opens it too. It is redrawn by a timer only when its text changed. LoRA Studio 2 (1.221226) is dark only.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 
 import importlib
 from pathlib import Path
@@ -17,8 +18,9 @@ from nicegui import app, ui
 import lspaths
 import version
 
-PAGES = [("home", "Home"), ("datasets", "Datasets"), ("queue", "Queue"), ("collection", "Collection"),
-         ("settings", "Settings")]
+PAGES = [("home", "Home"), ("datasets", "Datasets"), ("collection", "Collection"), ("settings", "Settings")]
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?'
+         'family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">')
 CSS = (Path(__file__).with_name("theme.css")).read_text(encoding="utf-8")
 
 
@@ -26,11 +28,19 @@ class Shell:
     def __init__(self):
         self.tabs = None
         self.pages: dict[str, object] = {}
-        self.dark = None
+        self.queue = None
+        self.qdrawer = None
         self._going = False
 
+    def open_queue(self, **kw):
+        self.qdrawer.show()
+        if self.queue is not None:
+            self.queue.on_show(**kw)
+
     def go(self, key: str, **kw):
-        """Open a page (and tell it what to show)."""
+        """Open a page (and tell it what to show); "queue" opens the queue drawer."""
+        if key == "queue":
+            return self.open_queue(**kw)
         self._going = True
         self.tabs.value = key
         self._going = False
@@ -49,12 +59,14 @@ class Shell:
             page.on_show()
 
 
-def _strip(shell: Shell):
+def _activity(shell: Shell):
+    """The pill in the header: what is training (or the queue's state); a click opens the queue, or after a run its
+    Review and export (a failed run: why it failed)."""
     import statusbar
-    box = ui.element("div").classes("ls-strip ls-st-idle")
+    box = ui.element("div").classes("ls-act ls-st-idle")
     with box:
         run = ui.label("").classes("ls-run")
-        machine = ui.html("", sanitize=False).classes("ls-machine")
+    machine = ui.html("", sanitize=False).classes("ls-machine")
     last = {"run": None, "machine": None, "state": None, "log": ""}
 
     def tick():
@@ -79,9 +91,9 @@ def _strip(shell: Shell):
         elif last["log"]:
             shell.go("datasets", run=last["log"])        # a failed run: its result
         else:
-            shell.go("queue")
-    run.on("click", click)
-    run.tooltip("Open the queue, or after a run: Review and export (its test pictures), or why it failed")
+            shell.open_queue()
+    box.on("click", click)
+    box.tooltip("The training queue; after a run: its test pictures (Review and export), or why it failed")
     tick()
     ui.timer(1.5, tick)
 
@@ -95,7 +107,7 @@ def build_page():
     import sdgui
     ui.add_head_html(f"<style>{sdgui.CSS}</style>")       # the queue, run and results parts
     ui.add_head_html(f"<style>{studio_css.CSS}</style>")  # the shared page parts (+ your userdata/custom.css)
-    ui.add_css(CSS)
+    ui.add_head_html(f"<style>{CSS}</style>")
     # the older page parts (lora_library's cards) colour themselves with body.dark; NiceGUI sets body--dark
     ui.add_body_html("<script>(function(){var b=document.body;var f=function(){b.classList.toggle('dark',"
                      "b.classList.contains('body--dark'));};new MutationObserver(f).observe(b,{attributes:true,"
@@ -110,30 +122,28 @@ def build_page():
     notify.SHOW = lambda msg, kind: ui.notify(msg, type="warning" if kind == "warning" else "info")
     ui.on("ls_go", lambda e: shell.go("datasets", run=e.args[4:]) if str(e.args).startswith("run|")
           else shell.go(str(e.args)))
-    shell.dark = ui.dark_mode(app.storage.user.get("dark", False))
-    with ui.header(elevated=False).classes("ls-header column gap-0 p-0"):
-        with ui.row().classes("w-full items-center gap-3 px-4 pt-2 no-wrap"):
-            logo = lspaths.PROG / "logo" / "lorastudio_logo_80.png"
-            if logo.is_file():
-                ui.image(lspaths.file_url(logo)).classes("ls-logo")
-            ui.label("LoRA Studio").classes("ls-title")
-            ui.label(version.VERSION).classes("ls-ver")
-            shell.tabs = ui.tabs(on_change=shell.changed).props("dense indicator-color=amber-6 active-color=amber-6 no-caps") \
-                .classes("ml-4")
+    ui.dark_mode(True)
+    ui.colors(primary="#f0a92a", secondary="#3fb8a5", accent="#f0a92a", positive="#3fb8a5", negative="#ef6b5f",
+              warning="#f0a92a", info="#7fa8d6", dark="#17191c", dark_page="#0f1012")
+    ui.add_head_html(FONTS)
+    with ui.header(elevated=False).classes("ls-header p-0"):
+        with ui.row().classes("ls-bar w-full items-center no-wrap"):
+            with ui.row().classes("items-center gap-2 no-wrap"):
+                logo = lspaths.PROG / "logo" / "lorastudio_logo_80.png"
+                if logo.is_file():
+                    ui.image(lspaths.file_url(logo)).classes("ls-logo")
+                ui.label("LoRA Studio").classes("ls-title")
+                ui.label(version.VERSION).classes("ls-ver")
+            shell.tabs = ui.tabs(on_change=shell.changed).props("dense no-caps active-color=white")
             with shell.tabs:
                 for key, label in PAGES:
                     ui.tab(key, label)
             ui.space()
-
-            def flip():
-                shell.dark.toggle()
-                app.storage.user["dark"] = shell.dark.value
-            ui.button(icon="dark_mode", on_click=flip).props("flat round color=white").tooltip("Dark / light")
-            ui.button("?", on_click=lambda: help_dialog(shell)).props("flat round color=white") \
+            _activity(shell)
+            ui.button("?", on_click=lambda: help_dialog(shell)).props("flat round dense").classes("ls-hbtn") \
                 .tooltip("The manual for this page")
-            ui.button(icon="power_settings_new", on_click=shutdown_dialog).props("flat round color=white") \
-                .tooltip("Shut down LoRA Studio")
-        _strip(shell)
+            ui.button(icon="power_settings_new", on_click=shutdown_dialog).props("flat round dense") \
+                .classes("ls-hbtn").tooltip("Shut down LoRA Studio")
     import sidemenu                                       # the left menu: each page fills its own section
     shell.menu = sidemenu.SideMenu(shell)
     with ui.tab_panels(shell.tabs, value=_start_page()) \
@@ -147,6 +157,14 @@ def build_page():
                         ui.label(f"{label}: not moved to the new program yet.").classes("ls-note")
                     continue
                 shell.pages[key] = mod.build(shell)
+    shell.qdrawer = ui.right_drawer(value=False, fixed=True, bordered=False) \
+        .props("overlay width=980 behavior=mobile").classes("ls-qdrawer p-0")
+    with shell.qdrawer:
+        with ui.row().classes("w-full items-center px-6 pt-4"):
+            ui.label("Training queue").classes("ls-h grow")
+            ui.button(icon="close", on_click=shell.qdrawer.hide).props("flat round dense").tooltip("Close")
+        import pg_queue
+        shell.queue = pg_queue.build(shell)
     shell.menu.show(_start_page())
     return shell
 
@@ -208,8 +226,8 @@ async def shutdown_dialog():
 def help_dialog(shell: Shell):
     """The manual, opened at the chapter of the current page; chapters on the left, pictures from manual/img/."""
     import manual
-    key = {"home": "welcome", "datasets": "datasets", "queue": "training", "collection": "collection",
-           "settings": "settings"}.get(shell.tabs.value, "welcome")
+    key = "training" if shell.qdrawer.value else {"home": "welcome", "datasets": "datasets", "collection": "collection",
+                                                   "settings": "settings"}.get(shell.tabs.value, "welcome")
     with ui.dialog().props("maximized") as d, ui.card().classes("w-full ls-page"):
         with ui.row().classes("w-full items-center"):
             ui.label("Manual").classes("text-xl font-bold grow")

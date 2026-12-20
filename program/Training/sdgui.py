@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.211226"  # LoRA Studio version, see version.py
+__version__ = "1.221226"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -1090,7 +1090,7 @@ def mark_completed_after_run(run, code) -> str:
     v = COMPLETED.version_of(out_name)
     label += f" V{v}" if v else ""
     return (f"--- {final.name} finished: '{ds} · {label}' is marked Completed. Its launch scripts are hidden on the "
-            f"the Queue after Refresh (tick 'show finished' to see them; untick Completed in Collection › "
+            f"the queue (activity pill at the top) after Refresh (tick 'show finished' to see them; untick Completed in Collection › "
             f"Details to undo) ---")
 
 

@@ -1,44 +1,61 @@
 /* SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-   LoRA Studio version 1.271126
-   LoRA Studio's look for the NiceGUI pages: the same colours as before, light and dark (body--dark). */
-:root { --ls-bg:#F4F2EE; --ls-card:#FDFDFB; --ls-line:#D3D6DB; --ls-line2:#BCC2CA; --ls-text:#1C1F24; --ls-muted:#5A626C;
-        --ls-dim:#7D858F; --ls-ok:#21857C; --ls-warn:#A86A0C; --ls-bad:#C0392B; --ls-chip:#EDEFF2; --ls-chip-text:#3A4048;
-        --ls-imgbg:#E6E9ED; --ls-accent:#E8A33D; --ls-accent-bg:#FBE9C8; --ls-warn-bg:#FBF1DF; --ls-bad-bg:#FBE6E3; }
-.body--dark { --ls-bg:#14161A; --ls-card:#1B1E23; --ls-line:#2A2E36; --ls-line2:#343944; --ls-text:#E6E8EB;
-        --ls-muted:#9AA1AB; --ls-dim:#6B7280; --ls-ok:#4FB3A9; --ls-warn:#E8A33D; --ls-bad:#F07C6A; --ls-chip:#262A31;
-        --ls-chip-text:#C3C8CF; --ls-imgbg:#0E0F12; --ls-accent-bg:#3A2E18; --ls-warn-bg:#2B2417; --ls-bad-bg:#2E1D1B; }
-body { background:var(--ls-bg); color:var(--ls-text); font-family:Inter, system-ui, sans-serif; }
+   LoRA Studio version 1.221226
+   LoRA Studio's look for the NiceGUI pages. */
+/* LoRA Studio 2 (1.221226): one dark studio look. Near-black panels, amber for "do this", teal for "done". */
+:root, .body--dark { --ls-bg:#0f1012; --ls-card:#17191c; --ls-raised:#1f2226; --ls-line:#262a2f; --ls-line2:#33383e;
+        --ls-text:#e8e6e1; --ls-muted:#9aa0a6; --ls-dim:#80868d; --ls-ok:#3fb8a5; --ls-warn:#f0a92a; --ls-bad:#ef6b5f;
+        --ls-chip:#1f2226; --ls-chip-text:#c9ccd0; --ls-imgbg:#0b0c0e; --ls-accent:#f0a92a; --ls-accent-bg:#2a2114;
+        --ls-warn-bg:#2a2114; --ls-bad-bg:#2e1b19; --ls-ok-bg:#16241f; --q-primary:#f0a92a; --q-dark:#17191c;
+        --q-dark-page:#0f1012; }
+body { background:var(--ls-bg); color:var(--ls-text); font-family:Inter, system-ui, sans-serif; font-size:14px; }
 .nicegui-content { padding:0; }
+.q-btn.bg-primary .q-btn__content, .q-btn.bg-primary .q-icon { color:#141210; }
+.text-primary { color:var(--ls-accent) !important; } .bg-primary { background:var(--ls-accent) !important; }
+.q-field--outlined .q-field__control { background:var(--ls-bg); border-radius:8px; }
+.q-card, .q-menu, .q-dialog__inner > .q-card { background:var(--ls-card); color:var(--ls-text); }
+.q-expansion-item { border-radius:10px; }
+.mono, code, pre { font-family:'JetBrains Mono', ui-monospace, monospace; }
 
-/* header and tabs */
-.ls-header { background:#1C1F24; color:#F3F4F6; }
-.ls-header .q-tab { text-transform:none; font-weight:600; font-size:15px; min-height:44px; }
-.ls-header .q-tab--active { color:var(--ls-accent); }
-.ls-title { font-size:19px; font-weight:700; letter-spacing:-.01em; }
-.ls-ver { font-size:12px; color:#9AA1AB; }
-.ls-logo { width:34px; height:34px; border-radius:8px; }
-
-/* the status strip */
-.ls-strip { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 18px;
-            padding:6px 16px; background:#262A31; color:#E6E8EB; font-size:13px; width:100%; }
-.ls-run { cursor:pointer; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 320px; }
-.ls-st-run .ls-run { color:#F4C06F; } .ls-st-done .ls-run { color:#7FD3C9; } .ls-st-fail .ls-run { color:#F2A497; }
-.ls-st-idle .ls-run { color:#C3C8CF; font-weight:500; }
-.ls-machine { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
-.ls-meter { display:inline-flex; flex-direction:column; gap:3px; min-width:96px; }
-.ls-mlab { font-family:'JetBrains Mono',monospace; font-size:11px; color:#C3C8CF; white-space:nowrap; }
-.ls-mbar { display:block; height:4px; border-radius:2px; background:#3A404B; overflow:hidden; }
-.ls-mbar > span { display:block; height:100%; background:#21857C; }
-.ls-hot .ls-mbar > span { background:#E8A33D; } .ls-hot .ls-mlab { color:#F4C06F; }
-.ls-mnote { font-size:11px; color:#9AA1AB; }
+/* the header: logo, the four areas, the activity pill (training + queue), the machine, ?, power */
+.ls-header { background:#121316 !important; color:var(--ls-text); border-bottom:1px solid #22262b; }
+.ls-bar { height:56px; padding:0 20px; gap:20px; }
+.ls-title { font-size:16px; font-weight:700; letter-spacing:-.01em; }
+.ls-ver { font-size:11px; color:var(--ls-dim); font-family:'JetBrains Mono',monospace; }
+.ls-logo { width:28px; height:28px; border-radius:7px; }
+.ls-header .q-tabs { min-height:40px; }
+.ls-header .q-tab { text-transform:none; font-weight:600; font-size:14px; min-height:38px; padding:0 14px; border-radius:8px;
+                    color:var(--ls-muted); margin-right:4px; }
+.ls-header .q-tab--active { background:#23272c; color:var(--ls-text); }
+.ls-header .q-tab__indicator { display:none; }
+.ls-act { display:flex; align-items:center; gap:10px; min-height:36px; padding:0 14px; border-radius:8px; cursor:pointer;
+          background:var(--ls-card); border:1px solid var(--ls-line2); font-family:'JetBrains Mono',monospace; font-size:12px;
+          min-width:0; max-width:620px; }
+.ls-act:hover { border-color:var(--ls-accent); }
+.ls-act .ls-run { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.ls-st-run.ls-act { border-color:#2c5a51; }
+.ls-st-run .ls-run { color:var(--ls-text); } .ls-st-done .ls-run { color:#7fd8c8; } .ls-st-fail .ls-run { color:#f2a497; }
+.ls-st-idle .ls-run { color:var(--ls-muted); }
+.ls-machine { display:flex; flex-wrap:nowrap; gap:6px 14px; align-items:center; }
+.ls-meter { display:inline-flex; flex-direction:column; gap:3px; min-width:90px; }
+.ls-mlab { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ls-muted); white-space:nowrap; }
+.ls-mbar { display:block; height:4px; border-radius:2px; background:#2a2e33; overflow:hidden; }
+.ls-mbar > span { display:block; height:100%; background:var(--ls-ok); }
+.ls-hot .ls-mbar > span { background:var(--ls-warn); } .ls-hot .ls-mlab { color:var(--ls-warn); }
+.ls-mnote { font-size:11px; color:var(--ls-dim); }
 .ls-oll { font-family:'JetBrains Mono',monospace; font-size:12px; white-space:nowrap; align-self:center; }
-.ls-oll-on { color:#7FDDD3; font-weight:600; } .ls-oll-off { color:#B8BEC7; }
+.ls-oll-on { color:#7fd8c8; font-weight:600; } .ls-oll-off { color:var(--ls-dim); }
+.ls-hbtn { color:var(--ls-muted) !important; }
+@media (max-width: 1300px) { .ls-machine { display:none; } }
+
+/* the queue drawer (opened from the activity pill) */
+.ls-qdrawer { background:var(--ls-bg) !important; border-left:1px solid var(--ls-line); }
 
 /* page parts */
 .ls-page { padding:18px 24px 40px; width:100%; max-width:1800px; margin:0 auto; }
-.ls-h { font-size:20px; font-weight:650; }
+.ls-h { font-size:22px; font-weight:700; letter-spacing:-.01em; }
 .ls-note { color:var(--ls-muted); font-size:13px; }
 .ls-card { background:var(--ls-card) !important; border-color:var(--ls-line) !important; border-radius:12px !important; }
+.ls-page .q-card.ls-card { padding:18px; }
 .ls-chip { font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid var(--ls-line2); color:var(--ls-chip-text);
            background:var(--ls-chip); white-space:nowrap; line-height:18px; }
 .ls-chip.ok { background:var(--ls-ok); border-color:var(--ls-ok); color:white; }
@@ -81,21 +98,21 @@ body { background:var(--ls-bg); color:var(--ls-text); font-family:Inter, system-
   --background-fill-secondary: var(--ls-bg); --color-accent: #E8A33D; }
 
 /* the left menu (UI/sidemenu.py): sections per top tab, foldable to icons (Quasar mini mode) */
-.ls-side { background:#E9E6E0 !important; border-right:1px solid #D9D5CE; }
-.body--dark .ls-side { background:#1A1D22 !important; border-right-color:var(--ls-line); }
+.ls-side { background:#121316 !important; border-right:1px solid #22262b; }
 .ls-side .q-drawer__content { display:flex; flex-direction:column; }
 .ls-side-box { flex:1 1 auto; min-height:0; overflow-y:auto; padding:10px 8px 8px; }
 .ls-mi { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:8px; cursor:pointer; white-space:nowrap;
          color:var(--ls-text); font-size:14px; min-height:34px; width:100%; }
 .ls-mi:hover { background:rgba(127,127,127,.14); }
-.ls-mi.ls-mi-on { background:var(--ls-accent-bg); box-shadow:inset 3px 0 0 var(--ls-accent); font-weight:650; }
+.ls-mi.ls-mi-on { background:#23272c; color:var(--ls-text); font-weight:650; }
+.ls-mi.ls-mi-on .ls-mi-ic { color:var(--ls-accent); }
 .ls-mi-sub { padding-left:22px; }
 .ls-mi-ic { font-size:19px; color:var(--ls-muted); flex:none; }
 .ls-mi-lab { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; }
 .ls-mi-r { margin-left:auto; font-size:12px; color:var(--ls-dim); flex:none; }
 .ls-mi-ok .ls-mi-ic { color:var(--ls-ok); } .ls-mi-warn .ls-mi-ic { color:var(--ls-warn); }
 .ls-mi-off { opacity:.55; }
-.ls-mh { font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--ls-dim); margin:12px 10px 4px; text-transform:uppercase; }
+.ls-mh { font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--ls-dim); margin:12px 10px 4px; text-transform:uppercase; }
 .ls-mcard { margin:6px 2px 2px; padding:8px 10px; background:var(--ls-card); border:1px solid var(--ls-line);
             border-radius:8px; font-weight:650; width:calc(100% - 4px); }
 .ls-mcard small { display:block; font-weight:400; color:var(--ls-muted); margin-top:2px; font-size:12px; }
