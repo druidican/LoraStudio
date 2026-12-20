@@ -41,6 +41,14 @@ Tick what goes:
 deleted for good: everything goes to Ubuntu's Trash, so the file manager can put it back until the Trash is emptied.
 A dataset that is training right now, and a launch script waiting in the queue, are left alone.
 
+### Older versions (🗑 older)
+
+A LoRA with several versions whose older versions still have files in the dataset's `model/` folder (the final file,
+the save points, the resume states) gets a small **🗑 older** mark: on its tile in Pictures and on its card in Status.
+Click it: a list shows, per LoRA, the newest version that is kept and the older versions that go, with their sizes.
+*Move to Trash* moves only those `model/` files; the LoRA folder (what ComfyUI uses), the runs and the launch scripts
+stay. The mark goes away once nothing is left. Maintenance › *Older versions* does the same for the whole Collection.
+
 ## The LoRA page
 
 Click a tile for its **LoRA page**; the *Version* menu at the top switches between the versions.
@@ -86,6 +94,8 @@ Click a tile for its **LoRA page**; the *Version* menu at the top switches betwe
   folders, run log) into the fields of the LoRA page's Training part. A scanned version is read again only when its file changes; tick
   *Read the scanned ones again too* to read them all.
 - **Free disk space**: *Leftovers of all finished LoRAs* (epoch files, saved states, `.tmp.safetensors`, latent caches,
-  musubi-tuner's caches, only for LoRAs with a final file; *Find leftovers*, tick *Yes*, *Move to Trash*) and
+  musubi-tuner's caches, only for LoRAs with a final file; *Find leftovers*, tick *Yes*, *Move to Trash*),
+  **Older versions** (every LoRA's older versions' `model/` files, the newest kept; *Find older versions*, *Move to
+  Trash*) and
   **Orphaned LoRA Manager files** (a `.metadata.json` with its pictures whose LoRA file is gone). Everything goes to the
   desktop Trash.

@@ -4,7 +4,7 @@
 the CSS of all of them (added to the page by shell.py). The data comes from lora_library.py (LIB).
 """
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.201226b"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -90,6 +90,23 @@ def version_chip(members: list) -> str:
             f'{LL.esc(members[0].vlabel)}&ndash;{LL.esc(members[-1].vlabel)} &middot; {len(members)} versions &#9662;</span>')
 
 
+def old_left(members: list) -> bool:
+    """True when a version older than the newest still has its final file or save points in the dataset's model/."""
+    for m in members[:-1]:
+        for f in [m.dataset_path] + [q for _, q in (m.epoch_files or [])]:
+            if f is not None and f.exists():
+                return True
+    return False
+
+
+OLDER_TIP = "Older versions still have files in the dataset's model/ folder: click to delete them (the newest is kept)"
+
+
+def older_mark(gid: str) -> str:
+    return (f'<span class="ll-older" title="{OLDER_TIP}" '
+            f'onclick="event.stopPropagation(); emitEvent(\'ll_older\', \'{LL.esc(gid)}\')">&#128465; older</span>')
+
+
 def render_card(lib: LL.Library, lora: LL.Lora, members: list | None = None, onclick: str = "", extra: str = "",
                 selectable: bool = False) -> str:
     """One Library card. With `members` (a version group, oldest first) the card shows the newest
@@ -98,6 +115,8 @@ def render_card(lib: LL.Library, lora: LL.Lora, members: list | None = None, onc
     members = members or [lora]
     st, issues_all = LL.group_status(members)
     vchip = version_chip(members)
+    if len(members) > 1 and old_left(members):
+        vchip += older_mark(members[-1].gid)
     pic = lora if lora.preview else (picture_source(members) or lora)
     if LL.is_completed(lora):
         vchip = DONE_BADGE + vchip
@@ -275,6 +294,9 @@ def render_gallery(lib: LL.Library, search: str, base: str, sort: str, only_prev
                          f'onclick="event.stopPropagation(); llOpenCard(this.dataset.open, this.closest(\'.ll-gtile\'), this.closest(\'.ll-gtile\').dataset.ds)">'
                          f'{"&#10003;" if done else ""}'
                          f'{LL.esc(base_abbr(b))}{f"<small>&times;{n_groups}</small>" if n_groups > 1 else ""}</span>')
+        groups = [lib.groups.get(g) or [] for g in {l.gid for l in members}]
+        if any(len(g) > 1 and old_left(g) for g in groups):
+            chips.append(older_mark(f"ds:{key}"))
         worst = max((l.status for l in members), key=lambda x: LL.STATUS_ORDER[x])
         dot = "" if worst == "ok" else f'<span class="ll-dot ll-dot-{worst}" title="{LL.esc(worst)}"></span>'
         fav = '<span class="ll-fav">&#9733;</span>' if any((l.sidecar or {}).get("favorite") for l in members) else ""
@@ -605,6 +627,9 @@ body.ls-selecting .ll-card-data[data-gid] { padding-top:38px; }
 .ll-tchip-done { background:var(--ll-ok); border-color:var(--ll-ok); color:#0E1412; }
 .ll-card.ll-jump { outline:3px solid var(--ll-warn) !important; }
 .ll-vchip-btn { cursor:pointer; } .ll-vchip-btn:hover { border-color:var(--ll-warn); color:var(--ll-warn); }
+.ll-older { font-size:10px; font-weight:600; padding:1px 6px; border-radius:6px; cursor:pointer; margin-left:4px;
+  border:1px solid var(--ll-warn); color:var(--ll-warn); white-space:nowrap; }
+.ll-older:hover { background:var(--ll-warn); color:#fff; }
 .ll-vlabel { font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; color:var(--ll-warn); }
 .ll-gver { flex:none; font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 7px; border-radius:99px;
            border:1px solid var(--ll-line2); color:var(--ll-muted); margin-right:4px; }

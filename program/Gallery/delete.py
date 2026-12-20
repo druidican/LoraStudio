@@ -12,7 +12,7 @@ and, for the LoRA as a whole, the dataset folder (pictures, captions, everything
 good: everything goes to the Trash, so it can be put back from the file manager.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.201226b"  # LoRA Studio version, see version.py
 
 import re
 from pathlib import Path
@@ -187,3 +187,42 @@ def _forget(gids: list[str], datasets: list[str]):
             home.forget(datasets)
         except Exception:                                # noqa: BLE001
             pass
+
+
+# ---------------------------------------------------------------- older versions (the cards' 🗑 mark, Maintenance)
+def older_plan(gids=None) -> list[dict]:
+    """The LoRAs with older versions whose model/ files are still there: every version but the newest, part "model"
+    only (owner 2026-12-20: keep the newest, delete the older ones' dataset model files). gids None = the whole
+    Collection. [{gid, title, keep, versions: [{key, label, files, size}], size}]."""
+    if gids is None:
+        gids = [g for g, m in LIB.groups.items() if len(m) > 1]
+    out = []
+    for e in plan(gids):
+        if len(e["versions"]) < 2:
+            continue
+        vers = [{"key": v["key"], "label": v["label"], "files": v["parts"]["model"], "size": v["sizes"]["model"]}
+                for v in e["versions"][:-1] if v["parts"]["model"]]
+        if vers:
+            out.append({"gid": e["gid"], "title": e["title"], "keep": e["versions"][-1]["label"], "versions": vers,
+                        "size": sum(v["size"] for v in vers), "_plan": e})
+    return out
+
+
+def older_text(entries) -> str:
+    """Markdown: per LoRA what is kept and what goes."""
+    human = LL.HK.human
+    if not entries:
+        return "No older versions with files left in the datasets' model/ folders."
+    rows = [f"- **{e['title']}**: keep {e['keep']}; delete the model files of "
+            + ", ".join(f"{v['label']} ({human(v['size'])})" for v in e["versions"]) for e in entries]
+    return "\n".join(rows) + f"\n\n**{human(sum(e['size'] for e in entries))}** in all."
+
+
+def delete_older(entries) -> str:
+    """Move the older versions' model files of these entries (from older_plan) to the Trash."""
+    if not entries:
+        return "Nothing to delete."
+    plan_ = [e["_plan"] for e in entries]
+    picks = {e["gid"]: {"versions": [v["key"] for v in e["versions"]], "parts": ["model"], "dataset": False}
+             for e in entries}
+    return run(plan_, picks)

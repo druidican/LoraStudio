@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.201226"  # LoRA Studio version, see version.py
+__version__ = "1.201226b"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1472,6 +1472,28 @@ def _sortkeep():
 
 
 # ---------------------------------------------------------------- the page
+@check("Collection: the 🗑 older mark and the older-versions plan")
+def _older():
+    from types import SimpleNamespace as NS
+    import libcards
+    import delete as DEL
+    d = TMP / "older"
+    d.mkdir(exist_ok=True)
+    old, new = d / "xV1.safetensors", d / "xV2.safetensors"
+    new.write_bytes(b"x")
+    v1 = NS(dataset_path=old, epoch_files=[(2, d / "xV1-000002.safetensors")])
+    v2 = NS(dataset_path=new, epoch_files=[])
+    need(not libcards.old_left([v1, v2]), "nothing left of V1")
+    old.write_bytes(b"x")
+    need(libcards.old_left([v1, v2]) and not libcards.old_left([v2]), "V1 left")
+    need("ll_older" in libcards.older_mark("g1"), "mark")
+    e = [{"gid": "g", "title": "x", "keep": "V2", "size": 1, "_plan": {},
+          "versions": [{"key": "k1", "label": "V1", "files": [str(old)], "size": 1}]}]
+    need("keep V2" in DEL.older_text(e) and "V1" in DEL.older_text(e), DEL.older_text(e))
+    need(DEL.delete_older([]) == "Nothing to delete.", "empty")
+    return "mark, list text"
+
+
 @check("the page builds (every tab)")
 def _page():
     """Start the program on a free port with LS_PAGE_CHECK (no queue, no updates, no login), open the page once."""

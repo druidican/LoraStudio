@@ -8,7 +8,7 @@ that send an event back here (emitEvent): a tile opens its dataset page, a type 
 Select mode is kept in the browser (picked cards get the class ll-picked) and read when a button needs it.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.201226b"  # LoRA Studio version, see version.py
 
 from nicegui import run, ui
 
@@ -221,6 +221,26 @@ class Collection:
             if g:
                 self.open_lora("gid:" + g)
 
+    async def older(self, gids):
+        """The cards' 🗑 older mark: keep the newest version, move the older ones' model/ files to the Trash."""
+        import delete as DEL
+        entries = await run.io_bound(DEL.older_plan, gids)
+        if not entries:
+            ui.notify("No older version files left.")
+            return
+        with ui.dialog() as d, ui.card().classes("max-w-2xl"):
+            ui.label("Delete the older versions?").classes("font-semibold")
+            ui.markdown(DEL.older_text(entries))
+            note("Only the datasets' model/ files (final file, save points, resume states) go to the Trash; the LoRA "
+                 "folder, runs and scripts stay. Put them back from the file manager's Trash if needed.")
+            with ui.row().classes("justify-end w-full"):
+                ui.button("Cancel", on_click=lambda: d.submit(False)).props("flat no-caps")
+                ui.button("Move to Trash", on_click=lambda: d.submit(True)).props("unelevated no-caps color=negative")
+        if await d:
+            msg = await run.io_bound(DEL.delete_older, entries)
+            ui.notify(msg.split("\n")[0], multi_line=True)
+            self.redraw()
+
     def open_lora(self, key: str):
         self.tabs.value = "lora"
         if self.lora is not None:
@@ -248,6 +268,7 @@ def build(shell):
     c = Collection(shell)
     ui.on("ll_tile", lambda e: c.open_tile(e.args))
     ui.on("ll_open", lambda e: c.open_lora(e.args))
+    ui.on("ll_older", lambda e: c.older([e.args]))
     c.build_menu()
 
     def tab_changed(e):
@@ -352,6 +373,32 @@ def build_maintenance(c: Collection):
                 with ui.row().classes("gap-2"):
                     ui.button("Find leftovers", on_click=find_lo).props("outline dense no-caps")
                     ui.button("Move to Trash", on_click=trash_lo).props("unelevated dense no-caps color=negative")
+            with ui.expansion("Older versions").classes("w-full"):
+                note("LoRAs with several versions whose older versions still have their final file, save points or "
+                     "resume states in the dataset's model/ folder. The newest version is kept; the LoRA folder, runs and "
+                     "scripts stay. Everything goes to the Trash.")
+                ov = {"entries": []}
+                ov_md = ui.markdown("")
+
+                async def find_ov():
+                    import delete as DEL
+                    ov_md.content = "Looking …"
+                    ov["entries"] = await run.io_bound(DEL.older_plan, None)
+                    ov_md.content = DEL.older_text(ov["entries"])
+
+                async def trash_ov():
+                    import delete as DEL
+                    from widgets import confirm
+                    if not ov["entries"]:
+                        ov_md.content = "Press Find older versions first."
+                        return
+                    if await confirm(f"Move the older versions of {len(ov['entries'])} LoRA(s) to the Trash?", "Move to Trash"):
+                        ov_md.content = await run.io_bound(DEL.delete_older, ov["entries"])
+                        ov["entries"] = []
+                        c.redraw()
+                with ui.row().classes("gap-2"):
+                    ui.button("Find older versions", on_click=find_ov).props("outline dense no-caps")
+                    ui.button("Move to Trash", on_click=trash_ov).props("unelevated dense no-caps color=negative")
             with ui.expansion("Orphaned LoRA Manager files").classes("w-full"):
                 note("A .metadata.json / .civitai.info with its preview and example images, whose .safetensors file no "
                      "longer exists (deleted or renamed LoRAs).")
