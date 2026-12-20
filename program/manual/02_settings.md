@@ -161,6 +161,11 @@ was found) and whether the faster settings are in use.
 
 ![Settings › AI helpers: the LLM models, which one is the default, start and stop](img/set_ai.jpg)
 
+**Claude: why a run went NaN** (top card): when LoRA Studio stops a run because the loss went NaN, Claude (Anthropic's
+AI, on the internet) reads its troubleshooting zip (launch script, NaN steps, log, packages; never your pictures) and
+says why, with the settings to change (see [Training](#training)). The switch turns it off; on Linux paste the Claude
+API key here (the same key file RPGAssistant uses). Each look costs a little on the key.
+
 **The local LLM** reads pictures and writes captions. It is **Lemonade**, and RPGAssistant uses the same one: one
 install, one set of models, one place for its settings (they are shared by both programs).
 

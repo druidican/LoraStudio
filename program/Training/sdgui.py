@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.191226"  # LoRA Studio version, see version.py
+__version__ = "1.211226"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -471,7 +471,8 @@ def _reader(run: Run):
             import troublezip
             zp = troublezip.make(run)
             msg = (f"--- Stopped for NaN ({run.nan_stop}). Everything needed to find out why is in "
-                   f"{troublezip.shown(zp)}: send that zip to Claude ---")
+                   f"{troublezip.shown(zp)} ---")
+            _nan_ask_claude(run, zp)
         except Exception as e:                  # noqa: BLE001
             msg = f"--- Stopped for NaN ({run.nan_stop}); the troubleshooting zip could not be made: {e} ---"
         with run.lock:
@@ -1031,6 +1032,39 @@ def script_completed(path, text=None, data=None) -> bool:
         out_name = ""
     # only the version this script writes counts: a new V4 script is not hidden by V3's mark
     return COMPLETED.is_done(dataset_of_script(path), t, data, version=COMPLETED.version_of(out_name))
+
+
+def _nan_ask_claude(run, zp):
+    """Training/nanlearn.py: Claude reads the zip in the background; its answer goes into the run log."""
+    import nanlearn
+    import troublezip
+    if not nanlearn.auto() or not nanlearn.has_key():
+        return
+    try:
+        import training_ui as T
+        tkey = T.script_info(run.script).get("tkey") or ""
+    except Exception:                           # noqa: BLE001
+        tkey = ""
+    ds = troublezip.where(run)[1]
+
+    def done(line):
+        with run.lock:
+            run.lines.append(line)
+            run.version += 1
+        try:
+            with open(run.logfile, "a", encoding="utf-8") as fh:
+                fh.write(f"\n{line}\n")
+        except (OSError, TypeError):
+            pass
+        try:
+            import notify
+            notify.info(line.strip("- "))
+        except Exception:                       # noqa: BLE001
+            pass
+    with run.lock:
+        run.lines.append("--- Claude is looking at why the loss went NaN … ---")
+        run.version += 1
+    nanlearn.analyse(zp, ds or "?", tkey or "?", Path(run.logfile).name if run.logfile else "", str(run.nan_stop), done)
 
 
 def mark_completed_after_run(run, code) -> str:

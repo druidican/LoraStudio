@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.201226c"  # LoRA Studio version, see version.py
+__version__ = "1.211226"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1337,6 +1337,69 @@ def _nan_once():
         finally:
             TZ.OUT_DIR = keep
     return "a few NaN steps pass; NaN at every step or at many steps stops the run and makes the zip"
+
+
+@check("NaN: Claude's answer is checked, the same cause across runs becomes a one-click fix")
+def _nanlearn():
+    import http.server
+    import threading
+    import zipfile as _z
+    import tempfile as _t
+    import llmlink as L
+    import nanlearn as NL
+    answer = {"cause_key": "lr_too_high", "cause": "The learning rate is too high.", "evidence": ["NaN at step 734"],
+              "confidence": "high", "fixes": [{"setting": "learning_rate", "value": 5e-5, "why": "lower"},
+                                              {"setting": "rm -rf", "value": 1, "why": "bad"},
+                                              {"setting": "optimizer_type", "value": "AdamW; rm x", "why": "bad"}]}
+
+    class Fake(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            ok = body["model"] == NL.MODEL and "launch_script.sh" in body["messages"][0]["content"]
+            out = json.dumps({"content": [{"type": "text", "text": json.dumps(answer) if ok else "{}"}]}).encode()
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    keep = (NL.FILE, L.CLAUDE_URL, L.claude_key)
+    with _t.TemporaryDirectory() as d:
+        try:
+            NL.FILE = Path(d) / "nanlearn.json"
+            L.CLAUDE_URL = f"http://127.0.0.1:{srv.server_port}/v1/messages"
+            L.claude_key = lambda: "sk-ant-test"
+            zp = Path(d) / "run1.zip"
+            with _z.ZipFile(zp, "w") as z:
+                z.writestr("launch_script.sh", "#!/bin/bash\naccelerate launch sdxl_train_network.py --learning_rate 1e-4\n")
+                z.writestr("nan_steps.txt", "734 nan")
+            a = NL.ask_claude(zp, "illustrious", "NaN at every step")
+            need(a["cause_key"] == "lr_too_high" and [f["setting"] for f in a["fixes"]] == ["learning_rate"], a)
+            for i, ds in enumerate(["pip", "nova"]):
+                got = []
+                NL.analyse(zp, ds, "illustrious", f"run{i}.log", "NaN", got.append)
+                t0 = time.time()
+                while not got and time.time() - t0 < 10:
+                    time.sleep(0.05)
+                need(got and "learning rate too high" in got[0], got)
+            need(zp.with_suffix(".claude.md").is_file(), "no .claude.md")
+            sug = NL.suggestions()
+            need(len(sug) == 1 and sug[0]["settings"] == {"learning_rate": 5e-5} and sug[0]["datasets"] == ["nova", "pip"], sug)
+            NL.use(sug[0]["id"])
+            need(not NL.suggestions(), "a used fix is still offered")
+            cfg, notes = NL.apply_cfg("illustrious", {"lr": "1e-4", "flags": ["--noise_offset 0.03"]})
+            need(cfg["lr"] == "5e-05" and notes, cfg)
+            need(NL.apply_cfg("pony", {"lr": "1e-4"})[0]["lr"] == "1e-4", "another type changed")
+            NL.undo("illustrious")
+            need(NL.apply_cfg("illustrious", {"lr": "1e-4"})[0]["lr"] == "1e-4" and NL.suggestions(), "undo")
+            need(NL.parse("no json")["cause_key"] == "other", "bad answer")
+        finally:
+            NL.FILE, L.CLAUDE_URL, L.claude_key = keep
+            srv.shutdown()
+    return "fake Claude: bad settings dropped, 2 datasets → suggestion, use / undo per type"
 
 
 @check("a launch script never samples without prompts; --clip_skip stays")

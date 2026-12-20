@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """The troubleshooting zip of a run that LoRA Studio stopped for NaN: everything needed to find out why, in one file.
 
-make(run) -> path of reports/nan_<run log>.zip with
+make(run) -> path of <dataset>/nan_reports/<run log>.zip (userdata/reports/nan_<run log>.zip when the dataset is not
+found) with
   README.txt        what is in it
   report.md         the normal Report for Claude (program, machine, the run, its launch script, the end of the log)
   run.log           the whole run log (progress bars thinned out)
@@ -13,10 +14,11 @@ make(run) -> path of reports/nan_<run log>.zip with
   gpu.txt           amd-smi / rocm-smi / nvidia-smi
   kernel.txt        the kernel's GPU messages since the run started (when the system lets us read them)
   dataset.txt       the dataset: per picture its size and caption length, and problems (no pictures, no captions)
-Every text goes through report.redact (tokens removed, the home folder shown as ~). The newest 10 zips are kept.
+Every text goes through report.redact (tokens removed, the home folder shown as ~). The newest 10 zips of a folder are
+kept. Training/nanlearn.py then asks Claude why and writes <run log>.claude.md next to the zip.
 """
 from __future__ import annotations
-__version__ = "1.191226"  # LoRA Studio version, see version.py
+__version__ = "1.211226"  # LoRA Studio version, see version.py
 
 import math
 import re
@@ -190,11 +192,27 @@ def dataset(run) -> str:
     return "\n".join(lines) + "\n"
 
 
+def where(run) -> tuple[Path, str]:
+    """(folder for the zip, the dataset's name): <dataset>/nan_reports, else userdata/reports."""
+    try:
+        import training_ui as T
+        import dsflow
+        name = T.script_info(run.script)["dataset"]
+        root = dsflow.root(name)
+        if root and Path(root).is_dir():
+            return Path(root) / "nan_reports", name
+    except Exception:                                   # noqa: BLE001
+        pass
+    return OUT_DIR, ""
+
+
 def make(run) -> Path:
     sg = _sg()
     logname = Path(run.logfile).name if run.logfile else ""
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / f"nan_{Path(logname).stem or time.strftime('%Y%m%d_%H%M%S')}.zip"
+    out, _ = where(run)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = Path(logname).stem or time.strftime('%Y%m%d_%H%M%S')
+    path = out / (f"{stem}.zip" if out != OUT_DIR else f"nan_{stem}.zip")
     files = tb_files(run)
     parts: dict[str, str] = {}
     note = (f"LoRA Studio stopped this run by itself: {run.nan_stop}. Please find out why the loss goes NaN "
@@ -222,6 +240,7 @@ def make(run) -> Path:
             z.writestr(name, report.redact(text))
         for f in files:
             z.write(f, f"tensorboard/{f.name}")
-    for old in sorted(OUT_DIR.glob("nan_*.zip"), key=lambda p: p.stat().st_mtime)[:-KEEP]:
+    for old in sorted(out.glob("*.zip"), key=lambda p: p.stat().st_mtime)[:-KEEP]:
         old.unlink(missing_ok=True)
+        old.with_suffix(".claude.md").unlink(missing_ok=True)
     return path

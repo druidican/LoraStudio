@@ -14,15 +14,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.201226c"
-VERSION = "1.201226c"
+__version__ = "1.211226"
+VERSION = "1.211226"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.201226c",
+    "version.py": "1.211226",
     "program/lspaths.py": "1.201126e",
-    "program/Training/sdgui.py": "1.191226",
-    "program/Training/sd_script.py": "1.301126e",
+    "program/Training/sdgui.py": "1.211226",
+    "program/Training/sd_script.py": "1.211226",
     "program/Data/sd_prepare.py": "1.301126e",
     "program/Training/sd_settings.py": "1.221126",
     "program/Data/datasets_ui.py": "1.201226",
@@ -67,7 +67,7 @@ RELEASE: dict = {
     "program/UI/theme.css": "1.271126",
     "program/UI/login.py": "1.191126h",
     "program/UI/setup_page.py": "1.281126d",
-    "program/UI/pg_home.py": "1.271126",
+    "program/UI/pg_home.py": "1.211226",
     "program/UI/pg_datasets.py": "1.281126b",
     "program/UI/ds_steps.py": "1.201226",
     "program/UI/ds_train.py": "1.241126",
@@ -89,7 +89,7 @@ RELEASE: dict = {
     "program/UI/pg_collection.py": "1.201226b",
     "program/UI/lora_page.py": "1.271126b",
     "program/UI/pg_settings.py": "1.201126e",
-    "program/UI/set_panels.py": "1.301126j",
+    "program/UI/set_panels.py": "1.211226",
     "program/Gallery/lorapage.py": "1.271126b",
     "program/Gallery/maint.py": "1.271126b",
     "program/Other/notify.py": "1.131126c",
@@ -108,12 +108,12 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.201226c",
+    "selftest.py": "1.211226",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.201126e",
     "program/Training/failcodes.py": "1.281126d",
     "program/Other/report.py": "1.131126c",
-    "program/Other/troublezip.py": "1.191226",
+    "program/Other/troublezip.py": "1.211226",
     "program/Data/dstags.py": "1.201226",
     "program/Other/manual.py": "1.131126c",
     "program/Settings/notice.py": "1.281126d",
@@ -127,9 +127,11 @@ RELEASE: dict = {
     "start.sh": "1.281126d",
     "start-debug.sh": "1.201226c",
     "program/Other/debuglog.py": "1.201226c",
+    "program/Training/nanlearn.py": "1.211226",
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.211226", "NaN: the troubleshooting zip of a run stopped for NaN now goes into the dataset folder (nan_reports/). With a Claude API key (Settings › AI helpers), Claude reads it by itself and writes the likely reason and the settings to change into the run log and next to the zip. When the same reason comes back for one LoRA type (3 runs or 2 datasets), Home offers the fix with one click (Use / Undo / Not now); new plans of that type then use it."),
     ("1.201226c", "Debug mode: close LoRA Studio and run ./start-debug.sh. It starts as usual, and writes userdata/logs/debug-<date>-<time>.log with every error and its full traceback (also errors the program catches and carries on after) and every browser page that connects or disconnects. Send that file when a problem keeps coming back."),
     ("1.201226b", "Collection: a 🗑 older mark on LoRAs whose older versions still have files in the dataset's model/ folder; click it to keep the newest and move the older versions' final files, save points and resume states to the Trash. Maintenance › Older versions does it for the whole Collection."),
     ("1.201226", "Step 8 Review: Tags across the dataset — every tag of the tag captions in alphabetical order with its count; delete, rename or add a tag (after the trigger word or at the end) in every caption at once; Undo step by step."),
@@ -348,6 +350,7 @@ PARTS = [
     ("start.sh", "start script"),
     ("start-debug.sh", "start in debug mode, with a log file"),
     ("program/Other/debuglog.py", "Debug mode: errors with tracebacks, browser connections"),
+    ("program/Training/nanlearn.py", "NaN: Claude's look at a stopped run, fixes per LoRA type"),
 ]
 
 _PY = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.M)

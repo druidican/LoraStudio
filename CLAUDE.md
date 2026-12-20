@@ -223,7 +223,12 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   stop healthy runs). Since 1.191226: avr NaN only sets `nan_at`; `sdloss.check_nan` (every 30 s from the reader, and
   `final=True` after exit) reads loss/current from the run's TensorBoard files (`run_tb_files`): NaN steps followed by
   finite ones = `nan_ok` {bad}; `NAN_TRAIL_STOP` (20) in a row or `NAN_EVENTS_STOP` (5) in all = `nan_stop` → SIGINT
-  to that run, then `Other/troublezip.make` writes `reports/nan_<log>.zip`. `savepoint.per_epoch` uses loss/current
+  to that run, then `Other/troublezip.make` writes `<dataset>/nan_reports/<log>.zip` (1.211226; userdata/reports when
+  the dataset is unknown) and `sdgui._nan_ask_claude` → `Training/nanlearn.analyse` (owner 2026-12-21): Claude
+  (`nanlearn.MODEL`, API key in shared-llm/claude_key.txt, switch `auto`) reads the zip, answers ONE `CAUSES` key +
+  fixes limited to `KEYS` (checked: bash), written to `<log>.claude.md`, the run log and userdata/nanlearn.json;
+  same cause for a type in 3 runs or 2 datasets → Home offers it (owner: suggest, one click), *Use* = `use` per type,
+  applied in `make_plan` after `_speed` (`apply_cfg`, comment in the script), *Undo*, *Not now* = `dismissed`. `savepoint.per_epoch` uses loss/current
   (finite means). Owner 2026-12-14/19: SDXL-family runs get single NaN steps since the sd-scripts update for MOSS (its
   requirements brought transformers 5.17); training continues fine after them. Cause not proven.
 - **Never sample without prompts:** sd-scripts crashes at the first sample when `--sample_every_n_epochs` has no

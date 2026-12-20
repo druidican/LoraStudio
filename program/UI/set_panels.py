@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.301126j"  # LoRA Studio version, see version.py
+__version__ = "1.211226"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -730,6 +730,38 @@ def _wf_summary(CT, fam) -> str:
 
 
 # --------------------------------------------------------------------------- AI helpers (the local LLM, Hugging Face token)
+def nan_card():
+    """Claude looks at runs stopped for NaN (Training/nanlearn.py): the switch, and on Linux the key."""
+    import llmlink as L
+    import nanlearn as NL
+    with card():
+        ui.label("Claude: why a run went NaN").classes("font-semibold")
+        note("When LoRA Studio stops a run because the loss went NaN, it makes a troubleshooting zip in the dataset's "
+             "nan_reports/ folder. With this on, Claude (Anthropic's AI, on the internet) reads that zip: the launch "
+             "script, the NaN steps, the log and the packages, never your pictures. Its answer goes into the run log "
+             "and next to the zip. When the same reason comes back for a LoRA type, Home offers its setting changes. "
+             "Each look costs a little on your API key.")
+        ui.switch("Ask Claude after every run stopped for NaN", value=NL.auto(),
+                  on_change=lambda e: NL.set_auto(e.value))
+        msg = ui.label("Key saved." if L.claude_key() else "No Claude API key yet.").classes("ls-note")
+        if not L.CLAUDE:                     # on macOS / Windows the key is in the LLM card below
+            with ui.row().classes("w-full items-end gap-2"):
+                key = ui.input("Claude API key (shared with RPGAssistant)", password=True, password_toggle_button=True,
+                               placeholder="saved (paste a new one to replace it)" if L.claude_key() else "sk-ant-…") \
+                    .props("outlined dense").classes("w-96")
+
+                def save(v):
+                    if not (v or "").strip():
+                        return
+                    try:
+                        msg.text = L.save_claude_key(v) or "Key saved."
+                    except Exception as e:           # noqa: BLE001
+                        msg.text = str(e)
+                    key.set_value("")
+                ui.button("Save key", on_click=lambda: save(key.value)).props("unelevated dense no-caps color=primary")
+                ui.link("Get a key (console.anthropic.com)", "https://console.anthropic.com/settings/keys", new_tab=True)
+
+
 def panel_ai(page):
     import asyncio
     import llmlink as L
@@ -737,6 +769,7 @@ def panel_ai(page):
     import sd_settings
     import sd_prepare
     oc = S.ollama_ctl()
+    nan_card()
     with card():
         ui.label("Local LLM: reads pictures and writes captions").classes("font-semibold")
         s0 = L.settings()

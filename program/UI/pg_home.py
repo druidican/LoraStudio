@@ -6,7 +6,7 @@ Just trained: the runs of the last finished queue. One LoRA: its test pictures w
 the final file; several LoRAs: the final file of each, side by side (comfytest.after_queue decides which are made).
 """
 from __future__ import annotations
-__version__ = "1.271126"  # LoRA Studio version, see version.py
+__version__ = "1.211226"  # LoRA Studio version, see version.py
 
 import time
 
@@ -112,6 +112,7 @@ class Home:
                 note("The datasets you open appear here.")
         self.look.clear()
         with self.look:
+            self.draw_nan()
             items = H.look_items()
             self._look_n = len(items)
             for it in items[:6]:
@@ -136,6 +137,31 @@ class Home:
                     ui.label(f"{r['result']} · {r['started'][5:]}").classes("ls-note")
             if not rows:
                 note("No finished runs yet.")
+
+    def draw_nan(self):
+        """NaN causes that came back for a LoRA type (Training/nanlearn.py): Use / Not now; fixes in use: Undo."""
+        import nanlearn as NL
+
+        def act(text):
+            ui.notify(text)
+            self.draw_static()
+        for sug in NL.suggestions():
+            with ui.column().classes("ls-row gap-1 w-full"):
+                with ui.row().classes("items-center gap-2 no-wrap"):
+                    ui.element("span").classes("ls-dot warning")
+                    ui.label(f"{sug['tkey']}: {sug['runs']} runs went NaN for the same reason").classes("font-semibold")
+                ui.label(f"Claude: {sug['cause']}. {sug['latest']}").classes("ls-note")
+                with ui.row().classes("items-center gap-2"):
+                    ui.button(f"Use {NL.words(sug['settings'])}", on_click=lambda _, i=sug["id"]: act(NL.use(i))) \
+                        .props("unelevated dense no-caps color=primary")
+                    ui.button("Not now", on_click=lambda _, i=sug["id"]: (NL.dismiss(i), self.draw_static())) \
+                        .props("flat dense no-caps")
+        for tkey, u in NL.in_use().items():
+            with ui.row().classes("ls-row items-center gap-2 no-wrap"):
+                ui.element("span").classes("ls-dot ok")
+                ui.label(f"{tkey}: NaN fix in use").classes("font-semibold")
+                ui.label(NL.words(u.get("settings") or {})).classes("ls-note truncate")
+                ui.button("Undo", on_click=lambda _, t=tkey: act(NL.undo(t))).props("flat dense no-caps")
 
     def on_show(self, **kw):
         self.draw_static()

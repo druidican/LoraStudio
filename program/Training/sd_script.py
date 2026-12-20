@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.211226"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -813,6 +813,8 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
     stats = with_virtual_row(dataset_stats(ds))
     cfg = tuned_cfg(tkey, cfg, stats)
     cfg = _speed(tkey, cfg)                           # Settings › Speed test: "use the faster settings" for this type
+    import nanlearn
+    cfg, nan_notes = nanlearn.apply_cfg(tkey, cfg)    # NaN fixes you chose on Home for this type
     prof, prof_notes = None, []
     if ds:                                             # step 9's settings profile (Training/profiles.py) wins
         try:
@@ -890,6 +892,7 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
         if prof is not None:
             import profiles as PR
             text, cnotes = PR.mark(text, prof), prof_notes
+        cnotes = list(nan_notes) + list(cnotes or [])
         if cnotes:
             text = re.sub(r"^(#!/bin/bash\n)", lambda m: m.group(1) + "".join(f"# {n}\n" for n in cnotes), text, count=1)
     except Exception as e:                             # noqa: BLE001
