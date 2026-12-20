@@ -18,7 +18,7 @@ model when empty and the clip skip (usage_tips; 1 when nothing says otherwise). 
 sync: LoRA Manager's when LoRA Studio has none, the dataset's trigger word when neither has any.
 """
 from __future__ import annotations
-__version__ = "1.271126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import copy
 import json
@@ -130,7 +130,7 @@ def find_script(lora) -> tuple[Path | None, str]:
 
 
 def _desc(lora) -> str:
-    """The character description of the dataset (step 7), '' when none."""
+    """The character description of the dataset (Prepare › Captions), '' when none."""
     if lora.dataset is None:
         return ""
     try:

@@ -21,7 +21,7 @@ reported as such. Close ComfyUI and stop the LLM first, so the video memory is f
 is loaded again for every variant (about 1-3 minutes each, plus the steps).
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import argparse
 import glob
@@ -409,7 +409,7 @@ def report(script: Path, cap, results, vram: VRAM, steps) -> Path:
     if best and b and best["name"] != "baseline":
         lines += [f"**Fastest that fits: {best['name']}**, {best['s_per_step']} s/step instead of {b} "
                   f"({(1 - best['s_per_step'] / b) * 100:.0f}% less time per step).", "",
-                  "To use it, change these in the launch script (a text editor, or LoRA Studio › step 9 › The script text):", ""]
+                  "To use it, change these in the launch script (a text editor, or LoRA Studio › Train & review › Train › The script text):", ""]
         for k, old, new in changes(base["args"], best["args"]):
             if new is MISSING:
                 lines.append(f"- remove `--{k}{(' ' + old) if old else ''}`")

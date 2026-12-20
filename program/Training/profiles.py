@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Settings profiles (step 9): training settings for one LoRA type, to share with others and to import.
+"""Settings profiles (Train & review › Train): training settings for one LoRA type, to share with others and to import.
 
 A profile is a small TOML file:
 
@@ -24,7 +24,7 @@ userdata/profiles/<type>/<name>.toml; the profile chosen for a dataset and type 
 apply_text writes the values into the script text.
 """
 from __future__ import annotations
-__version__ = "1.261126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -140,7 +140,7 @@ def parse(text: str) -> tuple[dict, list[str]]:
 def to_toml(p: dict) -> str:
     """The profile as a TOML file (json.dumps writes TOML-compatible strings)."""
     import version
-    lines = ["# LoRA Studio settings profile: import it in a dataset's Train part (step 9) > Settings profile.",
+    lines = ["# LoRA Studio settings profile: import it in a dataset's Train part (Train & review › Train) > Settings profile.",
              "[profile]"]
     for k in ("name", "type", "type_label", "author", "note", "made"):
         if p.get(k):
@@ -226,7 +226,7 @@ def _sg():
 
 def from_script(text: str, purpose: str) -> dict:
     """The profile settings in a launch script's text, for one purpose: {key: value}. Read with the same helpers as
-    step 9's form (sdgui.form_value)."""
+    Train & review › Train's form (sdgui.form_value)."""
     import sd_script
     out = {}
     for k, (where, kind, _, _) in KEYS.items():
@@ -307,7 +307,7 @@ def apply_cfg(cfg: dict, p: dict | None, purpose: str) -> tuple[dict, list[str]]
 
 def apply_text(text: str, p: dict | None, purpose: str) -> str:
     """A saved script's text with the profile's values (target steps only change a new plan); written with the same
-    helpers as step 9's form (sdgui.set_arg / set_switch)."""
+    helpers as Train & review › Train's form (sdgui.set_arg / set_switch)."""
     import sd_settings
     S = _sg()
     vals = ((p or {}).get("settings") or {}).get(purpose_key(purpose)) or {}

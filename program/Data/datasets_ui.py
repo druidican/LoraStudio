@@ -7,7 +7,7 @@ dataset is. The steps reuse sdgui's parts where they exist: the watermark choice
 is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.201226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import html
 import os
@@ -61,26 +61,32 @@ def send(v: str) -> str:
 
 # --------------------------------------------------------------------------- navigation bits
 def bar_html(st) -> str:
+    """The dataset's head: its name, type and purpose, the four stage pills (✓ done, ! needs a look, the open one
+    amber) and, under them, the open stage's parts as tabs."""
     ds = st.get("ds")
     if not ds:
         return ""
     m = F.meta(ds)
     labels = F.type_labels()
-    chips = []
-    if m["types"]:
-        chips.append(f'<span class="ls-chip dark">{esc(" + ".join(labels.get(t, t) for t in m["types"]))}</span>')
-        chips.append(f'<span class="ls-chip">{esc(F.PURPOSE_LABEL.get(m["purpose"], m["purpose"]))}</span>')
-        found, pending = sg()._marks_counts(ds)
-        if m.get("wm_done"):
-            chips.append('<span class="ls-chip ok">watermarks: done</span>')
-        elif not m["wm_removed"] and (pending or not found):
-            chips.append('<span class="ls-chip warn">watermarks: ' + (f'{pending} not decided' if pending else
-                                                                      'not checked yet') + '</span>')
-    else:
-        chips.append('<span class="ls-chip">LoRA type: not set yet</span>')
-    n = len(F.images(ds))
-    return (f'<div class="ds-bar"><span class="ds-bar-l">Dataset</span><b>{esc(ds)}</b>{"".join(chips)}'
-            f'<span class="ds-bar-n">{n} pictures</span></div>')
+    step = int(st.get("step") or 2)
+    cur = F.stage_of(step)
+    states = F.stage_states(ds)
+    kind = (" + ".join(labels.get(t, t) for t in m["types"]) if m["types"] else "LoRA type not set yet")
+    trig = m.get("trigger") or ""
+    sub = f"{esc(F.PURPOSE_LABEL.get(m['purpose'], m['purpose']))} · {esc(kind)}" + \
+        (f' · trigger <span class="mono">{esc(trig)}</span>' if trig else "") + f" · {len(F.images(ds))} pictures"
+    pills = []
+    for n, name, _ in F.STAGES:
+        state = "on" if n == cur else states.get(n, "todo")
+        mark = {"done": "✓ ", "warn": "! "}.get(state, "")
+        pills.append(f'<button class="ds-stage ds-stage-{state}" onclick="{send(f"stage|{n}")}">{mark}{n} {esc(name)}</button>')
+    tabs = []
+    for n in dict((a, c) for a, _, c in F.STAGES)[cur]:
+        on = " ds-tab-on" if n == step else ""
+        tabs.append(f'<button class="ds-tab{on}" onclick="{send(f"step|{n}")}">{esc(F.STEP_TAB[n])}</button>')
+    return (f'<div class="ds-head"><div class="ds-head-l"><span class="ds-name">{esc(ds)}</span>'
+            f'<span class="ds-sub">{sub}</span></div><div class="ds-stages">{"".join(pills)}</div></div>'
+            f'<div class="ds-tabs">{"".join(tabs)}</div>')
 
 
 # --------------------------------------------------------------------------- 1 Folder (New dataset)
@@ -136,7 +142,7 @@ def grid(rows, ticks=False, click=True, elem="g") -> str:
         img = f'<img src="{thumb(p)}" loading="lazy" alt="">'
         img = f'<button class="ds-img" onclick="{send("pick|" + p)}">{img}</button>' if click else img
         pin = ""
-        if "pin" in r:                                   # step 5: your own decision, kept through new sorts
+        if "pin" in r:                                   # Pick › Select: your own decision, kept through new sorts
             pv = r["pin"] or ""
             pin = ('<div class="ds-pins">' + "".join(
                 f'<button class="ds-pin{" ds-pin-on" if pv == k else ""}" data-k="{k}" title="{t}" '
@@ -179,7 +185,7 @@ window.dsTickAll = function(on){
 
 def setup_card(types, purpose="character") -> tuple[str, bool]:
     """(card html, model files missing): the model files of the ticked LoRA types and the trainer, and whether
-    The LLM has a picture model (steps 4 and 7). Missing files can download in the background while you go on."""
+    The LLM has a picture model (Pick › Sort and Prepare › Captions). Missing files can download in the background while you go on."""
     import hfdownload as HD
     rows, missing = [], False
     labels = F.type_labels()
@@ -314,7 +320,7 @@ def s4_html(ds) -> str:
         groups.append(("Not good enough", f'{len(cats["poor"])}', " · ".join(f"{esc(k)}" for k in reasons), ""))
     wm = sum(1 for e in pics.values() if e.get("wm"))
     if wm:
-        groups.append(("Watermarks", f"{wm}", "a crop is offered in step 6", ""))
+        groups.append(("Watermarks", f"{wm}", "a crop is offered in Prepare › Watermarks and size", ""))
     g_html = "".join(f'<div class="ds-grp"><b>{a}</b><span class="ls-chip">{b}</span><span class="ls-note">{c}</span>'
                      + (f'<div class="ds-grp-x">{d}</div>' if d else "") + "</div>" for a, b, c, d in groups)
     return f'<div class="ds-sort">{p1}{p2}{g_html}<p class="ls-note">Sorted {esc(r["at"])} in {r["seconds"]} s.</p></div>'
@@ -331,7 +337,7 @@ def s5_suggest_html(ds, n, rng, why) -> str:
         pass
     bal = ""
     if F.meta(ds).get("purpose") == "worn":              # a worn item: how the kinds are spread (from the captions)
-        bal = re.sub(r"\*\*", "", dsworn.worn_balance(ds)) or ("Worn item: name the kinds in step 7 (Kinds and where they "
+        bal = re.sub(r"\*\*", "", dsworn.worn_balance(ds)) or ("Worn item: name the kinds in Prepare › Captions (Kinds and where they "
                                                            "are worn) to see how many pictures each kind has.")
     return (f'<div class="ds-sug"><span class="rs-label">SUGGESTED SIZE</span><div class="rs-big">{n} pictures '
             f'<span class="ls-note">({rng} works)</span></div><div class="ls-note">{esc(why)}</div>'
@@ -363,7 +369,7 @@ KIND_ICON = {"add": "➕", "upscale": "⤢", "sharpen": "✦", "crop": "✂"}
 
 
 def detail_html(ds, r: dict) -> str:
-    """Step 5: the detailed scan's gaps and its suggestions, each with a thumbnail and the reason."""
+    """Pick › Select: the detailed scan's gaps and its suggestions, each with a thumbnail and the reason."""
     gaps = "".join(f"<li>{esc(g)}</li>" for g in r.get("gaps") or []) or "<li>No gaps: every framing, angle, pose and "\
         "expression it looks for is there at least twice.</li>"
     counts = " · ".join(f"<b>{esc(DSC.DIMS[d][0])}</b> " + ", ".join(f"{esc(v)} {n}" for v, n in
@@ -439,7 +445,7 @@ def s7_sets_html(ds) -> str:
                      f'<span class="ls-chip {"ok" if c == t and t else ""}">{c}/{t}</span></div>'
                      f'<div class="ls-note">for {esc(", ".join(s["types"]) or "your LoRA type")}</div></div>')
     note = ("Two caption sets side by side: one with tags, one with sentences. Each launch script reads its own "
-            "(--caption_extension); a type that can read both (Anima, FLUX, Chroma) trains on the one you pick in step 9."
+            "(--caption_extension); a type that can read both (Anima, FLUX, Chroma) trains on the one you pick in Train & review › Train."
             if len(sets) > 1 else "One caption set for your LoRA type.")
     return f'<div class="ls-note">{note}</div><div class="ds-sets">' + "".join(cards) + "</div>"
 
@@ -481,7 +487,7 @@ def tags_html(rows, filt: str = "") -> str:
     f = (filt or "").strip().lower()
     shown = [(t, n) for t, n in rows if not f or f in t.lower()]
     if not shown:
-        return "<div class='ls-note'>" + ("No tag matches." if rows else "No tag captions yet (step 7).") + "</div>"
+        return "<div class='ls-note'>" + ("No tag matches." if rows else "No tag captions yet (Prepare › Captions).") + "</div>"
     items = "".join(f'<div class="ds-tagrow" onclick="{send("tagpick|" + t)}"><span>{esc(t)}</span><b>{n}</b></div>'
                     for t, n in shown)
     return ('<style>.ds-tagbox{max-height:420px;overflow:auto;border:1px solid var(--ls-line,#ddd);border-radius:6px}'

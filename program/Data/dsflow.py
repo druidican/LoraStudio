@@ -14,14 +14,14 @@
   8 Review        the folder, the pictures and their captions, and checks
   9 Train         one launch script per LoRA type (sdgui's launch script page), then into the queue
 
-Here: the dataset's meta and pins, step 1 and 8, and the state of every step. Steps 3-5 are in dssort.py, step 6 in
-dsresize.py, step 7 in dscaptions.py (worn items: dsworn.py); the dataset folders and files in dsfiles.py.
+Here: the dataset's meta and pins, Gather › Folder and 8, and the state of every step. Steps 3-5 are in dssort.py, Prepare › Watermarks and size in
+dsresize.py, Prepare › Captions in dscaptions.py (worn items: dsworn.py); the dataset folders and files in dsfiles.py.
 
 State lives in <dataset>/.lsflow/: dataset.json (setup and step times), scan.json, sort.json, select.json,
 resize.json. Nothing in there is needed by the trainers.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -44,6 +44,52 @@ SAME_LIMIT = 3
 STEPS = [(1, "folder", "Folder"), (2, "setup", "Setup"), (3, "scan", "Usable scan"), (4, "sort", "Sort"),
          (5, "select", "Select"), (6, "resize", "Watermarks and size"), (7, "tags", "Captions"), (8, "review", "Review"),
          (9, "script", "Train")]
+# LoRA Studio 2 (1.221226b): the dataset page in four stages; each stage holds steps (the step numbers stay: they are
+# the page's state, the menu and the links from Home, the activity pill and the Collection).
+STAGES = [(1, "Gather", (1, 2)), (2, "Pick", (5, 3, 4)), (3, "Prepare", (6, 7, 8)),
+          (4, "Train & review", (9, 12, 10, 11))]
+STEP_TAB = {1: "Folder", 2: "Setup", 5: "Select", 3: "Scan", 4: "Sort", 6: "Watermarks and size", 7: "Captions",
+            8: "Review", 9: "Train", 12: "Review and export", 10: "Results", 11: "LoRA files"}
+
+
+def stage_of(step: int) -> int:
+    return next((n for n, _, steps in STAGES if step in steps), 1)
+
+
+def stage_states(ds) -> dict:
+    """{stage: "done" | "warn" | "todo"}: Gather = setup, Pick = select, Prepare = watermarks, captions and review,
+    Train & review = a finished LoRA file exists."""
+    st = step_states(ds)
+
+    def all_done(keys):
+        vals = [st.get(k, ("todo", ""))[0] for k in keys]
+        return "warn" if "warn" in vals else ("done" if all(v in ("done", "optional") for v in vals) else "todo")
+    out = {1: all_done(["setup"]), 2: all_done(["select"]), 3: all_done(["resize", "tags", "review"])}
+    try:
+        import re
+        import dsfiles
+        d = dsfiles.lora_path(ds) / "model"
+        trained = d.is_dir() and any(not re.search(r"-\d{6}$", f.stem) for f in d.glob("*.safetensors"))
+    except OSError:
+        trained = False
+    out[4] = "done" if trained else "todo"
+    return out
+
+
+def stage_home(ds, stage: int) -> int:
+    """The step a stage opens at: Gather → Setup (Folder once set up), Pick → Select, Prepare → its first step not
+    done, Train & review → Train."""
+    if stage == 1:
+        return 1 if step_states(ds).get("setup", ("todo",))[0] == "done" else 2
+    if stage == 2:
+        return 5
+    if stage == 3:
+        st = step_states(ds)
+        return next((n for n, k in ((6, "resize"), (7, "tags"), (8, "review"))
+                     if st.get(k, ("todo",))[0] in ("todo", "warn")), 8)
+    return 9
+
+
 PURPOSES = [("Character / person", "character"), ("Art style", "style"), ("Object / item", "object"),
             ("Worn item (clothes, equipment, jewelry)", "worn"), ("Action / pose", "action"),
             ("Concept / effect", "concept")]
@@ -108,7 +154,7 @@ def meta_save(ds, m: dict):
     _save(ds, "dataset.json", m)
 
 
-# ---- pins: your own decision for a picture (step 5), kept through new sorts and winning over every rule
+# ---- pins: your own decision for a picture (Pick › Select), kept through new sorts and winning over every rule
 PIN_LABEL = {"keep": "always keep (your pin)", "never": "never use (your pin)"}
 
 
@@ -169,8 +215,8 @@ def images(ds) -> list[Path]:
 
 
 # Pictures outside the repeat folder (_reserve/, _extra/, other repeat folders, other folders, the dataset folder
-# itself) are left out of everything (counts, checks) unless the usable scan (step 3) is told to look
-# at them: then steps 3, 4 and 5 treat them as candidates, the ones kept in step 5 join the repeat folder, and the
+# itself) are left out of everything (counts, checks) unless the usable scan (Pick › Scan) is told to look
+# at them: then steps 3, 4 and 5 treat them as candidates, the ones kept in Pick › Select join the repeat folder, and the
 # setting switches itself off again when a launch script is saved.
 NOT_CANDIDATES = {ORIGINALS, FLOW_DIR, "model", "models", "log", "logs", "loramanager", "_old_runs", "output",
                   "outputs", "sample", "samples", "compare"}
@@ -206,7 +252,7 @@ def extra_pictures(ds) -> list[Path]:
 
 
 def candidates(ds) -> list[Path]:
-    """The pictures steps 3, 4 and 5 look at: the repeat folder, plus the others when step 3 says so."""
+    """The pictures steps 3, 4 and 5 look at: the repeat folder, plus the others when Pick › Scan says so."""
     imgs = images(ds)
     return imgs + extra_pictures(ds) if include_extra(ds) else imgs
 
@@ -261,7 +307,7 @@ def script_saved(ds) -> str:
             notes.append(f"could not move `{f.name}/`: {e}")
     if include_extra(ds):
         set_include_extra(ds, False)
-        notes.append("pictures outside the repeat folder are left out again (step 3)")
+        notes.append("pictures outside the repeat folder are left out again (Pick › Scan)")
     return "; ".join(notes)
 
 
@@ -337,7 +383,7 @@ def _pictures_in(folder: Path, recursive: bool) -> list[Path]:
 def add_pictures(ds: str, folder: str, sub: bool) -> str:
     """Datasets › Add pictures from a folder: copy its pictures (and their captions) into the repeat folder and
     _originals/. Pictures that are already in the dataset (the same file) are left out; too small or blurry ones
-    are found by the usable scan (step 3) as usual."""
+    are found by the usable scan (Pick › Scan) as usual."""
     import sd_script
     import hashlib
     src = Path(os.path.expanduser((folder or "").strip()))
@@ -450,7 +496,7 @@ def create(source: str, name: str, repeats: int, outside: str = "", pictures: li
 
 
 def ensure_folders(ds) -> list[str]:
-    """Step 1's folders for a dataset that already exists: model/, log/ and _originals/<repeat folder>/ with an
+    """Gather › Folder's folders for a dataset that already exists: model/, log/ and _originals/<repeat folder>/ with an
     untouched copy of every picture are made when they are missing (a dataset made by hand, or folders deleted). A
     folder with only pictures (opened from the dataset list) first gets its repeat folder 10_<name>/, the pictures and
     their captions moved in. Returns what was made."""
@@ -494,7 +540,7 @@ def ensure_folders(ds) -> list[str]:
 
 
 def folder_text(ds) -> str:
-    """The folders of step 1, for the step list: '10_name · _originals · model · log'."""
+    """The folders of Gather › Folder, for the step list: '10_name · _originals · model · log'."""
     import sd_script
     r = root(ds)
     reps = [Path(x["folder"]).name for x in sd_script.dataset_stats(ds)["rows"]]

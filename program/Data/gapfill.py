@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Fill the gaps the detailed scan found (step 5), for a new version of a LoRA:
+"""Fill the gaps the detailed scan found (Pick › Select), for a new version of a LoRA:
 
   too few    pictures of a framing, angle, pose, expression, light, outfit or place: first your own ComfyUI pictures
              made with this dataset's LoRA (and no other LoRA) are looked through: the LLM tells what each one shows,
@@ -14,12 +14,12 @@ pictures stay where they are and are not offered again). More than a quarter LoR
 trained on its own pictures learns its own mistakes harder. The prompts only name framing, angle, pose, expression, light,
 outfit and place, never anything about the person's body or looks.
 
-Your pictures with the LoRA (step 5, every purpose, no detailed scan needed): own_pictures lists them, you tick which
+Your pictures with the LoRA (Pick › Select, every purpose, no detailed scan needed): own_pictures lists them, you tick which
 ones the LLM looks at (own_scan: usable or not, and what each shows), then which ones join the repeat folder (own_add,
 copies named own_<framing>_N, pinned 'always keep').
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import random
@@ -492,7 +492,7 @@ def own_add(ds, paths: list[str]) -> str:
         F.meta_save(ds, m)
     warn = share_note(ds)
     return ((f"✔ {len(added)} picture(s) copied into {rep.name}/ (pinned 📌 always keep); your originals stay where "
-             "they are. Write their captions in step 7." if added else "Nothing added.")
+             "they are. Write their captions in Prepare › Captions." if added else "Nothing added.")
             + (f" {skipped} not scanned yet were left out: scan them first." if skipped else "")
             + (f"\n\n{warn}" if warn else ""))
 
@@ -535,7 +535,7 @@ def add(ds, files: list[str]) -> str:
     F.meta_save(ds, m)
     warn = share_note(ds)
     return (f"✔ {len(added)} picture(s) added to {rep.name}/ (pinned 📌 always keep), {len(rest)} thrown away (Trash; "
-            "the originals of your own pictures stay where they are). Write their captions in step 7."
+            "the originals of your own pictures stay where they are). Write their captions in Prepare › Captions."
             + (f"\n\n{warn}" if warn else ""))
 
 
@@ -567,4 +567,4 @@ def set_aside(ds, dim: str, value: str, keep_share: float = 0.5) -> str:
     for p, _ in pics[:n]:
         F.set_pin(ds, p, "never")
     return (f"✔ {n} of the {have} {value} pictures got the 🚫 never pin (the ones the sort ranked lowest); Select leaves "
-            "them out. Remove the pins in step 5's picture list to undo.")
+            "them out. Remove the pins in Pick › Select's picture list to undo.")

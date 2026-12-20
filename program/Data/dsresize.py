@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""dsresize.py - step 6 of a dataset, watermarks and size: whether the watermark check is done (wm_done), the plan per
+"""dsresize.py - Prepare › Watermarks and size of a dataset, watermarks and size: whether the watermark check is done (wm_done), the plan per
 picture (resize_plan: crop around the person, fit, upscale small ones with the picture tools; your own choices in
 resize_overrides), the preview of a crop, applying it (apply_resize_steps; the originals stay in _originals/) and
 putting the originals back (restore_originals).
 """
 from __future__ import annotations
-__version__ = "0"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import shutil
 import time
@@ -18,14 +18,14 @@ import datacheck as DC
 import dsflow as F
 
 
-UPSCALE_FLOOR = 0.4          # with the picture tools, a short side down to 40 % of the type's size is upscaled in step 6
+UPSCALE_FLOOR = 0.4          # with the picture tools, a short side down to 40 % of the type's size is upscaled in Prepare › Watermarks and size
 
 
 def soften_small(issues, w, h, side, tools):
-    """With the picture tools, 'too small' between 40 % and 60 % of the type's size is a warning: step 6 upscales it."""
+    """With the picture tools, 'too small' between 40 % and 60 % of the type's size is a warning: Prepare › Watermarks and size upscales it."""
     if not (tools and side and w and h and min(w, h) >= side * UPSCALE_FLOOR):
         return issues
-    return [(DC.WARN, f"small: {w}x{h}, upscaled with Real-ESRGAN in step 6") if s == DC.BAD and t.startswith("too small")
+    return [(DC.WARN, f"small: {w}x{h}, upscaled with Real-ESRGAN in Prepare › Watermarks and size") if s == DC.BAD and t.startswith("too small")
             else (s, t) for s, t in issues]
 
 

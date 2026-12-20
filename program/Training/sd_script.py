@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -602,7 +602,7 @@ def _speed(tkey, cfg) -> dict:
 
 
 def caption_ext_for(ds, tkey) -> str:
-    """The caption set a new launch script of this type trains on (Datasets: step 2 and 9), else IMG.txt."""
+    """The caption set a new launch script of this type trains on (Datasets: Gather › Setup and Train & review › Train), else IMG.txt."""
     try:
         import dscaptions
         return dscaptions.caption_ext(ds, tkey) if ds else ".txt"
@@ -816,7 +816,7 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
     import nanlearn
     cfg, nan_notes = nanlearn.apply_cfg(tkey, cfg)    # NaN fixes you chose on Home for this type
     prof, prof_notes = None, []
-    if ds:                                             # step 9's settings profile (Training/profiles.py) wins
+    if ds:                                             # Train & review › Train's settings profile (Training/profiles.py) wins
         try:
             import profiles as PR
             prof = PR.load(tkey, PR.chosen(ds, tkey))
@@ -843,7 +843,7 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
     if not stats["total"]:
         raise ValueError("Repeat folders found, but no images inside them.")
     kinds = ""
-    if not musubi and not virtual and len(stats["rows"]) == 1:   # worn item: weight per kind (step 7)
+    if not musubi and not virtual and len(stats["rows"]) == 1:   # worn item: weight per kind (Prepare › Captions)
         try:
             import dsflow as F
             import dsworn

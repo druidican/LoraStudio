@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """The look of the result: what kind of pictures a dataset holds (photos, drawings, 3D renders, paintings: the LLM
-tells per picture) and what the LoRA should lean to on each LoRA type (step 7, again per launch script in step 9).
+tells per picture) and what the LoRA should lean to on each LoRA type (Prepare › Captions, again per launch script in Train & review › Train).
 
 Your captions say what is IN a picture, not what KIND of picture it is, so a LoRA made from photos ties the photo look
 to the trigger word; on a drawing model (Illustrious, NoobAI, Pony, Anima) that look fights the model. So:
@@ -13,7 +13,7 @@ The words come from the models' own pages (Danbooru tags for Illustrious, NoobAI
 which have none for photos).
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -22,7 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 MEDIA = {"photo": "photos", "drawing": "drawings", "3d": "3D renders", "painting": "paintings"}
-MIXED_SHARE = 0.2                 # more than this share of another kind: step 8 warns
+MIXED_SHARE = 0.2                 # more than this share of another kind: Prepare › Review warns
 
 # the words that describe a kind of picture, per word group
 WORDS = {
@@ -399,7 +399,7 @@ def differs(ds, tkey: str, text: str) -> bool:
 
 
 def rewrite(ds, tkey: str, text: str) -> str:
-    """The launch script text with this dataset's words (step 9's 'Use the chosen look')."""
+    """The launch script text with this dataset's words (Train & review › Train's 'Use the chosen look')."""
     have = in_text(text)
     if have is None:
         return text

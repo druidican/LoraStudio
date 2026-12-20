@@ -4,7 +4,7 @@ each picture (item_judge) and close-ups where it is small (add_closeups), Make t
 and weight per kind (kinds_block: the pictures linked into .lsflow/kinds_view/ in the launch script).
 """
 from __future__ import annotations
-__version__ = "0"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import re
 from pathlib import Path
@@ -110,7 +110,7 @@ def _rules(text):
 
 
 def worn_setup(ds) -> dict:
-    """{'kinds': 'ring = rings\nhair clip = hairclip', 'places': '...'} as typed in step 7."""
+    """{'kinds': 'ring = rings\nhair clip = hairclip', 'places': '...'} as typed in Prepare › Captions."""
     w = F.meta(ds).get("worn_items") or {}
     return {"kinds": w.get("kinds", ""), "places": w.get("places", "")}
 
@@ -186,7 +186,7 @@ def balance_text(count, n, none=()):
     out = f"Pictures per kind: {parts} (of {n})."
     if low:
         out += (f" ⚠ {', '.join(low)} {'is' if len(low) == 1 else 'are'} in fewer than a third of the pictures: the "
-                "trigger word will mostly mean the others. Add pictures of it, or turn on **Weight per kind** (step 7), "
+                "trigger word will mostly mean the others. Add pictures of it, or turn on **Weight per kind** (Prepare › Captions), "
                 "which gives its pictures more repeats.")
     if none:
         out += f" {len(none)} caption(s) name no kind ({', '.join(none[:4])}{' …' if len(none) > 4 else ''})."
@@ -257,10 +257,10 @@ def set_kind_weights(ds, on: bool, weights: dict) -> str:
     kw = kind_weights(ds)
     if not kw["on"]:
         return "✔ Saved. New launch scripts train every picture with its repeat folder's repeats, as before."
-    return ("✔ Saved. New launch scripts (step 9) give each kind its own repeat folder: "
+    return ("✔ Saved. New launch scripts (Train & review › Train) give each kind its own repeat folder: "
             + " · ".join(f"**{k}** {n} × {w}" for k, n, w, _ in kw["rows"])
             + (f" · no kind {kw['none']} × 1" if kw["none"] else "")
-            + f" (counts as {kw['n_eff']} pictures instead of {kw['n']}). Make the launch script again in step 9.")
+            + f" (counts as {kw['n_eff']} pictures instead of {kw['n']}). Make the launch script again in Train & review › Train.")
 
 
 def kinds_block(ds, ext: str) -> str:
@@ -273,7 +273,7 @@ def kinds_block(ds, ext: str) -> str:
         return x.replace('"', "").replace("$", "").replace("`", "").replace("|", "")
     entries = " ".join(f'"{q(k)}|{w}|{q(k)}"' for k, _, w, _ in kw["rows"])
     return "\n".join([
-        "# Weight per kind (worn item, LoRA Studio › step 7): every kind gets its own repeat folder in a view made",
+        "# Weight per kind (worn item, LoRA Studio › Prepare › Captions): every kind gets its own repeat folder in a view made",
         "# fresh at every run, with links to the pictures (nothing is moved). kind|weight|word, rarest kind first.",
         'KINDS_VIEW="${TRAIN_DIR}/.lsflow/kinds_view"',
         f"KINDS=({entries})",

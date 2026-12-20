@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Step 5's cards (logic in Data/gapfill.py): "Your pictures made with this LoRA" (every purpose: tick which ones
+"""Pick › Select's cards (logic in Data/gapfill.py): "Your pictures made with this LoRA" (every purpose: tick which ones
 The LLM scans, then which ones join the dataset) and "Fill the gaps with your LoRA" (after the detailed scan: what is
 missing or too much, looking through your own pictures first, making the rest through ComfyUI, picking the good ones)."""
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 from pathlib import Path
 
@@ -15,7 +15,7 @@ from widgets import note, pic_url, stream
 
 
 def card(ds, after_add):
-    """after_add(): async, redraws step 5's picture list."""
+    """after_add(): async, redraws Pick › Select's picture list."""
     a = GF.analyse(ds)
     with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
         ui.label("Fill the gaps with your LoRA").classes("font-semibold")
@@ -131,7 +131,7 @@ PAGE = 48
 
 
 def own_card(ds, after_add):
-    """after_add(): async, redraws step 5's picture list."""
+    """after_add(): async, redraws Pick › Select's picture list."""
     import html as H
     box = {"rows": [], "shown": PAGE}
     with ui.expansion("Your pictures made with this LoRA: add the good ones to the dataset").classes("w-full ls-card") \

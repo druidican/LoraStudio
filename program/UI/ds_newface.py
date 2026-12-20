@@ -2,9 +2,9 @@
 """New dataset › Find a person (logic in Data/facefind.py): 1 pick the person's face in a reference picture (more
 pictures make it surer), 2 scan a folder and its subfolders, 3 the suggestion: pictures with a face alike enough are
 ticked, a click changes one, the slider moves the line. The page's own name, repeats and "Make the dataset" card
-then copies the ticked pictures into a new dataset (dsflow.create(pictures=…)) and opens step 2 as usual."""
+then copies the ticked pictures into a new dataset (dsflow.create(pictures=…)) and opens Gather › Setup as usual."""
 from __future__ import annotations
-__version__ = "1.281126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import html
 from pathlib import Path

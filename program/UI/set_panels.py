@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.211226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -1351,7 +1351,7 @@ def panel_speed(page):
         t0 = tested()
         which = ui.select(t0, label="LoRA type", value=next(iter(t0), None)).props("outlined dense").classes("w-80")
         use = ui.checkbox("Use the faster settings for new launch scripts of this type")
-        note("Existing launch scripts stay as they are; make a new version in step 9. Untick to go back to the "
+        note("Existing launch scripts stay as they are; make a new version in Train & review › Train. Untick to go back to the "
              "normal settings.")
         use_msg = ui.markdown("")
         rep = ui.markdown("").classes("w-full")

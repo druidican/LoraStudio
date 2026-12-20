@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""dscaptions.py - step 7 of a dataset, the captions: one caption set per caption style (IMG.txt, IMG.<style>.txt;
+"""dscaptions.py - Prepare › Captions of a dataset, the captions: one caption set per caption style (IMG.txt, IMG.<style>.txt;
 caption_sets, caption_ext, the set each launch script trains on), writing a set (write_set: the LLM sentences or the
 WD tagger's tags, fixed features taken out), the tags → trigger words card (move_tags, put_back) and the description
 of the subject.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import re
 import shutil
@@ -24,11 +24,11 @@ def style_of(tkey) -> str:
     return sd_prepare.OC_FAMILY.get(fam, ("sentences",))[0]
 
 
-# Model families whose text encoder reads both booru tags and sentences: the dataset decides (step 2), and with both
-# caption sets the launch script picks one (step 9).
+# Model families whose text encoder reads both booru tags and sentences: the dataset decides (Gather › Setup), and with both
+# caption sets the launch script picks one (Train & review › Train).
 BOTH_STYLES = {"anima", "flux", "chroma"}
 CAPTION_CHOICES = [("Each type's usual style", "auto"), ("Tags", "tags"), ("Sentences", "sentences"),
-                   ("Both: pick per run in step 9", "both")]
+                   ("Both: pick per run in Train & review › Train", "both")]
 
 
 def can_both(tkey) -> bool:
@@ -71,7 +71,7 @@ def train_sets(ds, tkey) -> list[dict]:
 
 
 def train_style(ds, tkey) -> str:
-    """The style a launch script of this type trains on: your pick in step 9, else the type's usual one."""
+    """The style a launch script of this type trains on: your pick in Train & review › Train, else the type's usual one."""
     sets = train_sets(ds, tkey)
     pick = (F.meta(ds).get("train_style") or {}).get(tkey)
     if pick and any(x["style"] == pick for x in sets):
@@ -188,7 +188,7 @@ def _write_set_wd(ds, trigger, leave_out, length, ext, only_missing=False):
     import datacheck as DC
     purpose = F.meta(ds).get("purpose", "character")
     character = DC.base_purpose(purpose) == "character"
-    # a character or a worn item: ALL tags are written; afterwards step 7 moves the character's own ones (or the
+    # a character or a worn item: ALL tags are written; afterwards Prepare › Captions moves the character's own ones (or the
     # item's own look) to the trigger words
     write_leave = "" if character or purpose == "worn" else (leave_out or "")
     last = ""
@@ -201,7 +201,7 @@ def _write_set_wd(ds, trigger, leave_out, length, ext, only_missing=False):
     ok = str(last).startswith("✔") and traits.get("_n")      # only after captions were really written
     m = F.meta(ds)
     if traits.get("_n"):
-        m["trait_tags"] = traits                         # Character description › Suggest (step 7)
+        m["trait_tags"] = traits                         # Character description › Suggest (Prepare › Captions)
     if (character or purpose == "worn") and traits.get("_n"):
         m["wd_all"] = {"ext": ext, "at": time.strftime("%Y-%m-%d %H:%M")}
         shutil.rmtree(_moved_dir(ds, ext), ignore_errors=True)    # new captions with all tags: nothing moved yet
@@ -217,7 +217,7 @@ def _write_set_wd(ds, trigger, leave_out, length, ext, only_missing=False):
                "→ trigger words** moves the item's look out of the captions.")
 
 
-# ---- step 7, character tags: all tags are written first, then the ticked ones move to the trigger words
+# ---- Prepare › Captions, character tags: all tags are written first, then the ticked ones move to the trigger words
 def _moved_dir(ds, ext) -> Path:
     return F._flow(ds) / f"captions_alltags{ext.replace('.', '_')}"
 

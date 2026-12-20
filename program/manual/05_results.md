@@ -92,8 +92,8 @@ launch scripts of that type then use it (with a comment line saying so). Untick 
 
 > **Do** compare on two or three different datasets before you tick a winner: one dataset can fool you.
 
-A **settings profile** chosen in step 9 wins over the comparison winners for that dataset. To share a winner, make a
-launch script with it and use *Export…* in step 9 (see [step 9](#datasets)).
+A **settings profile** chosen in Train & review › Train wins over the comparison winners for that dataset. To share a winner, make a
+launch script with it and use *Export…* in Train & review › Train (see [Train](#datasets)).
 
 ## Insights (Collection › Insights)
 
@@ -104,12 +104,12 @@ launch script with it and use *Export…* in step 9 (see [step 9](#datasets)).
 type it shows:
 
 - **Datasets behind good and weak LoRAs**: pictures, repeats, steps, close-ups, full body, outfits, places, detail
-  shots, caption length. Step 5 shows what your good LoRAs of the type had.
+  shots, caption length. Pick › Select shows what your good LoRAs of the type had.
 - **Your graphics card**: the batch sizes that finished, the ones that ran out of video memory, and the seconds per
-  step. Step 9 warns when the batch ran out of memory before and estimates the time from your own runs.
+  step. Train & review › Train warns when the batch ran out of memory before and estimates the time from your own runs.
 - **Settings that work for you**: learning rate, dim / alpha, epochs, steps and optimizer of your good LoRAs next to the
-  others; step 9 shows them next to the recommendations.
-- **Training too long?**: where in the run the save point to try first was; step 9 suggests fewer epochs when your runs
+  others; Train & review › Train shows them next to the recommendations.
+- **Training too long?**: where in the run the save point to try first was; Train & review › Train suggests fewer epochs when your runs
   usually peaked early.
 - **How you use your LoRAs**: pictures made with each, the strength you use, when last, and LoRAs you never used. The
   LoRA page says how often you used a LoRA and offers that strength.

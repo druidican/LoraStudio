@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Fixed features of a dataset (step 2): what must stay right, in your own words (an outfit, an object, a colour, a
+"""Fixed features of a dataset (Gather › Setup): what must stay right, in your own words (an outfit, an object, a colour, a
 style, the gender), each with the wrong words the WD tagger or the LLM use for it. Every fixed feature is part of the
 trigger: the word and its wrong words are taken out of every caption (tags and sentences) when captions are written,
-The LLM is told never to name them, and step 8 lists captions that still name one (written by hand or by an older
+The LLM is told never to name them, and Prepare › Review lists captions that still name one (written by hand or by an older
 caption run). When the gender is a fixed feature, the class word goes too (sentence captions begin "trigger, …").
 LoRA Studio never suggests features itself: you write them. Kept in the dataset's meta as `fixed`:
 [{"word": "orange visor", "wrong": "goggles, visor"}].
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import re
 from pathlib import Path
@@ -46,7 +46,7 @@ def save(ds: str, new_rows: list[dict]) -> str:
     F.meta_save(ds, m)
     n = len(clean)
     return (f"✔ {n} fixed feature{'s' if n != 1 else ''} kept. They are taken out of the captions the next time "
-            "they are written (step 7); step 8 lists captions that still name one.") if n else "No fixed features."
+            "they are written (Prepare › Captions); Prepare › Review lists captions that still name one.") if n else "No fixed features."
 
 
 def _split(text: str) -> list[str]:
@@ -182,7 +182,7 @@ def style_of_ext(ds: str, ext: str) -> str:
     return next((x["style"] for x in dscaptions.caption_sets(ds) if x["ext"] == ext), "sentences")
 
 
-# --------------------------------------------------------------------------- step 8
+# --------------------------------------------------------------------------- Prepare › Review
 def check(ds: str) -> list[dict]:
     """Captions that still name a fixed feature: [{"path", "ext", "caption", "hits"}]."""
     import dscaptions

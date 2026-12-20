@@ -3,31 +3,36 @@
 **Datasets** shows **All datasets** (every dataset as a tile; the search field in the left menu and *Only not trained
 yet* narrow it); **+ New dataset** is in the menu too. A folder with only pictures that you put in the dataset folder yourself shows as a tile too:
 opening it makes it a dataset where it is (`10_<name>/` with the pictures and their captions moved in, `_originals/`,
-`model/`, `log/`). A dataset
-you open gets its own page with four parts, in the left menu under its name (Prepare as the steps 1-8, then Train,
-Results and LoRA under *Next*):
+`model/`, `log/`). A dataset you open gets its own page in **four stages**: the pills at the top (✓ done, ! needs a look, the open one
+amber) and the left menu go between them, and the tabs under the pills between a stage's parts:
 
-| Part | What is there |
+| Stage | Its parts (tabs) |
 |---|---|
-| **Prepare** | steps 1-8 below: from a folder of pictures to checked captions; it opens at the step you were at |
-| **Train** | step 9: the launch script, its settings, *Save and add to the queue*, and this dataset's queue items and last runs |
-| **Results** | the runs of this dataset (see [Results](#results)); *Runs of* shows another dataset's or all runs |
-| **LoRA** | its LoRA files as the Collection knows them: one card per LoRA with its versions, status, ★ best and Completed, and *Open the LoRA page* |
+| **1 Gather** | *Folder* (the dataset folder, adding pictures, every part's state) and *Setup* (LoRA type, purpose, trigger word, fixed features) |
+| **2 Pick** | *Select* (the picture wall with **Pick the best**, opens first), *Scan* and *Sort* (the same work by hand); the **Helpers** fold under the pictures: the detailed scan's suggestions, filling the gaps, your own pictures made with the LoRA |
+| **3 Prepare** | *Watermarks and size*, *Captions* and *Review* (the checks and the tags across the dataset) |
+| **4 Train & review** | *Train* (the launch script and the queue), *Review and export* (the test pictures per save point, export to LoRA Manager), *Results* (the runs) and *LoRA files* |
 
-The status strip, Home's *Last results* and a click on a Collection tile open the right dataset page and part.
+A stage opens at the part you most likely need next. **Pictures are renamed** to `<dataset>_001`, `<dataset>_002` …
+when a dataset is made, when pictures are added, and every time a dataset is opened (pictures you dropped into the
+folder yourself get their names then). Their captions, untouched copies, close-ups, pins and the sort's notes follow
+the new names. It waits while a training run uses the dataset. Pictures LoRA Studio made itself keep their kind of
+name (`closeup_…`, `own_…`).
+
+The activity pill, Home's *Last results* and a click on a Collection tile open the right dataset page and part.
 A dataset is one folder with one repeat folder `<N>_<name>` (for example `10_pip`): **only that folder is the
 dataset**. Pictures anywhere else in the dataset folder (`_reserve/`, `_extra/`, other folders) are left out of every
 count and check, so they never give false warnings.
 
-## 1 · Folder (+ New dataset)
+## Gather › Folder (+ New dataset)
 
 ![Datasets › New dataset: pick a folder, name the dataset, set the repeats](img/ds_new.jpg)
 
 Pick a folder in your dataset folder. A folder with only pictures becomes a new dataset: LoRA Studio makes the repeat
 folder and moves the pictures in (*Create and continue*). Folders that already are datasets are in the dataset list.
 
-The **dataset list** shows your datasets with their next step; open one and it starts at the step you were at. The
-left menu shows every step with its state (✓ done, ! needs a look, greyed when the part it needs is not installed).
+The **dataset list** shows your datasets with their next step (Sort in the left menu); open one and it starts where
+you were. The left menu shows the four stages with their state (✓ done, ! needs a look).
 Step **1 Folder** shows every step in a list, and the dataset's folders (`10_name`, `_originals`, `model`, `log`). When one is missing (a
 dataset made by hand, or a folder deleted), it is made as soon as you open the dataset, and the row says what was
 made; a new `_originals/` then holds copies of the pictures as they are now.
@@ -71,20 +76,20 @@ pictures beat many similar ones. For a style: 30–80 pictures in that style wit
 
 ![Framing: full body, upper body, close-up](img/framing.jpg)
 
-## 2 · Setup
+## Gather › Setup
 
-![Step 3: LoRA type, purpose, trigger word](img/step3.jpg)
+![Pick › Scan: LoRA type, purpose, trigger word](img/step3.jpg)
 
-- **LoRA type**: the base model family. Several are fine: sorting uses the strictest size, step 7 writes one caption
-  set per caption style, step 9 one launch script per type.
+- **LoRA type**: the base model family. Several are fine: sorting uses the strictest size, Prepare › Captions writes one caption
+  set per caption style, Train & review › Train one launch script per type.
 - **Captions for Anima, FLUX and Chroma** (shown when one of them is ticked): these models read both tags and
   sentences. *Each type's usual style* gives Anima tags and FLUX / Chroma sentences; *Tags* or *Sentences* gives them
-  that one; *Both* makes step 7 write a tag set **and** a sentence set, and step 9 asks which one each launch script
+  that one; *Both* makes Prepare › Captions write a tag set **and** a sentence set, and Train & review › Train asks which one each launch script
   trains on.
 - **Purpose**: character, style, object, **worn item**, action or concept. It decides how the captions are written
   and how the pictures are judged. A **worn item** is clothes, equipment or jewelry that people wear (a collection of
-  rings and hair clips, a jacket, an armour); pick which of the three, so step 7 knows which tags describe the item.
-  For a worn item the sort (with the picture tools) also **looks for the item** with the kind words (step 7's kinds,
+  rings and hair clips, a jacket, an armour); pick which of the three, so Prepare › Captions knows which tags describe the item.
+  For a worn item the sort (with the picture tools) also **looks for the item** with the kind words (Prepare › Captions's kinds,
   else the usual ones for the three): a picture where it is not found is set aside (*the worn item was not found*;
   pin it 📌 to keep it), and where it covers less than 2 % of the picture, Select adds a **close-up** around it as a
   new picture (`closeup_<name>.png`, the picture itself stays; not when the item is too small to give 384 pixels a
@@ -100,25 +105,25 @@ misread by the taggers: an outfit, an object, a colour, a style, the gender. Wri
 Studio suggests none), and next to it the **wrong words** the WD tagger or the LLM use for it (`goggles, visor` for an
 orange visor; *from the tags…* lists the tags in the dataset's captions to tick). Each fixed feature is **part of the
 trigger**: the word and its wrong words are left out of every caption, tags and sentences, so the trigger word learns
-them. Step 7 takes them out when it writes the captions and tells the LLM not to name them; step 8 lists captions that
+them. Prepare › Captions takes them out when it writes the captions and tells the LLM not to name them; Prepare › Review lists captions that
 still do. When the gender is a fixed feature, the class word goes too (sentence captions begin `pip, …`).
 
-![Step 2: fixed features, in your own words](img/fixed.jpg)
+![Gather › Setup: fixed features, in your own words](img/fixed.jpg)
 
 **Ready for these LoRA types?** (the card on the right): for each ticked type, whether its model files are on this computer and its trainer is installed, and whether the LLM has a model that reads pictures (the sort and sentence captions need it). *⬇ Download the missing model files* fetches them from Hugging Face **in the background**: go on with the next steps meanwhile; the line under the button says how far it is.
 
-## 3 · Usable scan
+## Pick › Scan
 
-![Step 2: size, sharpness and broken files, in seconds, no AI](img/step2.jpg)
+![Gather › Setup: size, sharpness and broken files, in seconds, no AI](img/step2.jpg)
 
 *Scan the pictures* finds pictures that are too small for the LoRA types you ticked in Setup, blurry, broken or duplicates. *Move not
 usable to _reserve* moves them out (never deletes). Tick *Also look at the pictures outside the repeat folder* to let
-steps 3, 4 and 5 see pictures in `_reserve/` and other folders too: the ones you keep in step 5 join the repeat
+steps 3, 4 and 5 see pictures in `_reserve/` and other folders too: the ones you keep in Pick › Select join the repeat
 folder, and the setting switches itself off again when a launch script is saved.
 
-## 4 · Sort
+## Pick › Sort
 
-![Step 4: the quick pass and the LLM pass](img/step4.jpg)
+![Pick › Sort: the quick pass and the LLM pass](img/step4.jpg)
 
 Pass 1 (no AI) removes what is too small, blurry or a duplicate. Pass 2 asks the LLM vision model about every
 picture: one clear subject, framing, outfit, place, quality, watermarks, and how much the picture shows of the
@@ -128,17 +133,17 @@ pose or angle hide nearly everything about the character, when the figure is sma
 only plain hands or feet (a tail, horns or a tattoo stay as detail shots). Sharpness only decides between pictures
 that show the character equally well. Three pictures are asked at once (the LLM answers them together when it is set
 up for it, see Settings › AI helpers), about a second or two per picture. Without the LLM only pass 1 runs,
-and step 5 then picks by quality alone.
+and Pick › Select then picks by quality alone.
 
-**A big dataset** (more than 300 pictures): asking the LLM about every picture takes hours, so step 4 offers the
+**A big dataset** (more than 300 pictures): asking the LLM about every picture takes hours, so Pick › Sort offers the
 **rough sort** first. Without the LLM it keeps the best pictures and moves the rest to `_reserve/`. Best means sharp,
 big enough, not a duplicate, a good quality score from the picture tools, and for a character one person in the
 picture; a picture much like one already kept counts less, so the kept ones vary. Your 📌 and ⛔ pins win. *Keep*
-starts at about twice what step 5 (Select) picks for this LoRA type and purpose (100 for a character), so Select
+starts at about twice what Pick › Select picks for this LoRA type and purpose (100 for a character), so Select
 still has a choice. *Rough sort, then the full sort* runs both; *Rough sort only* stops after it. *Put them back*
 returns the pictures the rough sort moved (only those).
 
-![Step 4: the rough sort of a big dataset](img/rough.jpg)
+![Pick › Sort: the rough sort of a big dataset](img/rough.jpg)
 
 **Detailed scan** (characters; tick it above *Sort*, it is remembered per dataset): after the sort, LoRA Studio
 looks at the dataset as a whole. Its questions (angle, pose, expression, light, where the face is and a detail worth
@@ -147,16 +152,21 @@ the sort already knew from before are asked once more. It counts framings, angle
 and light over the pictures the sort keeps. What is missing or rare is a **gap** (*Angle: side (none)*). It judges how well a picture shows things (visible, sharp, big enough, from which side), never
 whose face it is.
 
-## 5 · Select
+## Pick › Select
 
-![Step 5: the suggested size and the mix of framings](img/step5.jpg)
+![Pick › Select: the suggested size and the mix of framings](img/step5.jpg)
+
+**Pick for me** (on top): **Pick the best** does the whole pick in one go: a quick rough pass first when the dataset
+has more than 300 pictures, then the sort (with the LLM when it is installed), and the detailed scan when it is ticked
+(characters). The pictures below then show its suggestion, ticked. Nothing is moved until you press *Confirm
+selection*; your pins always win. *Scan* and *Sort* in the tabs above do the same work step by step.
 
 A suggested number of pictures for the type and purpose, and a selection: **Safe** takes the cleanest pictures first,
 **Varied** more close-ups, angles, outfits and details. When you have rated LoRAs, a line says what your good LoRAs of
 this type had (pictures, close-ups, full body; see [Insights](#results)). Untick what you don't want; *Confirm
 selection* moves the rest to `_reserve/`; *Move all back from _reserve* undoes it.
 
-**Detailed scan** card (after a detailed scan): the gaps, the counts, and the suggestions, each with a thumbnail and
+The **Helpers** fold under the pictures holds the three helpers below. **Detailed scan** (after a detailed scan): the gaps, the counts, and the suggestions, each with a thumbnail and
 the reason. **Nothing happens until you tick a suggestion and press *Do the ticked***:
 
 - ➕ **add**: a picture the sort left out that fills a gap; it gets an 📌 Always pin.
@@ -165,7 +175,7 @@ the reason. **Nothing happens until you tick a suggestion and press *Do the tick
 - ✦ **sharpen**: a kept picture that is a little soft, run through the upscaler at the same size.
 - ✂ **new picture of the face / a detail**: a small face or detail in a big picture is cut out as a **new picture**
   next to the original (`b07_face1.png`), upscaled when it is small, and pinned 📌 Always. It has no caption yet:
-  step 7 *Only pictures without a caption* writes it.
+  Prepare › Captions *Only pictures without a caption* writes it.
 
 ![Fill the gaps with your LoRA](img/step5_gaps.jpg)
 
@@ -179,7 +189,7 @@ on. What they cannot fill is then made new with the dataset's own LoRA (its newe
 workflow in ComfyUI (Settings › Test pictures). Click a picture to see it large, tick the good ones and press **Add
 the ticked to the dataset**: they join the repeat folder as `found_<kind>_N` / `made_<kind>_N` with an 📌 Always pin,
 and the rest go to the Trash (*Throw them all away* discards them all); your own pictures offered once are not offered
-again. Their captions are written in step 7. **Too many of one kind** (more than 60 % full body, for example) is
+again. Their captions are written in Prepare › Captions. **Too many of one kind** (more than 60 % full body, for example) is
 outweighed by more of the other kinds; for a framing, *Set some aside* also gives the lowest-ranked of them the ⛔ Never
 pin. The prompts only name the kind (framing, angle, pose, expression, light, outfit, place), with the trigger word and
 the class word. Look at these pictures carefully: a LoRA repeats its own mistakes, so only add the ones that are
@@ -196,7 +206,7 @@ sort; click a pin again to remove it.
 ### Your pictures made with this LoRA
 
 For a new version of a LoRA, the pictures you made with it can join its dataset (every purpose; open the folded
-**Your pictures made with this LoRA** in step 5). It lists your ComfyUI pictures made with this dataset's LoRA alone,
+**Your pictures made with this LoRA** in Pick › Select). It lists your ComfyUI pictures made with this dataset's LoRA alone,
 newest version first: a picture made together with other LoRAs is left out, because their look would be learned too.
 They are found through the LoRA page's *Pictures made with it* (scan your picture folder there first).
 
@@ -204,16 +214,16 @@ They are found through the LoRA page's *Pictures made with it* (scan your pictur
    why) and what it shows (framing, angle, pose, expression, light, outfit, place). Each picture is asked about once.
 2. The usable ones stay ticked. Change the ticks and press **Add the ticked to the dataset**: they are copied into
    the repeat folder as `own_<framing>_N` with the 📌 always keep pin; your originals stay where they are. Write their
-   captions in step 7.
+   captions in Prepare › Captions.
 
-![Step 5: your pictures made with the LoRA, scanned](img/own_pics.jpg)
+![Pick › Select: your pictures made with the LoRA, scanned](img/own_pics.jpg)
 
 A few that show what the dataset lacks (a side view, another outfit) help. Many teach the LoRA its own mistakes:
 when more than a quarter of the repeat folder is made by the LoRA, the card warns.
 
-## 6 · Watermarks and size
+## Prepare › Watermarks and size
 
-![Step 6: watermarks first, then the size of each picture](img/step6.jpg)
+![Prepare › Watermarks and size: watermarks first, then the size of each picture](img/step6.jpg)
 
 **Watermarks** found by the sort: remove them (your ComfyUI inpaint workflow fills them in while ComfyUI runs, see
 Settings › Test pictures (ComfyUI); else the picture tools), crop them off, set the picture
@@ -229,17 +239,17 @@ than needed are scaled down, never squared or padded. Click a picture to crop it
 suggests a crop, *Use this crop* keeps it. *Resize* does the lot. The originals stay in `_originals/`, and *Put the
 originals back* undoes the step.
 
-## 7 · Captions
+## Prepare › Captions
 
-![Step 7: captions](img/step7.jpg)
+![Prepare › Captions: captions](img/step7.jpg)
 
-![Step 7: the kinds of the pictures and the look of the result per LoRA type](img/step7_look.jpg)
+![Prepare › Captions: the kinds of the pictures and the look of the result per LoRA type](img/step7_look.jpg)
 
 **The look of the result** (the card above the caption buttons): captions say what is *in* a picture, not what
 *kind* of picture it is. A LoRA made from photos therefore ties the photo look to the trigger word, and on a drawing
 model (Illustrious, NoobAI, Pony, Anima) that look fights the model: strange half-real pictures. So:
 
-- **Kinds of pictures**: the sort (step 4) asks the LLM per picture whether it is a photo, a drawing, a 3D render or a
+- **Kinds of pictures**: the sort (Pick › Sort) asks the LLM per picture whether it is a photo, a drawing, a 3D render or a
   painting. For datasets sorted before, **Check picture kinds** asks only that (quick); *Check them all again* asks
   for every picture. The most common kind counts; when more than 1 in 5 are of another kind, 8 Review says so.
 - **Training adds words for that kind** behind every caption (the caption files stay as they are):
@@ -266,7 +276,7 @@ sd-scripts; no LLM needed, about 1.2 GB downloaded the first time); **sentences*
 from the LLM. For a character, captions describe what **changes** (clothes, pose, place); what is always the character
 belongs to the trigger word.
 
-![Step 7 for a character: every tag with its count; the ticked ones move next to the trigger word](img/step7_tags.jpg)
+![Prepare › Captions for a character: every tag with its count; the ticked ones move next to the trigger word](img/step7_tags.jpg)
 
 **Character tags → trigger words** (tags, character datasets): the WD tagger writes **every** tag, also the
 character's own (hair, eyes, freckles …). The card lists all tags with the number of pictures that have them; the
@@ -278,19 +288,19 @@ and **Put them back** undoes it. *Read the tags* reads the captions again after 
 item's own look (metal, stones, pattern, material); the look words in many pictures are ticked already. A tag with a
 kind in it (*gold ring*) leaves the kind (*ring*) when it moves. Above it, **Kinds and where they are worn**:
 
-![Step 7 for a worn item: the kinds, where they are worn, and the item's look moved to the trigger words](img/step7_worn.jpg)
+![Prepare › Captions for a worn item: the kinds, where they are worn, and the item's look moved to the trigger words](img/step7_worn.jpg)
 
 - One line per **kind** you want to ask for in a prompt, with the other words the tagger uses after `=`:
   `hair clip = hairclip, hair ornament`. The same for **where** they are worn: `on index finger`, `in hair`.
   *Suggest from the tags* fills both from what the captions say.
 - **Make the words the same** turns the other words into the kind's name in every caption, adds the name where a
   tag mentions it (*gold ring* also gets *ring*), and puts the trigger word, the kinds and the places first. It counts
-  the pictures per kind and warns when a kind is in fewer than a third of them (step 5 shows the same count): then
+  the pictures per kind and warns when a kind is in fewer than a third of them (Pick › Select shows the same count): then
   the trigger word mostly means the others, so add pictures of it or turn on **Weight per kind**.
 - **Weight per kind**: with it on, the launch script gives each kind its own repeat folder, so a kind with few
   pictures is trained more often (its weight × the repeats) and every kind counts about the same. Each picture counts
   for the rarest kind its caption names; pictures that name no kind keep weight 1. The weights are worked out from the
-  captions (at most 5) and can be changed; *Save the weights*, then make the launch script again in step 9. Nothing is
+  captions (at most 5) and can be changed; *Save the weights*, then make the launch script again in Train & review › Train. Nothing is
   moved: the script links the pictures into `.lsflow/kinds_view/` at every run (the folders are listed at the start
   of the run), and the plan line says how many pictures the dataset counts as.
 - The person in the pictures is described in full (hair, face, the other clothes, pose, place), so the LoRA learns
@@ -305,18 +315,18 @@ pictures; add what is missing, then *Save*.
 sentence captions leave out for a character), and **Try on 3 pictures** to see the result first. *Undo last change*
 puts the captions from before the last run back.
 
-## 8 · Review
+## Prepare › Review
 
-![Step 8: the folder, the checks and every picture with its caption](img/step8.jpg)
+![Prepare › Review: the folder, the checks and every picture with its caption](img/step8.jpg)
 
-![Step 8: every tag of the dataset with its count](img/step8_tags.jpg)
+![Prepare › Review: every tag of the dataset with its count](img/step8_tags.jpg)
 
 The last look: pictures without a caption, captions without the trigger word first, very long captions. Click a
 picture to see and edit its caption, then *Save caption changes*.
 
 **Fixed features** (on top, when the dataset has them): captions that still name a fixed feature or one of its wrong
 words, for example written by hand or by an older caption run. *Take out* (one picture) or *Take them out everywhere*
-removes them (in sentences, the part of the sentence that names it); step 7's *Undo last change* brings them back.
+removes them (in sentences, the part of the sentence that names it); Prepare › Captions's *Undo last change* brings them back.
 
 **Tags across the dataset** (under the pictures, when the dataset has tag captions): every tag of the tag captions
 (IMG.txt, or IMG.tags.txt next to sentence captions) in alphabetical order, with the number of captions it is in. Each
@@ -330,9 +340,9 @@ spelling is its own row, so `blue_eyes` next to `blue eyes` shows at once. Click
 
 The trigger word is never changed, and the sentence captions are not touched.
 
-## 9 · Train (the Train part)
+## Train & review › Train
 
-![Step 9: the plan, the settings and their recommendations](img/step9.jpg)
+![Train & review › Train: the plan, the settings and their recommendations](img/step9.jpg)
 
 The recommended settings for the type, purpose and number of pictures, each with your value, the recommendation and
 what it means. Change a field and the plan (steps, time) follows; *Use recommended* puts a value back, *Set epochs to
@@ -352,10 +362,10 @@ script text** shows the script itself.
   choice, not a setting for every dataset. A profile wins over *Compare settings*. **Delete profile** removes an
   imported one; datasets that used it go back to Original.
 
-  ![Step 9: an imported settings profile](img/train_profile.jpg)
+  ![Train & review › Train: an imported settings profile](img/train_profile.jpg)
 
 - **Missing model files**: when a model file the script needs is missing, a card offers *⬇ Download from Hugging Face*
-  for it (with your token for gated models). It downloads in the background, the same way as in step 2; when it is
+  for it (with your token for gated models). It downloads in the background, the same way as in Gather › Setup; when it is
   done, *Use model files from Settings* puts the files into a script that is already open.
 - **From your own runs** (after a few rated LoRAs, see [Insights](#results)): *Your graphics card* warns when this
   batch size ran out of video memory before and estimates the time from your runs; *Your good LoRAs* shows their

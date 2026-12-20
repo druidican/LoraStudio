@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Detailed scan (character datasets, on per dataset in step 4): after the sort, the dataset is looked at as a whole.
+"""Detailed scan (character datasets, on per dataset in Pick › Sort): after the sort, the dataset is looked at as a whole.
 
   pass 3     the LLM model is asked once more per picture: angle, pose, expression, light, where the face is and a
              detail worth a close-up (cached, like the sort)
   coverage   framings, angles, poses, expressions, outfits, places and light are counted over the pictures the sort
              keeps; what is missing or rare is a gap
-  suggests   per picture, with the reason, nothing is done until you tick it (step 5):
+  suggests   per picture, with the reason, nothing is done until you tick it (Pick › Select):
                add       a left-out picture that fills a gap (it gets an 📌 Always pin)
                upscale   a kept picture smaller than the LoRA type trains at (your ComfyUI upscale workflow)
                sharpen   a kept picture that is soft (the same workflow at the same size)
@@ -15,7 +15,7 @@
 It judges how well a picture shows things (visible, sharp, big enough, which angle), never whose face it is.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -228,7 +228,7 @@ def active(ds) -> tuple[dict, list[str], dict, int]:
 
 
 def run(ds, url: str | None = None, model: str | None = None):
-    """Generator: progress lines, then 'done'. Needs the sort result (step 4) and the LLM."""
+    """Generator: progress lines, then 'done'. Needs the sort result (Pick › Sort) and the LLM."""
     import sd_prepare
     S = F.sg()
     sr = dssort.sort_result(ds)
@@ -398,7 +398,7 @@ def apply(ds, ids: list[str]):
             skipped.append(f"{p.name}: {ex}")
     lines = [f"✔ Done {len(done)} of {len(todo)}."]
     if made:
-        lines.append(f"New pictures (pinned 📌 Always, no caption yet; step 7 *Only pictures without a caption* "
+        lines.append(f"New pictures (pinned 📌 Always, no caption yet; Prepare › Captions *Only pictures without a caption* "
                      f"writes theirs): {', '.join(made)}.")
     if skipped:
         lines.append("⚠ Not done: " + "; ".join(skipped))

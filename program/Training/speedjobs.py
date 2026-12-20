@@ -3,7 +3,7 @@
 
   test dataset   userdata/speedtest/lsspeedtest/: 20 invented pictures with captions, made once; none of your
                  datasets is used and nothing appears in the Collection (a dot-free name inside userdata)
-  a test         per ticked type: a temporary launch script for that dataset (exactly as step 9 would write it),
+  a test         per ticked type: a temporary launch script for that dataset (exactly as Train & review › Train would write it),
                  then speedtest.test_script() on it, in the background; Stop ends it after the running variant
   results        userdata/speedtest/results.json (per type: when, how deep, now and best s/step, what changed) and
                  the reports in userdata/speedtest/reports/
@@ -13,7 +13,7 @@
 Nothing runs while a training run is active, and the training queue does not start while a speed test runs.
 """
 from __future__ import annotations
-__version__ = "1.221126"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import shlex

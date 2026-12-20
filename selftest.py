@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.211226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1581,6 +1581,46 @@ def _debuglog():
     need(t.count("caught and handled") == 3 and "only counted" in t and "ValueError" in t, t)
     need("file not there" in t and "/x/y.json" in t and "StopIteration" not in t, t)
     return "3 times then counted, missing files short"
+
+
+@check("pictures are renamed <dataset>_NNN; captions, copies, close-ups, pins and caches follow")
+def _rename():
+    import shutil
+    from PIL import Image
+    import dsflow as F
+    import dsrename as R
+    name = "selftest_ren"
+    root = TMP / "datasets" / name
+    rep = root / f"10_{name}"
+    rep.mkdir(parents=True)
+    try:
+        for n in ("b.jpg", "a.png", f"{name}_002.png", "own_close_1.png"):
+            Image.new("RGB", (64, 64), (90, 90, 90)).save(rep / n)
+        Image.new("RGB", (32, 32)).save(rep / "closeup_a.png")
+        (rep / "a.txt").write_text("selftest_ren, a\n")
+        (rep / "a.tags.txt").write_text("tags a\n")
+        (rep / "a.npz").write_text("cache")
+        (rep / "closeup_a.txt").write_text("close a\n")
+        (root / "_originals" / rep.name).mkdir(parents=True)
+        shutil.copy(rep / "a.png", root / "_originals" / rep.name / "a.png")
+        F.set_pin(name, rep / "a.png", "keep")
+        (root / F.FLOW_DIR).mkdir(exist_ok=True)
+        (root / F.FLOW_DIR / "sort.json").write_text(json.dumps({"pics": {str(rep / "a.png"): {"cat": "good"}},
+                                                                   "names": ["b.jpg", "x.png"]}))
+        msg = R.renumber(name)
+        got = sorted(p.name for p in rep.iterdir())
+        want = sorted([f"{name}_002.png", f"{name}_003.png", f"{name}_004.jpg", "own_close_1.png",
+                       f"closeup_{name}_003.png", f"{name}_003.txt", f"{name}_003.tags.txt", f"closeup_{name}_003.txt"])
+        need(got == want, f"{msg} {got}")
+        need((root / "_originals" / rep.name / f"{name}_003.png").is_file(), "the untouched copy did not follow")
+        need(F.pins(name) == {f"{name}_003": "keep"}, F.pins(name))
+        d = json.loads((root / F.FLOW_DIR / "sort.json").read_text())
+        need(list(d["pics"]) == [str(rep / f"{name}_003.png")] and d["names"] == [f"{name}_004.jpg", "x.png"], d)
+        need(R.renumber(name) == "", "renamed twice")
+        need(F.stage_of(5) == 2 and F.stage_of(12) == 4 and F.stage_home(name, 2) == 5, "stages")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return "a.png → _003 (after the _002 in use), b.jpg → _004; own_/closeup_ keep their kind"
 
 
 @check("the page builds (every tab)")

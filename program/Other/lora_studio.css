@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE */
-/* LoRA Studio version 1.281126b */
+/* LoRA Studio version 1.221226b */
 /* LoRA Studio: the look of the pages (colours come from the --ll-* variables of the Collection style).
    Edit freely. For your own changes that survive updates, use custom.css next to this file instead:
    it is loaded after this one, and an update never replaces it. Reload the page after a change
@@ -85,10 +85,20 @@ table.rs-table { border:0 !important; width:100%; border-collapse:collapse; font
 
 /* ---- Datasets ---- */
 
-.ds-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 14px; border:1px solid var(--ll-line);
-          border-radius:10px; background:var(--ll-card); font-size:14px; }
-.ds-bar-l { color:var(--ll-muted); font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
-.ds-bar-n { margin-left:auto; color:var(--ll-muted); }
+.ds-head { display:flex; gap:18px; align-items:center; flex-wrap:wrap; padding:4px 0 12px; border-bottom:1px solid #22262b; }
+.ds-head-l { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; flex:1 1 320px; min-width:0; }
+.ds-name { font-size:22px; font-weight:700; letter-spacing:-.01em; }
+.ds-sub { color:#9aa0a6; font-size:14px; } .ds-sub .mono { color:#e8e6e1; font-family:'JetBrains Mono',monospace; }
+.ds-stages { display:flex; gap:6px; flex-wrap:wrap; }
+.ds-stage { display:inline-flex; align-items:center; min-height:38px; padding:0 14px; border-radius:999px; border:0;
+            font:600 14px Inter,sans-serif; cursor:pointer; background:#1f2226; color:#c9ccd0; }
+.ds-stage:hover { background:#2a2e33; }
+.ds-stage-done { background:#16241f; color:#7fd8c8; } .ds-stage-warn { background:#2a2114; color:#f3d9a8; }
+.ds-stage-on { background:#f0a92a; color:#141210; font-weight:700; } .ds-stage-on:hover { background:#ffb83f; }
+.ds-tabs { display:flex; gap:4px; flex-wrap:wrap; padding:10px 0 2px; }
+.ds-tab { min-height:34px; padding:0 14px; border-radius:8px; border:0; background:none; color:#9aa0a6;
+          font:600 13px Inter,sans-serif; cursor:pointer; }
+.ds-tab:hover { color:#e8e6e1; background:#1a1c20; } .ds-tab-on { background:#23272c; color:#e8e6e1; }
 .ds-lcard { display:flex; gap:14px; align-items:flex-start; }
 .ds-lcard img, .ds-lph { width:120px; height:120px; object-fit:cover; border-radius:8px; flex:none; background:var(--ll-chip, #ECEEF1); }
 .ds-lph { display:flex; align-items:center; justify-content:center; color:var(--ll-muted); font-size:12px; }

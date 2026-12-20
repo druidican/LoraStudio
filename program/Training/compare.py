@@ -16,7 +16,7 @@ of every run, rate them blind, and learn per LoRA type which settings make the b
 Every comparison is one JSON file in userdata/compare/.
 """
 from __future__ import annotations
-__version__ = "1.261126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import random
@@ -213,7 +213,7 @@ def start(ds: str, tkey: str, groups: list[str]) -> str:
     plan = SS.make_plan(ds, tkey)
     text = plan.get("script_text") or ""
     if not text.strip() or "accelerate launch" not in text and "MUSUBI_DIR=" not in text:
-        return "❌ No launch script could be made for this type (see step 9)."
+        return "❌ No launch script could be made for this type (see Train & review › Train)."
     vs = variants_for(text, groups)
     if len(vs) < 2 and "epochs" not in groups:
         return "❌ This type has none of these settings to change."
@@ -222,7 +222,7 @@ def start(ds: str, tkey: str, groups: list[str]) -> str:
     sub = home / SUB
     sub.mkdir(exist_ok=True)
     rec = plan.get("rec") or {}
-    if rec.get("rename") and rec.get("repeats"):        # the repeats the standard script wants, as step 9 does
+    if rec.get("rename") and rec.get("repeats"):        # the repeats the standard script wants, as Train & review › Train does
         try:
             SS._auto_rename(ds, rec["repeats"][0])
         except Exception:                                # noqa: BLE001

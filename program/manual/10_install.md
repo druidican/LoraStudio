@@ -91,10 +91,10 @@ Install the part, then open **Settings › Start and network › What is install
 
 ## What a missing part looks like
 
-Without the LLM, step 7 keeps its place as **Tags (LLM missing)**: the caption buttons are gone, and a note says
+Without the LLM, Prepare › Captions keeps its place as **Tags (LLM missing)**: the caption buttons are gone, and a note says
 what still works.
 
-![Step 7 without the LLM](img/missing_tags.jpg)
+![Prepare › Captions without the LLM](img/missing_tags.jpg)
 
 Without either trainer, the **Queue** tab shows the launch scripts but no queue and no Start; each script says which
 trainer it needs.

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""The dataset page's Train part (step 9): the launch script of a LoRA type, its plan and settings, the script text,
+"""The dataset page's Train part (Train & review › Train): the launch script of a LoRA type, its plan and settings, the script text,
 saving and the queue. The script logic is sd_script.py (cs_* return what changed as a dict); the plan and the
 settings table are datasets_ui (calc, apply_settings, SETTINGS)."""
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 from pathlib import Path
 
@@ -173,7 +173,7 @@ class Train:
             self.apply({"text": SS.set_caption_ext(self.text, dscaptions.caption_ext(self.ds, self.tkey))})
 
     def draw_look(self):
-        """The look of the result for this type (the same choice as in step 7), and whether the script follows it."""
+        """The look of the result for this type (the same choice as in Prepare › Captions), and whether the script follows it."""
         import ds_steps
         import lean as L
         self.w_look.clear()
@@ -391,7 +391,7 @@ class Train:
     def build(self):
         ui.label("Train: the launch script").classes("text-lg font-semibold")
         if not self.types:
-            note("Set the LoRA type first (step 2, Setup).")
+            note("Set the LoRA type first (Gather › Setup, Setup).")
             return
         labels = F.type_labels()
         ui.toggle({t: FT.label(labels.get(t, t), FT.trainer_for(t)) for t in self.types}, value=self.tkey,

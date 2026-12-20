@@ -5,7 +5,7 @@ sort_run, the result in .lsflow/), and Select (rank: a varied set of the wanted 
 moves the rest to _reserve/). active_sort gives the sort's entries of the pictures that train now.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import re
 import time
@@ -62,7 +62,7 @@ def reserve_count(ds) -> int:
 
 
 # --------------------------------------------------------------------------- 4 Sort, rough first for big datasets
-ROUGH_FROM = 300                                         # more pictures than this: step 4 offers the rough sort
+ROUGH_FROM = 300                                         # more pictures than this: Pick › Sort offers the rough sort
 
 
 def rough_target(ds) -> int:
@@ -498,7 +498,7 @@ def sort_result(ds) -> dict | None:
 
 def sort_lookup(pics: dict):
     """A finder for a picture's sort entry: by its path, else by its file name (and stem). The paths change when
-    the repeat folder is renamed, the dataset is reached by another path, or step 6 saves a picture as another
+    the repeat folder is renamed, the dataset is reached by another path, or Prepare › Watermarks and size saves a picture as another
     format; the picture is still the one that was sorted."""
     by_name, by_stem = {}, {}
     for k, v in (pics or {}).items():
@@ -724,3 +724,33 @@ def _rank_varied(ds, target: int) -> list[dict]:
                                            else r["cat"])
     F._pin_reasons(rows)
     return rows
+
+
+def sort_all(ds, url, model, rough_n: int = 0, only_rough: bool = False):
+    """Datasets › Pick: the whole automatic pick as lines for the page: the rough sort first (big datasets, rough_n
+    pictures kept), then the sort (pass 1, and pass 2 with the LLM when there is one), then the detailed scan when it
+    is on. Ends with '' (done) or after Stop. Select then suggests the pictures to keep."""
+    import detailscan as DSC
+    mm = F.meta(ds)
+    last = ""
+    if rough_n:
+        for line in rough_run(ds, mm["types"], int(rough_n)):
+            if line == "done":
+                break
+            yield line if line.startswith("✔") else f"⏳ {line}"
+            last = line
+        if F.STOP.is_set() or only_rough or not last.startswith("✔"):
+            return
+    for line in sort_run(ds, mm["types"], mm["purpose"], mm["wm_removed"], url, model):
+        if line == "done":
+            break
+        yield f"⏳ {line}"
+    if DSC.enabled(ds) and (sort_result(ds) or {}).get("ai") and not F.STOP.is_set():
+        for line in DSC.run(ds, url, model):
+            if line == "done":
+                r = DSC.result(ds) or {}
+                ni, ng = len(r.get("items") or []), len(r.get("gaps") or [])
+                yield f"✔ Detailed scan: {ni} suggestions, {ng} gaps (Helpers, below the pictures)."
+                return
+            yield f"⏳ {line}"
+    yield ""

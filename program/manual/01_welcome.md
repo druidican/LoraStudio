@@ -14,7 +14,7 @@ them.
 | Area | What it is for |
 |---|---|
 | **Home** | The start page: what you just trained (with its test pictures), what is training now, what needs a look (setup, datasets, LoRA files), the last results and the datasets you worked on last |
-| **Datasets** | Your datasets (+ New dataset). Each dataset has its own page with four parts, chosen in the left menu: **Prepare** (steps 1-8, from a folder of pictures to captions), **Train** (the launch script and its place in the queue), **Results** (its runs: what to try first, comparing versions, your rating) and **LoRA** (its LoRA files) |
+| **Datasets** | Your datasets (+ New dataset). Each dataset has its own page with four parts, chosen in the left menu: **Prepare** (the stages Gather, Pick and Prepare, from a folder of pictures to captions), **Train** (the launch script and its place in the queue), **Results** (its runs: what to try first, comparing versions, your rating) and **LoRA** (its LoRA files) |
 | **Collection** | Your finished LoRAs: one tile per dataset (a click opens the dataset page's LoRA part), the LoRA page with versions, pictures made with it, its training data; Insights (what your own runs say); Maintenance (sync with LoRA Manager) |
 | **Settings** | Five groups: **Health** (everything LoRA Studio needs, in one list), **Folders and start**, **Trainers and models**, **Helpers** (the local LLM, Claude, ComfyUI test pictures) and **Care** (backup, updates, version). A group shows all its parts one under the other |
 

@@ -8,7 +8,7 @@ Results  every finished run from the run logs, newest first. Opening one shows t
          its log. TensorBoard is tucked away in a fold-out there.
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import hashlib
 import html
@@ -301,7 +301,7 @@ def scripts_html(show_done: bool = False) -> str:
                     f'{state}{mark}{btn}</div>{extra}')
     if not rows:
         rows.append('<p class="ls-empty">No launch scripts yet. Make one in Datasets '
-                    '(step 9).</p>' if not hidden else '<p class="ls-empty">Every launch script is completed. Tick '
+                    '(Train & review › Train).</p>' if not hidden else '<p class="ls-empty">Every launch script is completed. Tick '
                     '<i>show finished</i> to see them.</p>')
     note = (f'<p class="ls-note">{hidden} completed launch script{"s" if hidden != 1 else ""} hidden.</p>' if hidden and not show_done else "")
     return ('<div class="tr-list">' + "".join(rows) + "</div>" + note +

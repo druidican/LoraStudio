@@ -4,7 +4,7 @@
 
 - **Do** keep each dataset to one character (or one style, one object): mixing two teaches neither well.
 - **Do** use different framings, outfits, places and light: the LoRA learns what stays the same.
-- **Do** read step 8 Review before every training: a missing trigger word or empty caption is fixed in seconds there.
+- **Do** read Prepare › Review Review before every training: a missing trigger word or empty caption is fixed in seconds there.
 - **Do** train a new version instead of overwriting: `V1`, `V2`, … are kept, and Results compares them.
 - **Do** try the save point Results suggests and the final one with a few test pictures before deciding.
 - **Do** mark the version you like with ★ and copy it to your LoRA folder from Results (it brings its LoRA Manager data).
@@ -17,16 +17,16 @@
   Z-Image: the FLUX `ae`).
 - **Do** use a **Z-Image Turbo** LoRA at about strength **1.3**: it was trained with the training adapter, which is not
   in the finished file, so it comes through weaker at 1.0. Its test pictures are made at 1.3.
-- **Do** keep a settings profile (step 9) for settings you found good, and share the `.toml` file instead of a
+- **Do** keep a settings profile (Train & review › Train) for settings you found good, and share the `.toml` file instead of a
   launch script.
 
 ## Don't
 
 - **Don't** put pictures of other characters, collages or screenshots with text in the repeat folder.
 - **Don't** leave the character's fixed look (hair colour, eyes, body) in the captions of a character LoRA: then
-  the trigger word does not learn it. For tags, move those tags to the trigger words in step 7.
+  the trigger word does not learn it. For tags, move those tags to the trigger words in Prepare › Captions.
 - **Don't** train with ComfyUI generating at the same time on the same GPU: the run runs out of video memory.
-- **Don't** delete `_originals/` or `_reserve/` by hand while working on a dataset: they are how steps 5 and 6 can be undone.
+- **Don't** delete `_originals/` or `_reserve/` by hand while working on a dataset: they are how Pick › Select and Prepare › Watermarks and size can be undone.
 - **Don't** edit a launch script while it is in the queue or training.
 - **Don't** give your LoRA Studio folder to someone else: it holds your settings and your Hugging Face token. Give
   them LoraStudio.zip. (Launch scripts never hold the token: LoRA Studio passes it when a script runs.)
@@ -50,5 +50,5 @@
 | **Text encoder** | The part of the model that reads the prompt; trained lightly, it learns what the trigger word means |
 | **Flow shift** | For flow models (Z-Image, FLUX, Anima): where in the noise the training spends its time; higher = more on large shapes (face, build), lower = more on fine detail |
 | **Training adapter** | For Z-Image Turbo: a helper LoRA merged in while training, so the sped-up model can be trained; not part of the finished LoRA |
-| **Settings profile** | The training settings of one LoRA type in a `.toml` file, to share and import (step 9) |
+| **Settings profile** | The training settings of one LoRA type in a `.toml` file, to share and import (Train & review › Train) |
 | **int8 / fp8 / GGUF** | Smaller versions of a model file for making pictures; train on the full (bf16) file |

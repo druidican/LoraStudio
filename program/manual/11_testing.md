@@ -28,14 +28,14 @@ LoRA Studio has been tested on Linux with an AMD Radeon (ROCm). Anything else is
 4. **Check this machine.** Settings › Version › **Check this machine**, with *a tiny training* ticked when a
    trainer is installed. It writes `lorastudio_check_<time>.md` in `userdata/`.
 5. **A small real run** (with a trainer): make a dataset of 10–20 pictures in Datasets › New dataset, go through the
-   steps, and train it with the launch script from step 9. Low settings are fine: this is about whether it runs.
+   steps, and train it with the launch script from Train & review › Train. Low settings are fine: this is about whether it runs.
 6. **Look around** with a part missing (if you have one missing): is it clear from the greyed names what is missing,
    and does nothing start that cannot work?
 
 ## What to send back
 
-- the **install report** (step 2),
-- the **machine check** file (step 4),
+- the **install report** (Gather › Setup),
+- the **machine check** file (Pick › Sort),
 - for anything that went wrong in LoRA Studio: Settings › Version › **Report for Claude** (or the *Report* button of
   a failed run in its dataset's Results). It also includes the main lines of the install report.
 - a few words: what you expected, what happened, what was unclear. A screenshot helps for anything that looks wrong.

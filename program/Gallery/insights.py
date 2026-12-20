@@ -4,26 +4,26 @@
 Everything is read on this computer from what LoRA Studio already has; nothing is sent anywhere.
 
 1. Datasets behind good and weak LoRAs (and, the same way, the settings of the good ones: "settings that work for
-   you", shown in step 9 next to the general recommendations). A version counts as GOOD when you rated it 4 or 5 on its LoRA page, or (not
+   you", shown in Train & review › Train next to the general recommendations). A version counts as GOOD when you rated it 4 or 5 on its LoRA page, or (not
    rated) when it is the ★ best version or you made pictures with it in ComfyUI; WEAK when you rated it 1 or 2.
    Unrated versions without either sign are left out. Per LoRA type the datasets of the good ones are compared with
    the others: pictures, pictures × repeats, framings, outfits, places, detail shots and caption length.
-   The framings, outfits and places come from the dataset's sort (step 4) as it is NOW, so for an older version they
+   The framings, outfits and places come from the dataset's sort (Pick › Sort) as it is NOW, so for an older version they
    are a guide only.
 2. Your graphics card. Every run log in userdata/gui_logs/ with its launch script: LoRA type, batch size,
    resolution, whether it finished, ran out of video memory or failed otherwise, and the time per step. Per LoRA
    type: the batch sizes that worked, the ones that ran out of memory, and seconds per step, for a better time
-   estimate in step 9.
+   estimate in Train & review › Train.
 
 3. Training too long? Per LoRA type, where in the run the save point to try first was (savepoint.py's advice, kept in
-   the training card): usually early means fewer epochs would do (step 9 says how many).
+   the training card): usually early means fewer epochs would do (Train & review › Train says how many).
 4. How you use your LoRAs: from the picture index (LoRA page › Pictures), how many pictures you made with each LoRA,
    the strength you use (the LoRA page offers it as its strength) and when last; LoRAs never used.
 
 With few LoRAs these are hints, not rules: every number says how many LoRAs or runs it comes from.
 """
 from __future__ import annotations
-__version__ = "1.301126"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import re
 import statistics
@@ -475,7 +475,7 @@ def forget():
 
 
 def dataset_hint(tkey: str) -> str:
-    """Step 5: what the datasets of your good LoRAs of this type looked like ('' when there are fewer than 2)."""
+    """Pick › Select: what the datasets of your good LoRAs of this type looked like ('' when there are fewer than 2)."""
     try:
         v = compute()
     except Exception:                                  # noqa: BLE001
@@ -498,7 +498,7 @@ def dataset_hint(tkey: str) -> str:
 
 
 def settings_hint(tkey: str) -> str:
-    """Step 9: the settings of your good LoRAs of this type ('' with fewer than 2)."""
+    """Train & review › Train: the settings of your good LoRAs of this type ('' with fewer than 2)."""
     try:
         v = compute()
     except Exception:                                  # noqa: BLE001
@@ -516,7 +516,7 @@ def settings_hint(tkey: str) -> str:
 
 
 def epochs_hint(tkey: str, epochs: int | None) -> str:
-    """Step 9: whether your runs of this type usually peaked early."""
+    """Train & review › Train: whether your runs of this type usually peaked early."""
     try:
         v = compute()
     except Exception:                                  # noqa: BLE001

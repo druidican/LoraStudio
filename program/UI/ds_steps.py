@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.201226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -44,7 +44,7 @@ def head(title: str, sub: str = ""):
 
 # --------------------------------------------------------------------------- 2 Setup
 def save_setup(ds, types, purpose, wm, trig, words, worn, cls, caps) -> str:
-    """Save step 2's choices; returns '' when it may go on, else what is missing."""
+    """Save Gather › Setup's choices; returns '' when it may go on, else what is missing."""
     m = F.meta(ds)
     if types:
         m["types"] = list(types)
@@ -76,19 +76,19 @@ def step2(page):
         with ui.card().props("flat bordered").classes("ls-card grow basis-3/5 gap-2"):
             t = ui.select(types, value=[x for x in m["types"] if x in types], multiple=True,
                           label="LoRA types (one or more)").props("outlined dense use-chips").classes("w-full")
-            note("Several types: sorting uses the strictest size, step 7 writes one caption set per caption style, "
-                 "step 9 one launch script per type.")
+            note("Several types: sorting uses the strictest size, Prepare › Captions writes one caption set per caption style, "
+                 "Train & review › Train one launch script per type.")
             caps = ui.radio(dict((v, lab) for lab, v in dscaptions.CAPTION_CHOICES), value=m.get("caption_choice") or "auto") \
                 .props("inline dense")
-            caps_l = note("Captions for Anima, FLUX and Chroma: these read both tags and sentences. Both: step 7 writes "
-                          "a tag set and a sentence set, and step 9 lets you pick which one a launch script trains on.")
+            caps_l = note("Captions for Anima, FLUX and Chroma: these read both tags and sentences. Both: Prepare › Captions writes "
+                          "a tag set and a sentence set, and Train & review › Train lets you pick which one a launch script trains on.")
             ui.label("Purpose").classes("ls-note mt-2")
             pu = ui.radio(dict((v, lab) for lab, v in F.PURPOSES), value=m["purpose"]).props("inline dense")
             words = ui.input(F.CONCEPT_ASK.get(m["purpose"], F.CONCEPT_ASK["object"]),
                              value=m.get("concept_words") or "").props("outlined dense").classes("w-full")
             worn = ui.radio(dict((v, lab) for lab, v in F.WORN_KINDS), value=m.get("worn_kind") or "jewelry") \
                 .props("inline dense")
-            wm = ui.checkbox("Watermarks are already removed (unticked: the detailed sort also looks for them and step 6 "
+            wm = ui.checkbox("Watermarks are already removed (unticked: the detailed sort also looks for them and Prepare › Watermarks and size "
                              "offers a crop)", value=m["wm_removed"])
             trig = ui.input("Trigger word (first word of every caption)", value=m["trigger"] or ds) \
                 .props("outlined dense").classes("w-full")
@@ -143,7 +143,7 @@ def step2(page):
 
 
 class FixedCard:
-    """Step 2: Fixed features (fixedfeat.py): your word, the wrong words the tagger or the LLM use, part of the
+    """Gather › Setup: Fixed features (fixedfeat.py): your word, the wrong words the tagger or the LLM use, part of the
     trigger. LoRA Studio suggests none; Fill … from the tags lists the dataset's tags for you to tick."""
 
     def __init__(self, ds, trigger, cls):
@@ -155,8 +155,8 @@ class FixedCard:
             note("Features that belong to the subject (an outfit, an object, a colour, a style) or the gender, in your "
                  "own words; LoRA Studio suggests none. Each is part of the trigger: the word and its wrong words are "
                  "left out of every caption (tags and sentences), so the trigger word learns them. The WD tagger's and "
-                 "the LLM's words for them are taken out when the captions are written (step 7), the LLM is told not to "
-                 "name them, and step 8 lists captions that still do.")
+                 "the LLM's words for them are taken out when the captions are written (Prepare › Captions), the LLM is told not to "
+                 "name them, and Prepare › Review lists captions that still do.")
             self.box = ui.column().classes("w-full gap-1")
             with ui.row().classes("items-center gap-2"):
                 ui.button("＋ Add a feature", on_click=lambda: self.add("", "")).props("outline dense no-caps")
@@ -206,7 +206,7 @@ class FixedCard:
         with ui.dialog() as d, ui.card().classes("w-[44rem] max-w-[95vw] gap-2"):
             ui.label(f"Wrong words for “{it['w'].value or 'this feature'}”").classes("font-semibold")
             if not counts:
-                note("No tags yet: write the captions in step 7 first, then come back.")
+                note("No tags yet: write the captions in Prepare › Captions first, then come back.")
             else:
                 note(f"The tags in the captions of {n} pictures, most used first. Tick the ones that name this feature "
                      "wrongly.")
@@ -237,7 +237,7 @@ def step3(page):
                         value=F.include_extra(ds))
     extra.set_enabled(bool(n_extra) or F.include_extra(ds))
     note("Off: only the repeat folder (<N>_<dataset name>) is the dataset. On: the scan, the sort and the selection also "
-         "see those pictures, and the ones you keep in step 5 join the repeat folder. It switches off again when a "
+         "see those pictures, and the ones you keep in Pick › Select join the repeat folder. It switches off again when a "
          "launch script is saved.")
     md = ui.html("", sanitize=False).classes("w-full")
     with ui.row().classes("items-center gap-2"):
@@ -299,14 +299,14 @@ def step4(page):
          "Pass 1 is quick (no AI): too blurry, too small for your LoRA types, duplicates. Pass 2 looks at each picture "
          "with the LLM model: one clear subject, framing, outfit, place, quality, watermarks and how much it shows of "
          "the subject. Pictures that hide the subject or show almost nothing of it are left out; a part with a feature "
-         "(tail, horns, a tattoo) is kept as a detail shot. Step 5 lets you overrule any of it with pins.")
+         "(tail, horns, a tattoo) is kept as a detail shot. Pick › Select lets you overrule any of it with pins.")
     if not ol:
         note("Pass 2 · detailed (LLM missing): only the quick pass runs, so framing, outfits, places and watermarks "
-             "are not known (step 5 then picks by quality only).")
+             "are not known (Pick › Select then picks by quality only).")
     if ol and DC.base_purpose(m["purpose"]) == "character":
         ui.checkbox("Detailed scan (characters): after the sort, look at the dataset as a whole (framings, angles, "
                     "poses, expressions, outfits, places and light) and suggest pictures to add, upscale, sharpen or crop "
-                    "in step 5. About twice the time of the sort.", value=bool(m.get("detailed_scan")),
+                    "in Pick › Select. About twice the time of the sort.", value=bool(m.get("detailed_scan")),
                     on_change=lambda e: DSC.set_enabled(ds, e.value))
     status = ui.label("").classes("ls-note")
     rough = rough_card(ds, lambda: sort(rough_n=rough.keep.value), lambda: sort(rough_n=rough.keep.value, only=True))
@@ -315,33 +315,12 @@ def step4(page):
     async def sort(rough_n=0, only=False):
         mm = F.meta(ds)
         if not mm["types"]:
-            status.text = "Set the LoRA type first (step 2, Setup)."
+            status.text = "Set the LoRA type first (Gather › Setup, Setup)."
             return
         url, model = sd_prepare.oc_settings()
 
         def lines():
-            last = ""
-            if rough_n:                                  # a big dataset: the rough sort first
-                for line in dssort.rough_run(ds, mm["types"], int(rough_n)):
-                    if line == "done":
-                        break
-                    yield line if line.startswith("✔") else f"⏳ {line}"
-                    last = line
-                if F.STOP.is_set() or only or not last.startswith("✔"):
-                    return
-            for line in dssort.sort_run(ds, mm["types"], mm["purpose"], mm["wm_removed"], url, model):
-                if line == "done":
-                    break
-                yield f"⏳ {line}"
-            if DSC.enabled(ds) and (dssort.sort_result(ds) or {}).get("ai") and not F.STOP.is_set():
-                for line in DSC.run(ds, url, model):
-                    if line == "done":
-                        r = DSC.result(ds) or {}
-                        ni, ng = len(r.get("items") or []), len(r.get("gaps") or [])
-                        yield f"✔ Detailed scan: {ni} suggestions, {ng} gaps. See step 5."
-                        return
-                    yield f"⏳ {line}"
-            yield ""
+            yield from dssort.sort_all(ds, url, model, int(rough_n or 0), only)
         await stream(lines(), lambda line: setattr(status, "text", line) if line else None)
         box.content = V.s4_html(ds)
         rough.draw()
@@ -354,7 +333,7 @@ def step4(page):
 
 
 class rough_card:
-    """Step 4, big datasets (more than dssort.ROUGH_FROM pictures): the rough sort first, without the LLM."""
+    """Pick › Sort, big datasets (more than dssort.ROUGH_FROM pictures): the rough sort first, without the LLM."""
 
     def __init__(self, ds, run_both, run_rough):
         self.ds = ds
@@ -404,6 +383,7 @@ def step5(page):
          "(useless content the sort kept). Your pins are saved at once and stay after a new sort.")
     n, rng, why = dssort.suggest_size(ds)
     mode0 = F.meta(ds).get("select_mode") or "safe"
+    top = ui.column().classes("w-full gap-0")           # Pick the best (filled below, when draw() exists)
     with ui.row().classes("w-full no-wrap items-start gap-4"):
         with ui.card().props("flat bordered").classes("ls-card grow basis-0 gap-2"):
             ui.html(V.s5_suggest_html(ds, n, rng, why), sanitize=False)
@@ -418,8 +398,10 @@ def step5(page):
         with ui.card().props("flat bordered").classes("ls-card grow basis-0"):
             mix = ui.html("", sanitize=False)
     r = DSC.result(ds)
+    helpers = ui.expansion("Helpers: detailed scan suggestions, fill the gaps, your own pictures made with the LoRA") \
+        .classes("w-full ls-card")
     if r and DSC.enabled(ds):
-        with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
+        with helpers, ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
             dhtml = ui.html('<p class="ls-note">Loading the suggestions …</p>', sanitize=False)
             dpick = ui.select({i["id"]: i["label"] for i in r["items"]}, multiple=True,
                               label="Tick what to do (nothing happens until you press the button)") \
@@ -440,10 +422,12 @@ def step5(page):
                     .props("flat dense no-caps")
                 ui.button("Do the ticked", on_click=do_ticked).props("unelevated dense no-caps color=primary")
                 ui.button("Stop", on_click=F.STOP.set).props("flat dense no-caps color=negative")
-        import ds_gapfill
-        ds_gapfill.card(ds, lambda: draw())
+        with helpers:
+            import ds_gapfill
+            ds_gapfill.card(ds, lambda: draw())
     import ds_gapfill
-    ds_gapfill.own_card(ds, lambda: draw())
+    with helpers:
+        ds_gapfill.own_card(ds, lambda: draw())
     with ui.row().classes("items-center gap-2"):
         ui.button("Tick all", on_click=lambda: ui.run_javascript("dsTickAll(true)")).props("flat dense no-caps")
         ui.button("Untick all", on_click=lambda: ui.run_javascript("dsTickAll(false)")).props("flat dense no-caps")
@@ -480,11 +464,59 @@ def step5(page):
         ui.button("Confirm selection →", on_click=confirm).props("unelevated no-caps color=primary")
         ui.button("Move all back from _reserve", on_click=back).props("outline no-caps")
 
+    with top:
+        pick_card(page, ds, keep, draw)
+
     async def first():
         await draw()
         if r and DSC.enabled(ds):
             dhtml.content = await run.io_bound(V.detail_html, ds, r)
     ui.timer(0, first, once=True)
+
+
+def pick_card(page, ds, keep, draw):
+    """Pick › Select, on top: Pick the best = the rough sort (big datasets), the sort and the detailed scan in one go
+    (dssort.sort_all); the pictures below then show what it suggests. Scan and Sort keep their own tabs for doing it
+    by hand."""
+    m = F.meta(ds)
+    ol = FT.have("ollama")
+    rng = dssort.suggest_size(ds)[1]
+    with ui.card().props("flat bordered").classes("ls-card w-full gap-2").style("border-color:#4a3a1a;background:#1b1812"):
+        ui.label("Pick for me").classes("ls-mh").style("margin:0;color:#f0a92a")
+        n = len(F.candidates(ds))
+        big = n > dssort.ROUGH_FROM and not dssort.rough_info(ds)
+        note(f"Sorts the {n} pictures and suggests the best {rng} for this LoRA type "
+             "and purpose: " + ("a quick rough pass first (a big dataset), then " if big else "") +
+             ("the sort with the LLM (one clear subject, framing, outfit, place, quality, watermarks)" if ol else
+              "the quick sort (the LLM is not installed: quality only)") + ". Your pins always win; nothing is moved "
+             "until you press Confirm selection.")
+        if ol and DC.base_purpose(m["purpose"]) == "character":
+            ui.checkbox("Also the detailed scan (angles, poses, expressions, outfits; suggestions in Helpers). About "
+                        "twice the time.", value=bool(m.get("detailed_scan")),
+                        on_change=lambda e: DSC.set_enabled(ds, e.value)).props("dense")
+        with ui.row().classes("items-center gap-2"):
+            go_b = ui.button("Pick the best").props("unelevated no-caps color=primary")
+            ui.button("Stop", on_click=F.STOP.set).props("flat dense no-caps color=negative")
+            status = ui.label("").classes("ls-note")
+
+    async def pick():
+        if not F.meta(ds)["types"]:
+            status.text = "Set the LoRA type first (Gather › Setup)."
+            return
+        url, model = sd_prepare.oc_settings()
+        rough_n = dssort.rough_target(ds) if len(F.candidates(ds)) > dssort.ROUGH_FROM and not dssort.rough_info(ds) else 0
+        go_b.disable()
+        try:
+            await stream(dssort.sort_all(ds, url, model, rough_n), lambda line: setattr(status, "text", line) if line else None)
+        finally:
+            go_b.enable()
+        if not F.STOP.is_set():
+            status.text = "✔ Sorted. The suggestion is ticked below: look it over, then Confirm selection."
+        keep.set_value(dssort.suggest_size(ds)[0])
+        await draw()
+        page.bar.content = V.bar_html(page.s)
+        page.draw_menu()
+    go_b.on_click(pick)
 
 
 # --------------------------------------------------------------------------- 6 Watermarks and size
@@ -688,7 +720,7 @@ def leave_default(ds) -> str:
 
 
 def lean_row(ds, tkey, label: str = "", after=None):
-    """One LoRA type's 'look of the result': the choice and what it adds (step 7, and step 9 for its type)."""
+    """One LoRA type's 'look of the result': the choice and what it adds (Prepare › Captions, and Train & review › Train for its type)."""
     import lean as L
     with ui.row().classes("w-full items-center gap-3 no-wrap"):
         if label:
@@ -709,7 +741,7 @@ def lean_row(ds, tkey, label: str = "", after=None):
 
 
 def look_card(ds, types):
-    """Step 7: the kind of the pictures (the LLM) and, per LoRA type, what the result should look like."""
+    """Prepare › Captions: the kind of the pictures (the LLM) and, per LoRA type, what the result should look like."""
     import lean as L
     labels = F.type_labels()
     url0, model0 = sd_prepare.oc_settings()
@@ -892,7 +924,7 @@ def step7(page):
              "gives each kind its own repeat folder: the kind's pictures are trained weight × the repeats, so every kind "
              "counts about the same. Each picture counts for the rarest kind its caption names. Nothing is moved: the "
              "script links the pictures into a view (.lsflow/kinds_view/) at every run. The weights are worked out from "
-             "the captions (at most 5); change them if you like, then make the launch script again in step 9.")
+             "the captions (at most 5); change them if you like, then make the launch script again in Train & review › Train.")
         w_on = ui.checkbox("Give each kind its own repeat folder in new launch scripts")
         w_box = ui.row().classes("w-full gap-x-6 gap-y-1")
         w_msg = ui.markdown("")
@@ -1078,7 +1110,7 @@ def step8(page):
 
 
 def tags_card(page, ds, redraw):
-    """Step 8: every tag of the tag captions with its count; delete, rename or add a tag in every caption (dstags)."""
+    """Prepare › Review: every tag of the tag captions with its count; delete, rename or add a tag in every caption (dstags)."""
     import dstags
     ext, rows, ncap = dstags.counts(ds)
     if not ext:
@@ -1132,7 +1164,7 @@ def tags_card(page, ds, redraw):
 
 
 def fixed_check_card(page, ds, redraw):
-    """Step 8: captions that still name a fixed feature (fixedfeat.check). Returns its draw function."""
+    """Prepare › Review: captions that still name a fixed feature (fixedfeat.check). Returns its draw function."""
     import fixedfeat as FX
     card = ui.card().props("flat bordered").classes("ls-card w-full gap-1")
     with card:
@@ -1142,7 +1174,7 @@ def fixed_check_card(page, ds, redraw):
         box = ui.column().classes("w-full gap-1")
         with ui.row().classes("items-center gap-2"):
             ui.button("Take them out everywhere", on_click=lambda: out("")).props("unelevated dense no-caps color=primary")
-            ui.button("Edit the fixed features (step 2)", on_click=lambda: page.go(step=2)).props("flat dense no-caps")
+            ui.button("Edit the fixed features (Gather › Setup)", on_click=lambda: page.go(step=2)).props("flat dense no-caps")
         msg = ui.markdown("")
 
     def out(path):

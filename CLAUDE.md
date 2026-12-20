@@ -336,7 +336,12 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
   is `shell.qdrawer` (right drawer, `shell.go("queue")` / `open_queue`, pg_queue without a menu, ticks only when open);
   Settings = `settings_ui.NAV` five groups `g_*`, a group shows all its panels, a panel key scrolls to it; Sort in
   the dataset list (`pg_datasets.SORTS`, remembered in user storage) and the Collection (`render_gallery` sort)),
-  2 stages Gather + Pick + renaming, 3 Prepare, 4 Train & review + removals, 5 Collection + manual pictures.
+  2 stages + Pick + renaming (1.221226b, DONE: `dsflow.STAGES` / `STEP_TAB` / `stage_of` / `stage_states` /
+  `stage_home`; the step numbers stay the page state; `datasets_ui.bar_html` = name + stage pills (`stage|n`) + the
+  stage's tabs (`step|n`); the left menu shows the 4 stages; Pick opens on Select (5) with `ds_steps.pick_card`
+  (Pick the best = `dssort.sort_all`: rough sort when > ROUGH_FROM, sort, detailed scan; step 4 uses it too) and the
+  Helpers expansion (detailed scan, gap fill, own pictures); `Data/dsrename.renumber` on every dataset open
+  (`pg_datasets.go`), texts say "Pick › Select" etc. instead of step numbers), 3 Prepare, 4 Train & review + removals, 5 Collection + manual pictures.
 
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal

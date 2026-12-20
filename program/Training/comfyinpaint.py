@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Remove watermarks, logos and text with your own ComfyUI inpaint workflow (step 6: Remove, Paint over it yourself).
+"""Remove watermarks, logos and text with your own ComfyUI inpaint workflow (Prepare › Watermarks and size: Remove, Paint over it yourself).
 
 Settings › Test pictures (ComfyUI) › Inpaint workflow: a workflow saved from ComfyUI with one Load Image node whose
 MASK output says what to fill in (as in lorastudio_inpaint_sdxl.json: Load Image → Grow Mask → Inpaint Model
@@ -11,7 +11,7 @@ Conditioning → KSampler → VAE Decode → Image Composite Masked → Save Ima
 Marks close together share one window. The seed is new every time; everything else is the workflow's own.
 """
 from __future__ import annotations
-__version__ = "1.151126f"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import json
 import random
@@ -50,7 +50,7 @@ def ready() -> bool:
 
 
 def usable() -> bool:
-    """A workflow is set and ComfyUI answers (asked at most every 20 s, as step 6 asks for every row)."""
+    """A workflow is set and ComfyUI answers (asked at most every 20 s, as Prepare › Watermarks and size asks for every row)."""
     if not ready():
         return False
     if time.time() - _ALIVE["t"] > 20:
@@ -91,13 +91,13 @@ def import_workflow(path, url: str | None = None) -> str:
     note = f"{ck or 'model as in the workflow'} · {len(api)} nodes"
     _save_settings(name=p.name, note=note)
     _ALIVE["t"] = 0
-    return f"✔ Inpaint workflow read: {note}. Step 6's Remove and Paint over it yourself now use it while ComfyUI runs."
+    return f"✔ Inpaint workflow read: {note}. Prepare › Watermarks and size's Remove and Paint over it yourself now use it while ComfyUI runs."
 
 
 def forget() -> str:
     WF.unlink(missing_ok=True)
     _save_settings(name="", note="")
-    return "The inpaint workflow is removed: step 6 uses the picture tools again."
+    return "The inpaint workflow is removed: Prepare › Watermarks and size uses the picture tools again."
 
 
 # --------------------------------------------------------------------------- windows around the marks

@@ -2,7 +2,7 @@
 """Compare settings, the pages' part (the logic is Training/compare.py): the start card in the dataset's Train part,
 the comparisons and the blind rating in its Results part, and "Best settings per LoRA type" in Collection › Insights."""
 from __future__ import annotations
-__version__ = "1.261126b"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import time
 
@@ -14,7 +14,7 @@ from widgets import confirm, note, pic_url
 
 # --------------------------------------------------------------------------- Train: start a comparison
 def start_card(get_ds, get_tkey):
-    """get_ds(), get_tkey(): the dataset and LoRA type of step 9 right now."""
+    """get_ds(), get_tkey(): the dataset and LoRA type of Train & review › Train right now."""
     with ui.expansion("Compare settings: which settings make the best LoRA of this type?").classes("w-full ls-card"):
         note("Trains this dataset several times from your standard launch script, each run with ONE setting changed, "
              "then makes the same 6 test pictures of every run (3 prompts × 2 seeds, through ComfyUI) for you to "

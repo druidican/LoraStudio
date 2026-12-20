@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -759,7 +759,7 @@ def model_problem(body: str) -> str:
                 what = "VAE" if flag == "vae" else "text encoder"
                 why = info.get("note") or f"it is a {info.get('kind') or 'different'} file"
                 return (f"❌ Not started: the {what} `{Path(path).name}` does not fit {label}: {why}. {label} needs "
-                        f"`{need}`: pick it in Settings › Model files (or in step 9's More settings) and save the script.")
+                        f"`{need}`: pick it in Settings › Model files (or in Train & review › Train's More settings) and save the script.")
     return ""
 
 
@@ -775,7 +775,7 @@ def _start_run(path, workdir, venv, trace, resume, warn, info):
     src = Path(path)
     if src.parent == LOG_DIR:                       # the copy kept with a run log only reads back the run
         warn(f"{src.name} is the copy LoRA Studio keeps of a run's launch script, not a script to run: the original "
-             "is gone from the dataset folder. Make a new launch script in step 9 (Train).")
+             "is gone from the dataset folder. Make a new launch script in Train & review › Train.")
         return False
     cwd = Path(os.path.expanduser(workdir.strip())) if (workdir or "").strip() else ROOT
     if not cwd.is_dir():

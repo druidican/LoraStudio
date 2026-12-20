@@ -146,7 +146,7 @@ was found) and whether the faster settings are in use.
   gets a NaN loss is reported as such; then the faster ones are tried together.
 - **Results**: pick a type to read its report (each setting with seconds per step, the change against now and the
   video memory). Tick **Use the faster settings for new launch scripts of this type** to make every new launch
-  script of that type use the fastest result; your existing scripts stay as they are (make a new version in step 9).
+  script of that type use the fastest result; your existing scripts stay as they are (make a new version in Train & review › Train).
   Untick to go back. A later test of the same type updates the settings in use.
 - **While it runs** the card shows the type, which variant of how many and what it changes, **what it does right
   now** (preparing, loading the model, caching latents, compiling, warming up, measuring), the step and seconds per
@@ -247,7 +247,7 @@ Image* node and takes the result from its *Save Image* node. In a *SeedVR2 Video
 
 Before an upscale, LoRA Studio unloads the LLM models, so the two don't share the video memory.
 
-**Inpaint workflow** (removing watermarks): your own ComfyUI inpaint workflow for step 6's *Remove* and *Paint over
+**Inpaint workflow** (removing watermarks): your own ComfyUI inpaint workflow for Prepare › Watermarks and size's *Remove* and *Paint over
 it yourself*, for example an SDXL / Illustrious one (Load Image → Grow Mask → Inpaint Model Conditioning → KSampler →
 VAE Decode → Image Composite Masked → Save Image). It needs one *Load Image* node whose MASK output says what to fill
 in. LoRA Studio cuts a window of about 1024 px around each mark, sends it with the mark as the mask (the transparent

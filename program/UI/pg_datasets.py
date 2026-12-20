@@ -8,7 +8,7 @@ Pictures, grids and lists are drawn as HTML by datasets_ui's renderers; their cl
 (route). What each step does to the dataset folder is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226b"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -17,7 +17,6 @@ from nicegui import run, ui
 
 import datasets_ui as V
 import dsflow as F
-import dscaptions
 import dsfiles
 from widgets import note
 
@@ -39,8 +38,11 @@ class Datasets:
         if kw.get("step") and kw["step"] <= 8:
             kw.setdefault("prep", kw["step"])            # Prepare reopens at the step you were at
             kw.setdefault("prep_ds", kw.get("ds", s.get("ds")))
+        before = self.s.get("ds") if self.s.get("view") == "flow" else None
         s.update(kw)
         self.s = s
+        if s.get("view") == "flow" and s.get("ds") and s["ds"] != before:
+            self.renumber(s["ds"])
         if s.get("view") == "flow" and s.get("ds"):
             import home
             home.remember(s["ds"], s.get("step") or 0)
@@ -71,6 +73,8 @@ class Datasets:
         s = self.s
         if act == "edit":                                 # a dataset tile: open its page
             return self.open_ds(arg)
+        if act == "stage" and s.get("ds"):              # a stage pill: the stage's usual part
+            return self.go(view="flow", step=F.stage_home(s["ds"], int(arg or 1)))
         if act in ("open", "step") and s.get("ds"):
             try:
                 return self.go(view="flow", step=int(arg))
@@ -134,6 +138,16 @@ class Datasets:
                 else:
                     note(f"Step {s.get('step')} ({NAMES.get(s.get('step'), '')}) comes in the next part of the move.")
 
+    def renumber(self, ds: str):
+        """Pictures without a <dataset>_NNN name get one (Data/dsrename.py), each time a dataset is opened."""
+        import dsrename
+        try:
+            msg = dsrename.renumber(ds)
+        except Exception as e:                           # noqa: BLE001
+            msg = f"Could not rename the pictures: {e}"
+        if msg:
+            ui.notify(msg)
+
     def open_ds(self, ds: str):
         """A dataset's page, at the step you were at (or its next step)."""
         if ds not in dsfiles.list_lora_dirs():
@@ -147,7 +161,7 @@ class Datasets:
         if made:
             ui.notify(f"{ds}: made " + ", ".join(made), type="positive")
         step = s.get("prep") if s.get("prep_ds") == ds and s.get("prep") else min(F.next_step(ds), 8)
-        self.go(view="flow", mode="edit", ds=ds, step=int(step))
+        self.go(view="flow", mode="edit", ds=ds, step=5 if int(step) in (3, 4) else int(step))
 
     SORTS = ["Last changed", "Name", "Stage", "Rating", "Pictures"]
 
@@ -191,10 +205,10 @@ class Datasets:
         self.e_list.content = '<div class="ds-egrid">' + ("".join(out) or f'<p class="ls-empty">{empty}</p>') + "</div>"
 
     def build_step1(self):
-        """Step 1 Folder: the dataset folder (missing folders are made), adding pictures, and every step's state."""
+        """Gather › Folder Folder: the dataset folder (missing folders are made), adding pictures, and every step's state."""
         ds = self.s.get("ds")
         try:
-            made = F.ensure_folders(ds)                   # step 1's folders, made when missing
+            made = F.ensure_folders(ds)                   # Gather › Folder's folders, made when missing
         except OSError as e:
             made = [f"could not: {e}"]
         with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
@@ -224,8 +238,7 @@ class Datasets:
         ui.html('<div class="ds-slist">' + "".join(rows) + "</div>", sanitize=False).classes("w-full")
 
     # ------------------------------------------------------------------ the left menu
-    STEP_ICONS = {1: "folder", 2: "tune", 3: "fact_check", 4: "sort", 5: "checklist", 6: "crop", 7: "subtitles",
-                  8: "rate_review"}
+    STAGE_ICONS = {1: "create_new_folder", 2: "photo_library", 3: "subtitles", 4: "play_circle"}
 
     def build_menu(self):
         import sidemenu as SM
@@ -249,16 +262,11 @@ class Datasets:
                                             on_change=lambda: self.draw_list()).props("dense outlined").classes("w-full")
             with ui.column().classes("w-full gap-0") as self.m_ds:
                 self.m_card = ui.html("", sanitize=False).classes("ls-mcard")
-                SM.header("Prepare")
-                self.m_steps = {}
-                for n, key, label in F.STEPS[:8]:
-                    self.m_steps[n] = SM.Item(self.STEP_ICONS.get(n, "circle"), f"{n} {label}", sub=True,
-                                              on_click=lambda n=n: self.go(view="flow", step=n))
-                SM.header("Next")
-                self.m_train = SM.Item("play_circle", "Train", on_click=lambda: self.go(view="flow", step=9))
-                self.m_res = SM.Item("bar_chart", "Results", on_click=lambda: self.go(view="flow", step=10))
-                self.m_rev = SM.Item("star", "Review and export", on_click=lambda: self.go(view="flow", step=12))
-                self.m_lora = SM.Item("collections", "LoRA", on_click=lambda: self.go(view="flow", step=11))
+                SM.header("Stages")
+                self.m_stages = {}
+                for n, name, _ in F.STAGES:
+                    self.m_stages[n] = SM.Item(self.STAGE_ICONS[n], f"{n} {name}",
+                                               on_click=lambda n=n: self.go(view="flow", step=F.stage_home(self.s["ds"], n)))
 
     def search_changed(self):
         if self.s.get("view") != "edit":
@@ -293,33 +301,28 @@ class Datasets:
         self.m_ds.set_visibility(flow)
         if not flow:
             return
-        import features as FT
         m = F.meta(ds)
         labels = F.type_labels()
         kind = " + ".join(labels.get(t, t) for t in m["types"]) or "type not set"
         self.m_card.content = (f"{V.esc(ds)}<small>{V.esc(kind)} · {V.esc(F.PURPOSE_LABEL.get(m['purpose'], m['purpose']))}"
                                f" · {len(F.images(ds))} pictures</small>")
-        states = F.step_states(ds)
-        for n, key, label in F.STEPS[:8]:
-            st = states.get(key, ("todo", ""))[0] if n > 1 else "done"
-            it = self.m_steps[n]
-            it.active(step == n)
-            off = key == "tags" and not FT.have("ollama") and any(x["style"] != "tags" for x in dscaptions.caption_sets(ds))
-            if st == "done" and step != n:
+        states = F.stage_states(ds)
+        cur = F.stage_of(step)
+        for n, it in self.m_stages.items():
+            st = states.get(n, "todo")
+            it.active(n == cur)
+            if st == "done" and n != cur:
                 it.set_icon("check_circle", "ok")
                 it.set_right("✓")
             elif st == "warn":
                 it.set_icon("error", "warn")
                 it.set_right("!")
             else:
-                it.set_icon(self.STEP_ICONS.get(n, "circle"), "off" if off else "")
+                it.set_icon(self.STAGE_ICONS[n], "")
                 it.set_right("")
-        self.m_train.active(step == 9)
-        self.m_res.active(step == 10)
-        self.m_rev.active(step == 12)
-        self.m_lora.active(step == 11)
         nl = self.lora_count(ds)
-        self.m_lora.set_right(f"{nl} file{'s' if nl != 1 else ''}" if nl else "")
+        if nl:
+            self.m_stages[4].set_right(f"{nl} LoRA{'s' if nl != 1 else ''}")
 
     def person_mode(self) -> bool:
         return getattr(self, "n_mode", None) is not None and self.n_mode.value == "person"
