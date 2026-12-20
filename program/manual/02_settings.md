@@ -93,6 +93,23 @@ venvs, caches, `_reserve`, `_originals` and system folders are skipped.
 
 ![Settings › Model files: the base model, VAE and text encoders per LoRA type](img/set_models.jpg)
 
+**Recommended models to train on** (on top): per LoRA type the models worth training on. For photo LoRAs these are
+the picks of the photorealism guide on insiderllm.com (SDXL: RealVisXL V5.0, Juggernaut XL Ragnarok, CyberRealistic
+XL and SDXL base; SD 1.5: Realistic Vision V6.0 with its VAE; Z-Image Turbo and Base, FLUX.2 klein 4B and Qwen-Image
+with their text encoders and VAE); every other type gets its own base model. The types of your datasets come first;
+*✓ in use* marks the one a type trains on now.
+
+- **Download and use** fetches every file the type needs (a checkpoint, or a diffusion model with its text encoder(s)
+  and VAE) in the background; *Stop the download* stops it, and the next try goes on where it stopped.
+- The files are kept in **`_models/`** in your dataset folder (`_models/checkpoints`, `diffusion_models`,
+  `text_encoders`, `vae`), so reinstalling LoRA Studio, sd-scripts or ComfyUI never loses them. A **link** to each goes
+  into your models folder, where ComfyUI finds it; a file of your own with the same name there is never touched.
+  The other model downloads of LoRA Studio (*Download the missing model files*) are kept there the same way.
+- The type's model files are set to the download, so new launch scripts train on it.
+- Models on **Civitai** (Juggernaut XL, CyberRealistic XL) need your **Civitai API key** (civitai.com › Account
+  settings › API keys): paste it and press *Save key*. It is kept in `userdata/civitai_token.txt`, readable only by
+  you, and never goes into a backup or a zip.
+
 Pick the files once per LoRA type (Illustrious, SDXL, Anima, …): the base model, VAE and text encoders. New launch
 scripts use them. *Refresh file lists* reads the folders again; *training_settings.txt as it is on disk* shows the file itself.
 

@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226f"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -1079,7 +1079,88 @@ def _path(v) -> str:
     return str(v or "")
 
 
+def picks_card():
+    """Recommended models to train on, per LoRA type (Settings/modelpicks.py): one click downloads every file the
+    type needs into <dataset folder>/_models/ and sets the type's model files."""
+    import dsflow
+    import modelpicks as MP
+    import hfdownload as HD
+    labels = dsflow.type_labels()
+    used = []
+    for ds in __import__("dsfiles").list_lora_dirs():
+        try:
+            used += dsflow.meta(ds)["types"]
+        except Exception:                                # noqa: BLE001
+            pass
+    used = list(dict.fromkeys(used))
+    order = used + [t for t in MP.PICKS if t not in used] + [t for t in labels if t not in used and t not in MP.PICKS]
+    with card():
+        ui.label("Recommended models to train on").classes("font-semibold")
+        st = HD.store_root()
+        note("Per LoRA type, the models worth training a LoRA on: for photo LoRAs the picks of the photorealism guide "
+             "(insiderllm.com, December 2026), else the type's own base model. *Download and use* fetches every file "
+             "the type needs (checkpoint, or diffusion model + text encoder + VAE) into "
+             + (f"`{st}`" if st else "the `_models` folder of your dataset folder") + ", so a reinstall never loses "
+             "them, links them into your models folder for ComfyUI, and sets this type's model files: new launch "
+             "scripts train on it. Your types (in your datasets) come first.")
+        with ui.row().classes("w-full items-end gap-2"):
+            key = ui.input("Civitai API key (for the models on Civitai)", password=True, password_toggle_button=True,
+                           placeholder="saved (paste a new one to replace it)" if MP.civitai_key() else "") \
+                .props("outlined dense").classes("w-96")
+            kmsg = ui.label("").classes("ls-note")
+
+            def save_key():
+                if (key.value or "").strip():
+                    kmsg.text = MP.save_civitai_key(key.value)
+                    key.set_value("")
+            ui.button("Save key", on_click=save_key).props("outline dense no-caps")
+            ui.link("Get a key (civitai.com › Account settings › API keys)", "https://civitai.com/user/account",
+                    new_tab=True)
+        prog = ui.markdown("")
+        box = ui.column().classes("w-full gap-1")
+
+        def draw():
+            box.clear()
+            with box:
+                for t in order:
+                    ps = MP.picks(t)
+                    if not ps:
+                        continue
+                    cur = MP.chosen(t)
+                    with ui.expansion(f"{labels.get(t, t)}" + ("  · in your datasets" if t in used else "")
+                                      + (f"  · trains on {next((p['name'] for p in ps if p['id'] == cur), '')}" if cur else ""),
+                                      value=t in used[:2]).classes("w-full"):
+                        for p in ps:
+                            with ui.row().classes("w-full items-center gap-3 no-wrap"):
+                                with ui.column().classes("grow min-w-0 gap-0"):
+                                    ui.label(p["name"] + (f"  ({p['size']})" if p["size"] else "")).classes("font-semibold")
+                                    ui.label(p["why"] + (f" Licence: {p['licence']}." if p["licence"] else "")) \
+                                        .classes("ls-note")
+                                if p["id"] == cur:
+                                    ui.label("✓ in use").style("color:#3fb8a5;font-weight:600")
+                                else:
+                                    ui.button("Download and use", on_click=lambda t=t, i=p["id"]: go(t, i)) \
+                                        .props("unelevated dense no-caps color=primary")
+
+        def go(t, i):
+            prog.content = MP.start(t, i)
+
+        def tick():
+            if MP.JOB["running"] or MP.JOB["line"]:
+                line = f"**{MP.JOB['what']}**\n\n{MP.JOB['line']}"
+                if prog.content != line:
+                    prog.content = line
+                if not MP.JOB["running"] and MP.JOB["line"]:
+                    MP.JOB["line"] = ""
+                    draw()
+        with ui.row().classes("gap-2"):
+            ui.button("Stop the download", on_click=HD.STOP.set).props("flat dense no-caps color=negative")
+        draw()
+        ui.timer(1.5, tick)
+
+
 def panel_models(page):
+    picks_card()
     import sd_settings as SSET
     import sdgui as S
     import sd_settings

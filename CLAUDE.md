@@ -108,7 +108,7 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   (Quasar mini; `app.storage.user["menu_mini"]`); each page fills `with shell.menu.section(key):` and `shell.go` /
   `changed` show it. Pages draw their menu in `draw_menu()` (counts, active item, ✓ / ! states). The top tabs stay.
   Datasets: search + filters + the dataset list as a grid (`.ds-egrid`); an open dataset shows its steps (step 1 is the
-  overview of all steps) and Train / Results / LoRA. Collection: search, Pictures / Status / Insights / Maintenance,
+  overview of all steps) and Train / Results / LoRA. Collection: search, Pictures / Status / Maintenance,
   the filters and an open LoRA page's parts (`tab_panels` without tab bars). Settings: the five groups. Home: the cards
   and Continue. The old stepper, part bar and sub-tab bars are gone.
 - **The dataset page**: five parts: Prepare (steps 1-8, reopens at `prep`), Train (step 9,
@@ -213,6 +213,13 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   applied in `make_plan` after `_speed` (`apply_cfg`, comment in the script), *Undo*, *Not now* = `dismissed`. `savepoint.per_epoch` uses loss/current
   (finite means). Owner 2026-12-14/19: SDXL-family runs get single NaN steps since the sd-scripts update for MOSS (its
   requirements brought transformers 5.17); training continues fine after them. Cause not proven.
+- **Recommended models** (1.221226f, owner 2026-12-21, `Settings/modelpicks.py`, card `set_panels.picks_card` on
+  Model files): `PICKS` per type (photo picks from the insiderllm.com photorealism guide; other types = their KNOWN
+  base), HF files found by pattern in the repo tree (`hf_file`), Civitai = the newest version's primary file
+  (`civitai_file`, key in userdata/civitai_token.txt, never in backups/zips); training base only (owner). EVERY
+  download (also `hfdownload.fetch`) is stored in `<dataset folder>/_models/<kind>/` (`hfdownload.store_root`,
+  `dest_for`) with a symlink from the models folder / slot folder (`link_in`, never over a real file); slots point
+  at the _models file; `model_picks.json` remembers the pick (`chosen`).
 - **Never sample without prompts:** sd-scripts crashes at the first sample when `--sample_every_n_epochs` has no
   `--sample_prompts`; `sdgui.fix_flags` removes it when saving, when a form field is applied and when a script runs.
 - **Training stops the LLM** to free video memory (`llmlink.free_vram`); it starts again when a step needs it.
@@ -334,7 +341,7 @@ sdgui). Never remove an import marked `# noqa: F401` (pyflakes ignores noqa): st
   each type's versions, Open, Delete older versions, Open the dataset, Train a new version); 21 manual pictures retaken
   dark from the demo world with `tools/manual_shots.py`; still light/old: workflow, good_bad, framing, fixed, rough,
   step5_gaps, own_pics, step7_look/tags/worn, run states, results/review, lorapage, delete, set_models, set_comfy,
-  set_updates, set_github, install pictures), 4 Train & review + removals, 5 Collection + manual pictures.
+  set_updates, set_github, install pictures).
 
 - **NiceGUI (owner decided 2026-11-13):** done as a complete redo. 1.131126c tested by the owner on real hardware
   (training, ComfyUI test pictures, amd-smi values, update and install all fine) and published as the normal

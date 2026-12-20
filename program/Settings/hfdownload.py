@@ -7,7 +7,8 @@ fetched by pasting its link (…/blob/main/<file> or …/resolve/main/<file>) fo
 
 Before a download the file is looked up on Hugging Face (size, gated or not). It is saved in your models folder
 (Settings › Folders) in the usual ComfyUI subfolder for its kind (checkpoints, diffusion_models, text_encoders, vae,
-loras), or in the slot's own folder when one is set. Text encoders split in several files are fetched whole. A
+loras) inside <dataset folder>/_models/, so a reinstall never loses them, with a link from your models folder (or the slot's
+own folder) where ComfyUI looks. Text encoders split in several files are fetched whole. A
 stopped download goes on from where it stopped next time (<file>.part). Afterwards the slot is set and saved in
 training_settings.txt, like pressing Save on Settings › Model files.
 
@@ -15,7 +16,7 @@ Gated repos (FLUX.1-dev, FLUX.2-dev, SD 3.5): accept the licence once on the rep
 huggingface.co, with the account the token belongs to.
 """
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.221226f"  # LoRA Studio version, see version.py
 
 import os
 import re
@@ -96,6 +97,7 @@ KIND = {"vae": "vae", "ae": "vae", "clip_l": "text_encoders", "clip_g": "text_en
         "base_weights": "loras", "dit": "diffusion_models"}
 CHECKPOINT_TYPES = {"sdxl", "illustrious", "noobai", "noobai_vpred", "sd15", "sd3"}
 GENERIC = re.compile(r"^(ae|model|diffusion_pytorch_model)([-.]|$)", re.I)    # names that need their own subfolder
+STORE = "_models"                                     # <dataset folder>/_models: the downloaded model files
 
 
 # --------------------------------------------------------------------------- the list
@@ -168,21 +170,63 @@ def kind_folder(flag: str, tkey: str) -> str:
     return "checkpoints" if _base_of(tkey) in CHECKPOINT_TYPES else "diffusion_models"
 
 
-def dest_for(flag: str, tkey: str, repo: str, path: str, slot_dir: str = "") -> Path:
-    """Where the file goes: the slot's folder if it exists, else <models>/<kind>/; generic names (ae.safetensors,
-    model-00001-of-00002…) in a subfolder named after the repo, so two different ae files never collide."""
+def store_root() -> Path | None:
+    """<dataset folder>/_models: where every model file LoRA Studio downloads is kept, so it survives a reinstall of
+    LoRA Studio, sd-scripts or ComfyUI (owner 2026-12-21). None when no dataset folder is set."""
+    try:
+        import dsflow
+        d = dsflow.datasets_dir()
+    except Exception:                                  # noqa: BLE001
+        d = None
+    return (d / STORE) if d else None
+
+
+def _sub(name: str, repo: str) -> str:
+    """Generic names (ae.safetensors, model-00001-of-00002…) get a subfolder named after the repo."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", repo.split("/")[-1]) + "/" + name if GENERIC.match(name) else name
+
+
+def link_dir(flag: str, tkey: str, slot_dir: str = "") -> Path | None:
+    """Where the program and ComfyUI look for the file: the slot's own folder, else <models>/<kind>/."""
     sd = Path(os.path.expanduser(slot_dir.strip())) if (slot_dir or "").strip() else None
     root = models_root()
     if sd is not None and sd.is_dir() and not (root is not None and sd.resolve() == root.resolve()):
-        base = sd                                      # a folder chosen for this slot (not just the models folder)
-    else:
-        if root is None:
-            raise RuntimeError("no models folder is set (Settings › Folders › Models), and the slot has no folder")
-        base = root / kind_folder(flag, tkey)
-    name = Path(path).name
-    if GENERIC.match(name):
-        base = base / re.sub(r"[^A-Za-z0-9._-]+", "_", repo.split("/")[-1])
+        return sd
+    return root / kind_folder(flag, tkey) if root is not None else None
+
+
+def dest_for(flag: str, tkey: str, repo: str, path: str, slot_dir: str = "") -> Path:
+    """Where the file is saved: <dataset folder>/_models/<kind>/ (a link to it goes into the models folder, see
+    link_in); without a dataset folder the models folder itself."""
+    name = _sub(Path(path).name, repo)
+    st = store_root()
+    if st is not None:
+        return st / kind_folder(flag, tkey) / name
+    base = link_dir(flag, tkey, slot_dir)
+    if base is None:
+        raise RuntimeError("no dataset folder and no models folder is set (Settings › Folders)")
     return base / name
+
+
+def link_in(dest: Path, flag: str, tkey: str, slot_dir: str = "", name: str = "") -> Path | None:
+    """A link to a file in _models/ from the models folder (or the slot's folder), so ComfyUI and your own tools find
+    it where they always look. An existing real file there is left alone. Returns the link (or None)."""
+    st = store_root()
+    base = link_dir(flag, tkey, slot_dir)
+    if st is None or base is None or not dest.is_file() or st not in dest.parents:
+        return None
+    rel = dest.relative_to(st / kind_folder(flag, tkey)) if (st / kind_folder(flag, tkey)) in dest.parents else Path(dest.name)
+    link = base / (name or rel)
+    try:
+        if link.is_symlink() and link.resolve() == dest.resolve():
+            return link
+        if link.exists() or link.is_symlink():
+            return None                                # a file of yours with this name: not touched
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(dest)
+        return link
+    except OSError:
+        return None
 
 
 # --------------------------------------------------------------------------- talking to Hugging Face
@@ -250,9 +294,10 @@ def gb(n: int) -> str:
 
 
 def download(repo: str, path: str, dest: Path, rev: str = "main", token: str | None = None, size: int = 0,
-             stop: threading.Event | None = None, label: str = ""):
-    """Generator of progress lines; returns True when the whole file is in place. Goes on from <dest>.part."""
-    token = _token() if token is None else token
+             stop: threading.Event | None = None, label: str = "", url: str = ""):
+    """Generator of progress lines; returns True when the whole file is in place. Goes on from <dest>.part.
+    `url`: another address (a Civitai download, its key in the address): then no Hugging Face token is sent."""
+    token = ("" if url else _token()) if token is None else token
     stop = stop or STOP
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
@@ -262,15 +307,16 @@ def download(repo: str, path: str, dest: Path, rev: str = "main", token: str | N
         return True
     hdr = {"Range": f"bytes={have}-"} if have else {}
     try:
-        r = urllib.request.urlopen(_req(url_of(repo, path, rev), token, extra=hdr), timeout=60)
+        r = urllib.request.urlopen(_req(url or url_of(repo, path, rev), token, extra=hdr), timeout=60)
     except urllib.error.HTTPError as e:
         if e.code == 416 and have:                      # already complete
             os.replace(part, dest)
             return True
-        yield f"❌ `{Path(path).name}` " + _why(e.code, repo, token)
+        yield f"❌ `{Path(path).name}` " + (f"the server answered {e.code}" + (" (the Civitai key is missing or not accepted)"
+                                                                         if e.code in (401, 403) else "") if url else _why(e.code, repo, token))
         return False
     except (urllib.error.URLError, OSError) as e:
-        yield f"❌ Hugging Face cannot be reached ({getattr(e, 'reason', e)})."
+        yield f"❌ {'The download' if url else 'Hugging Face'} cannot be reached ({getattr(e, 'reason', e)})."
         return False
     if have and r.status != 206:                        # the server ignored the range: start again
         have = 0
@@ -370,6 +416,8 @@ def fetch(tkey: str, flag: str, slot_dir: str = "", link: str = "", stop=None, s
                                  label=d.name + (f" (part {k} of {parts})" if parts > 1 else ""))
         if not ok:
             return None
+    for d in dests:
+        link_in(d, flag, tkey, slot_dir)
     if save:
         try:
             _save_slot(tkey, flag, dests[0])

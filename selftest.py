@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226f"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1551,6 +1551,77 @@ def _rename():
     finally:
         shutil.rmtree(root, ignore_errors=True)
     return "a.png → _003 (after the _002 in use), b.jpg → _004; own_/closeup_ keep their kind"
+
+
+@check("recommended models: found on a pretend Hugging Face and Civitai, kept in _models, linked, slots set")
+def _modelpicks():
+    import http.server
+    import threading
+    import tempfile as _t
+    import hfdownload as HD
+    import modelpicks as MP
+    import sd_settings as SS
+    blob = b"x" * 3000
+
+    class Fake(http.server.BaseHTTPRequestHandler):
+        def _send(self, body: bytes, ctype="application/octet-stream", code=200):
+            self.send_response(code)
+            self.send_header("content-type", ctype)
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def do_HEAD(self):
+            self._send(blob)
+
+        def do_GET(self):
+            if self.path.startswith("/api/models/SG161222/RealVisXL_V5.0/tree"):
+                return self._send(json.dumps([{"type": "file", "path": "README.md", "size": 10},
+                                              {"type": "file", "path": "RealVisXL_V5.0_fp32.safetensors", "size": 6000},
+                                              {"type": "file", "path": "RealVisXL_V5.0_fp16.safetensors", "size": 3000}]).encode(),
+                                  "application/json")
+            if self.path.startswith("/api/v1/models/133005"):
+                port = self.server.server_port
+                return self._send(json.dumps({"modelVersions": [{"name": "Ragnarok", "files": [
+                    {"name": "juggernautXL_ragnarok.safetensors", "primary": True, "sizeKB": 3000 / 1024,
+                     "downloadUrl": f"http://127.0.0.1:{port}/dl/1"}]}]}).encode(), "application/json")
+            if self.path.startswith("/dl/1"):
+                return self._send(blob if "token=civkey" in self.path else b"", code=200 if "token=civkey" in self.path else 401)
+            self._send(blob)
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    keep = (HD.ENDPOINT, MP.CIVITAI, MP.KEY_FILE, MP.STATE, G.DEFAULT_MODEL_DIR)
+    with _t.TemporaryDirectory() as d:
+        try:
+            HD.ENDPOINT = MP.CIVITAI = f"http://127.0.0.1:{srv.server_port}"
+            MP.KEY_FILE, MP.STATE = Path(d) / "civ.txt", Path(d) / "picks.json"
+            G.DEFAULT_MODEL_DIR = str(Path(d) / "models")
+            lines = list(MP.fetch("sdxl", "realvis5"))
+            dest = TMP / "datasets" / "_models" / "checkpoints" / "RealVisXL_V5.0_fp16.safetensors"
+            need(dest.is_file() and dest.stat().st_size == 3000, lines[-1])
+            link = Path(d) / "models" / "checkpoints" / "RealVisXL_V5.0_fp16.safetensors"
+            need(link.is_symlink() and link.resolve() == dest.resolve(), "no link in the models folder")
+            need(SS.read_settings()["sdxl"]["pretrained_model_name_or_path"] == str(dest), "slot not set")
+            need(MP.chosen("sdxl") == "realvis5", MP.chosen("sdxl"))
+            need("Civitai API key" in list(MP.fetch("sdxl", "juggernaut"))[-1], "no key asked")
+            need("✔" in MP.save_civitai_key("civkey" + "a" * 20), "key not saved")
+            MP.KEY_FILE.write_text("civkey\n")
+            lines = list(MP.fetch("sdxl", "juggernaut"))
+            need((TMP / "datasets" / "_models" / "checkpoints" / "juggernautXL_ragnarok.safetensors").is_file(), lines[-1])
+            need(MP.chosen("sdxl") == "juggernaut" and "datasets" not in [x["name"] for x in []], "chosen")
+            import dsfiles
+            need("_models" not in dsfiles.list_lora_dirs(), "_models listed as a dataset")
+        finally:
+            HD.ENDPOINT, MP.CIVITAI, MP.KEY_FILE, MP.STATE, G.DEFAULT_MODEL_DIR = keep
+            srv.shutdown()
+            sec = SS.read_settings()
+            sec.pop("sdxl", None)
+            SS.write_settings(sec)
+    return "RealVisXL from the repo list (fp16 picked), Juggernaut from Civitai with the key, links, slots"
 
 
 @check("the page builds (every tab)")
