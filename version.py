@@ -14,14 +14,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226m"
-VERSION = "1.221226m"
+__version__ = "1.221226n"
+VERSION = "1.221226n"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226m",
+    "version.py": "1.221226n",
     "program/lspaths.py": "1.201126e",
-    "program/Training/sdgui.py": "1.221226b",
+    "program/Training/sdgui.py": "1.221226n",
     "program/Training/sd_script.py": "1.221226m",
     "program/Data/sd_prepare.py": "1.221226",
     "program/Training/sd_settings.py": "1.221126",
@@ -62,7 +62,7 @@ RELEASE: dict = {
     "program/UI/login.py": "1.191126h",
     "program/UI/setup_page.py": "1.281126d",
     "program/UI/pg_home.py": "1.211226",
-    "program/UI/pg_datasets.py": "1.221226b",
+    "program/UI/pg_datasets.py": "1.221226n",
     "program/UI/ds_steps.py": "1.221226l",
     "program/UI/ds_train.py": "1.221226d",
     "program/UI/ds_results.py": "1.221226d",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226m",
+    "selftest.py": "1.221226n",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.221226d",
     "program/Training/failcodes.py": "1.221226c",
@@ -123,11 +123,12 @@ RELEASE: dict = {
     "start-debug.sh": "1.201226c",
     "program/Other/debuglog.py": "1.201226c",
     "program/Training/nanlearn.py": "1.221226d",
-    "program/Data/dsrename.py": "1.221226b",
+    "program/Data/dsrename.py": "1.221226n",
     "program/Settings/modelpicks.py": "1.221226f",
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226n", "Pictures stored sideways (phone photos) are turned the right way in the file when a dataset opens and before a run: sd-scripts trained them sideways"),
     ("1.221226m", "SDXL photo LoRAs get their own recipe (UNet only, alpha 16, about 1,400 steps): the anime recipe overcooked photo models into crooked faces and warped pictures"),
     ("1.221226l", "Pick › Select: Set aside pictures with several people or in black and white (with Put them back); the header no longer wraps on mid-size windows"),
     ("1.221226k", "Test-picture workflows saved the normal way in ComfyUI are read by name (an older ComfyUI file was read without its model and settings); a workflow without a model is refused; reading no longer blocks the page"),

@@ -142,6 +142,10 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   percentiles, a character wants one person; greedy variety by CLIP embedding (alike > 0.80 costs); pins win; keep =
   2× the top of `suggest_size`'s range; the rest via `trim.move_to_reserve`, listed in `.lsflow/rough.json`;
   undo moves back only those (`trim.move_back(only=)`).
+- **Sideways pictures** (1.221226n, `dsrename.sideways` / `upright`): sd-scripts' `library/utils.load_image` never
+  applies the EXIF orientation (checked in its code), while LoRA Studio shows pictures upright everywhere. `upright`
+  turns tagged pictures in the file (tag removed, originals to _originals, *.npz deleted) on dataset open (after
+  `renumber`) and in `sdgui._start_run`; waits while the dataset is busy.
 - **Set aside pictures with …** (1.221226l, `Data/dsfilter.py`, card `ds_steps.filter_card` under Pick for me):
   ready-made choices `CHOICES` (several people = the sort's own LLM question `DC.content`, answers shared through
   `sd_prepare._dc_cache_load`; black and white = Cb/Cr spread < `MONO_SPREAD`, sepia too); found pictures to _reserve,

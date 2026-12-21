@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226m"  # LoRA Studio version, see version.py
+__version__ = "1.221226n"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -538,6 +538,40 @@ def _photo_recipe():
     out, fl = run("illustrious", "photo")
     need("--network_alpha 32" in fl and "--text_encoder_lr 5e-5" in fl, fl)
     return "photo: alpha 16, UNet only, 1000-1800 steps; Illustrious unchanged"
+
+
+@check("pictures stored sideways (phone photos) are turned the right way in the file before training")
+def _upright():
+    from PIL import Image
+    import dsflow as F
+    import dsrename
+    p = sorted(F.images(DS))[0]
+    keep = p.read_bytes()
+    orig = F.root(DS) / F.ORIGINALS / p.relative_to(F.root(DS))
+    had_orig = orig.is_file()
+    try:
+        im = Image.new("RGB", (60, 40), (200, 50, 50))
+        im.paste((20, 20, 220), (0, 0, 10, 40))                          # a blue stripe on the left
+        ex = Image.Exif()
+        ex[0x0112] = 6                                                    # "turn 90° clockwise to show"
+        fmt = "JPEG" if p.suffix.lower() in (".jpg", ".jpeg") else "PNG"
+        im.save(p, format=fmt, exif=ex.tobytes())
+        npz = p.with_name(p.stem + "_0060x0040_sdxl.npz")
+        npz.write_bytes(b"x")
+        need(dsrename.sideways(DS) == [p], dsrename.sideways(DS))
+        msg = dsrename.upright(DS)
+        need(msg.startswith("1 pictures were stored sideways"), msg)
+        with Image.open(p) as im2:
+            need(im2.size == (40, 60) and im2.getexif().get(0x0112, 1) == 1, (im2.size, dict(im2.getexif())))
+            px = im2.convert("RGB").getpixel((20, 2))
+            need(px[2] > 150 and px[0] < 100, f"stripe not on top: {px}")      # turned, not just untagged
+        need(not npz.exists() and orig.is_file(), "cache kept or original missing")
+        need(dsrename.upright(DS) == "", "turned twice")
+    finally:
+        p.write_bytes(keep)
+        if not had_orig:
+            orig.unlink(missing_ok=True)
+    return "found, turned in the file, tag gone, cache deleted, original kept"
 
 
 @check("set aside pictures with several people or in black and white, and put them back")

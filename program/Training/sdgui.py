@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226n"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -791,6 +791,14 @@ def _start_run(path, workdir, venv, trace, resume, warn, info):
     if bad:
         warn(bad)
         return False
+    try:                                            # phone photos stored sideways: sd-scripts reads them as stored
+        import dsrename
+        home = sd_script.script_home(src)
+        msg = dsrename.upright(home.name) if (home / ".lsflow").is_dir() else ""
+        if msg:
+            info(msg)
+    except Exception as e:                          # noqa: BLE001
+        print(f"[upright] {e}")
 
     resume = "" if resume in (None, "", NO_STATE) else resume
     if resume:

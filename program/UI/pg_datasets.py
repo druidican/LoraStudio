@@ -8,7 +8,7 @@ Pictures, grids and lists are drawn as HTML by datasets_ui's renderers; their cl
 (route). What each step does to the dataset folder is in dsflow.py.
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226n"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -147,6 +147,12 @@ class Datasets:
             msg = f"Could not rename the pictures: {e}"
         if msg:
             ui.notify(msg)
+        try:
+            msg = dsrename.upright(ds)
+        except Exception as e:                           # noqa: BLE001
+            msg = f"Could not turn the sideways pictures: {e}"
+        if msg:
+            ui.notify(msg, multi_line=True, timeout=12000)
 
     def open_ds(self, ds: str):
         """A dataset's page, at the step you were at (or its next step)."""

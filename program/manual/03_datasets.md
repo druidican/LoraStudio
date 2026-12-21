@@ -19,6 +19,11 @@ folder yourself get their names then). Their captions, untouched copies, close-u
 the new names. It waits while a training run uses the dataset. Pictures LoRA Studio made itself keep their kind of
 name (`closeup_…`, `own_…`).
 
+**Pictures stored sideways are turned the right way.** Phone photos are often saved sideways with a tag that tells
+viewers to turn them. LoRA Studio always shows them upright, but sd-scripts reads the pixels as stored and would train
+on a sideways or mirrored face. So when a dataset is opened, and again just before a run starts, such pictures are
+turned in the file itself; a message says how many, and the untouched files go to `_originals/`.
+
 The activity pill, Home's *Last results* and a click on a Collection tile open the right dataset page and part.
 A dataset is one folder with one repeat folder `<N>_<name>` (for example `10_pip`): **only that folder is the
 dataset**. Pictures anywhere else in the dataset folder (`_reserve/`, `_extra/`, other folders) are left out of every

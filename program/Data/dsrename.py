@@ -15,7 +15,7 @@ Everything that belongs to a picture follows its new name:
 Pictures LoRA Studio made itself keep their kind of name (closeup_…, own_<framing>_N: the program counts them by it).
 """
 from __future__ import annotations
-__version__ = "1.221226b"  # LoRA Studio version, see version.py
+__version__ = "1.221226n"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -150,3 +150,64 @@ def renumber(ds) -> str:
             j.write_text(json.dumps(new_d, indent=1), encoding="utf-8")
     F._SIG_CACHE.clear()
     return f"✔ {len(todo)} pictures renamed to {ds}_NNN."
+
+
+def sideways(ds) -> list[Path]:
+    """Pictures stored turned (an EXIF orientation tag, usual for phone photos): LoRA Studio shows them upright, but
+    sd-scripts reads the pixels as stored and would train on a sideways or mirrored picture."""
+    from PIL import Image
+    out = []
+    for p in F.images(ds):
+        try:
+            with Image.open(p) as im:
+                if im.getexif().get(0x0112, 1) not in (0, 1):
+                    out.append(p)
+        except Exception:                                # noqa: BLE001
+            pass
+    return out
+
+
+def upright(ds) -> str:
+    """Turn the pictures of sideways() the right way in the file itself (the tag goes), the untouched files to
+    _originals/, their latent caches deleted; '' when nothing was done, else a short message."""
+    if not ds:
+        return ""
+    todo = sideways(ds)
+    if not todo:
+        return ""
+    if busy(ds):
+        return f"{len(todo)} pictures are stored sideways: they are turned the right way after the training run."
+    from PIL import Image, ImageOps
+    F.ensure_originals(ds, todo)
+    n, errs = 0, []
+    for p in todo:
+        try:
+            with Image.open(p) as im0:
+                fmt = im0.format
+                im = ImageOps.exif_transpose(im0)
+                im.load()
+            kw = {}
+            ex = im.getexif()
+            ex.pop(0x0112, None)
+            if fmt in ("JPEG", "WEBP", "PNG") and len(ex):
+                kw["exif"] = ex.tobytes()
+            if fmt == "JPEG":
+                kw.update(quality=95, subsampling=0)
+                if im.mode not in ("RGB", "L"):
+                    im = im.convert("RGB")
+            if im.info.get("icc_profile"):
+                kw["icc_profile"] = im.info["icc_profile"]
+            im.save(p, format=fmt or None, **kw)
+            for f in p.parent.glob(glob_escape(p.stem) + "*.npz"):
+                f.unlink(missing_ok=True)
+            n += 1
+        except Exception as e:                           # noqa: BLE001
+            errs.append(f"{p.name}: {e}")
+    try:
+        F._SIG_CACHE.clear()
+    except Exception:                                    # noqa: BLE001
+        pass
+    return (f"{n} pictures were stored sideways or mirrored (phone photos): they are turned the right way now, so "
+            f"training sees them as you do. The untouched files are in {F.ORIGINALS}/."
+            + (f" Could not turn: {'; '.join(errs[:3])}" if errs else ""))
+
