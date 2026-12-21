@@ -8,7 +8,7 @@ The activity pill shows the training run (or the queue's state) and opens the qu
 opens it too. It is redrawn by a timer only when its text changed. LoRA Studio 2 (1.221226) is dark only.
 """
 from __future__ import annotations
-__version__ = "1.221226"  # LoRA Studio version, see version.py
+__version__ = "1.221226i"  # LoRA Studio version, see version.py
 
 import importlib
 from pathlib import Path
@@ -93,9 +93,23 @@ def _activity(shell: Shell):
         else:
             shell.open_queue()
     box.on("click", click)
-    box.tooltip("The training queue; after a run: its test pictures (Review and export), or why it failed")
+    box.tooltip("What is training; after a run: its test pictures (Review and export), or why it failed")
+    qbtn = ui.button("Queue", icon="format_list_numbered", on_click=lambda: shell.open_queue()) \
+        .props("flat dense no-caps").classes("ls-qbtn").tooltip("Open the training queue")
+    with qbtn:
+        qbadge = ui.badge("", color="primary").props("floating rounded")
+    qbadge.set_visibility(False)
+
+    def qtick():
+        n = statusbar._waiting()
+        if n != last.get("q"):
+            last["q"] = n
+            qbadge.text = str(n)
+            qbadge.set_visibility(bool(n))
     tick()
+    qtick()
     ui.timer(1.5, tick)
+    ui.timer(3, qtick)
 
 
 def build_page():

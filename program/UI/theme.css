@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-   LoRA Studio version 1.221226
+   LoRA Studio version 1.221226i
    LoRA Studio's look for the NiceGUI pages. */
 /* LoRA Studio 2 (1.221226): one dark studio look. Near-black panels, amber for "do this", teal for "done". */
 :root, .body--dark { --ls-bg:#0f1012; --ls-card:#17191c; --ls-raised:#1f2226; --ls-line:#262a2f; --ls-line2:#33383e;
@@ -30,6 +30,8 @@ body { background:var(--ls-bg); color:var(--ls-text); font-family:Inter, system-
 .ls-act { display:flex; align-items:center; gap:10px; min-height:36px; padding:0 14px; border-radius:8px; cursor:pointer;
           background:var(--ls-card); border:1px solid var(--ls-line2); font-family:'JetBrains Mono',monospace; font-size:12px;
           min-width:0; max-width:620px; }
+.ls-qbtn { border:1px solid var(--ls-line2); border-radius:8px; min-height:36px; padding:0 12px; color:var(--ls-text); }
+.ls-qbtn:hover { border-color:var(--ls-accent); }
 .ls-act:hover { border-color:var(--ls-accent); }
 .ls-act .ls-run { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .ls-st-run.ls-act { border-color:#2c5a51; }

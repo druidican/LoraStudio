@@ -8,8 +8,7 @@ Everything you see here (pictures, runs, losses) is made-up test data.
 
 ## The four areas
 
-LoRA Studio has one dark look and four areas at the top; the training queue opens from the activity pill next to
-them.
+LoRA Studio has one dark look and four areas at the top; the training queue opens from the **Queue** button at the top right.
 
 | Area | What it is for |
 |---|---|
@@ -35,8 +34,9 @@ icons (hover one for its name; the search icon folds it out again); the browser 
 It is the same on every page. The **activity pill** shows what is training now (step, loss, time left), how busy the GPU, CPU and RAM are (AMD:
 from `amd-smi` with ROCm 10 and newer, `rocm-smi` before; NVIDIA: `nvidia-smi`), and
 which LLM model sits in video memory (Settings › AI helpers starts and stops it). When a run ends it says so, with
-the save point to try first, or what went wrong. Click the pill to open the **training queue** on the right (the launch scripts, the queue, the run
-that is training now), or after a run its Review and export (a failed run: why it failed). On a narrow window the
+the save point to try first, or what went wrong. Click the pill to see the run: what is training, or after a run its Review and export (a failed run: why it
+failed). The **Queue** button next to it always opens the **training queue** on the right (the launch scripts, the
+queue, the run that is training now); its number is how many runs are waiting. On a narrow window the
 GPU, CPU and RAM meters are hidden.
 
 Two buttons sit at the top right of every page:
