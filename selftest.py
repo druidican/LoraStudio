@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226n"  # LoRA Studio version, see version.py
+__version__ = "1.221226o"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -189,8 +189,8 @@ def _chardefaults():
              "SDXL (drawing): text encoders not trained")
         lean.set_lean(DS, "sdxl", "photo")
         sx = sd_script.make_plan(DS, "sdxl")["script_text"]
-        need("--network_train_unet_only" in sx and "--text_encoder_lr" not in sx and "--network_alpha 16" in sx,
-             "SDXL (photo): not the photo recipe")
+        need("--network_train_unet_only" in sx and "--text_encoder_lr" not in sx and "--network_alpha 16" in sx
+             and "--learning_rate 5e-5" in sx, "SDXL (photo): not the photo recipe")
     finally:
         m = F.meta(DS)
         if keep is None:
@@ -533,6 +533,7 @@ def _photo_recipe():
     out, fl = run("sdxl", "photo")
     need("--network_alpha 16" in fl and "--network_train_unet_only" in fl and "--text_encoder_lr" not in fl, fl)
     need(1000 <= out["steps"] <= 1800, out["steps"])
+    need(out.get("lr") == "5e-5", out.get("lr"))
     out, fl = run("sdxl", "own")
     need("--network_alpha 32" in fl and "--text_encoder_lr 5e-5" in fl, fl)
     out, fl = run("illustrious", "photo")

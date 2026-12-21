@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226n"
-VERSION = "1.221226n"
+__version__ = "1.221226o"
+VERSION = "1.221226o"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226n",
+    "version.py": "1.221226o",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226n",
     "program/Training/sd_script.py": "1.221226m",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226n",
+    "selftest.py": "1.221226o",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.221226d",
     "program/Training/failcodes.py": "1.221226c",
@@ -116,7 +116,7 @@ RELEASE: dict = {
     "program/Settings/features.py": "1.301126e",
     "program/Other/studio_css.py": "1.011126",
     "program/Training/Lora_Datatypes.py": "1.221226c",
-    "program/Training/Training_Recommendations.py": "1.221226m",
+    "program/Training/Training_Recommendations.py": "1.221226o",
     "program/Other/lora_studio.css": "1.221226c",
     "install.sh": "1.201226c",
     "start.sh": "1.281126d",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226o", "SDXL photo recipe learns at 5e-5 instead of 1e-4: photo LoRAs still looked right only at strength 0.6-0.8"),
     ("1.221226n", "Pictures stored sideways (phone photos) are turned the right way in the file when a dataset opens and before a run: sd-scripts trained them sideways"),
     ("1.221226m", "SDXL photo LoRAs get their own recipe (UNet only, alpha 16, about 1,400 steps): the anime recipe overcooked photo models into crooked faces and warped pictures"),
     ("1.221226l", "Pick › Select: Set aside pictures with several people or in black and white (with Put them back); the header no longer wraps on mid-size windows"),

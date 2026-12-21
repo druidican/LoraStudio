@@ -203,7 +203,8 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   type (no adapter).
 - **SDXL photo recipe** (1.221226m, owner 2026-12-21): plain SDXL (not Illustrious/NoobAI/Pony) with the look Photo
   (`lean.lean_of`, the default for plain SDXL) gets `RECS["sdxl"]["character"]["photo"]` via `recipe(…, look)`: alpha
-  16, UNet only (`--network_train_unet_only`, no `--text_encoder_lr`), 1000-1800 steps. The owner's Juggernaut character
+  16, UNet only (`--network_train_unet_only`, no `--text_encoder_lr`), 1000-1800 steps, lr 5e-5 (1.221226o: at 1e-4 the
+  owner's LoRA still looked right only at strength 0.6-0.8). The owner's Juggernaut character
   (anime recipe, 32/32 + TE 5e-5, 1824 steps, clean loss) came out crooked/warped and looked right at strength 0.6.
   Untested as a recipe; `tuned_cfg(…, ds)` passes the look; an old own Training_Recommendations.py without `look` still works.
 - **MOSS-Image** (1.301126e, type `moss`, sd-scripts `moss_image_train_network.py`, `networks.lora_generic`): the

@@ -24,7 +24,7 @@ Run it on its own to print the table:  python Training_Recommendations.py
 """
 
 from __future__ import annotations
-__version__ = "1.221226m"  # LoRA Studio version, see version.py
+__version__ = "1.221226o"  # LoRA Studio version, see version.py
 
 import os
 import re
@@ -76,10 +76,11 @@ RECS = {
                                  "No flip: leave --flip_aug out for characters with one-sided features (a side part, a scar)."],
                           # plain SDXL photo models (Juggernaut, RealVis …) when the look is Photo: the Illustrious
                           # recipe overcooks them (owner 2026-12-21: crooked faces, broken limbs, a warped picture;
-                          # the same LoRA looked right at strength 0.6)
-                          photo=dict(views=35, steps_min=1000, steps_max=1800, alpha=16, te_lr="",
+                          # the same LoRA looked right at strength 0.6; with UNet only + alpha 16 at 1e-4 still
+                          # best at 0.6-0.8, so 5e-5 since 1.221226o)
+                          photo=dict(views=35, steps_min=1000, steps_max=1800, alpha=16, te_lr="", lr="5e-5",
                                      notes=["Photo recipe (plain SDXL, look Photo): UNet only, alpha 16 (half of dim), "
-                                            "about 1,400 steps. Photo models are far more sensitive than Illustrious: "
+                                            "learning rate 5e-5, about 1,400 steps. Photo models are far more sensitive than Illustrious: "
                                             "the anime recipe (text encoders trained, alpha = dim) gave crooked faces "
                                             "and warped pictures that only looked right at strength 0.6.",
                                             "Too weak at strength 1.0? Take a later save point, or raise alpha to 24."])),
