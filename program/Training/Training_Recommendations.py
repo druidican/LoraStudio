@@ -24,13 +24,13 @@ Run it on its own to print the table:  python Training_Recommendations.py
 """
 
 from __future__ import annotations
-__version__ = "1.301126e"  # LoRA Studio version, see version.py
+__version__ = "1.221226m"  # LoRA Studio version, see version.py
 
 import os
 import re
 
-VERSION = "1.3"
-UPDATED = "2026-11-21"
+VERSION = "1.4"
+UPDATED = "2026-12-21"
 HARDWARE = "AMD Radeon RX 9070 XT, 16 GB VRAM, ROCm (PyTorch 2.13 + ROCm 10), 32 GB RAM"
 
 SOURCES = [
@@ -73,7 +73,16 @@ RECS = {
                                  "The owner's tested Illustrious setup: batch 1, AdamW8bit, UNet 1e-4, text encoders trained "
                                  "at 5e-5 (a major difference in his tests), cosine with restarts, min SNR 5, noise offset "
                                  "0.0357, 32/32. Clip skip does nothing in training these LoRAs. "
-                                 "No flip: leave --flip_aug out for characters with one-sided features (a side part, a scar)."]),
+                                 "No flip: leave --flip_aug out for characters with one-sided features (a side part, a scar)."],
+                          # plain SDXL photo models (Juggernaut, RealVis …) when the look is Photo: the Illustrious
+                          # recipe overcooks them (owner 2026-12-21: crooked faces, broken limbs, a warped picture;
+                          # the same LoRA looked right at strength 0.6)
+                          photo=dict(views=35, steps_min=1000, steps_max=1800, alpha=16, te_lr="",
+                                     notes=["Photo recipe (plain SDXL, look Photo): UNet only, alpha 16 (half of dim), "
+                                            "about 1,400 steps. Photo models are far more sensitive than Illustrious: "
+                                            "the anime recipe (text encoders trained, alpha = dim) gave crooked faces "
+                                            "and warped pictures that only looked right at strength 0.6.",
+                                            "Too weak at strength 1.0? Take a later save point, or raise alpha to 24."])),
         "style": dict(views=30, steps_min=2000, steps_max=4000, epochs=10, lr="1e-4", dim=32, alpha=32, noise_offset=0.04,
                       notes=["Style LoRAs need more varied images (30-100+: many subjects, scenes and compositions) and "
                              "a higher rank than characters.",
@@ -240,9 +249,18 @@ def family_of(tkey: str, base: str = "") -> str:
     return FAMILY.get(tkey) or FAMILY.get(base or "", "")
 
 
-def step_target(fam: str, purpose: str, priority: str, n_images: int) -> tuple[int, int, int, int]:
-    """(steps, steps_min, steps_max, views) for this many images."""
+def recipe(fam: str, purpose: str, tkey: str = "", label: str = "", look: str = "") -> dict:
+    """The numbers for a family and purpose; plain SDXL (not Illustrious, NoobAI or Pony) with the look Photo takes
+    the purpose's photo variant where it has one."""
     r = RECS[fam][purpose]
+    if look == "photo" and r.get("photo") and not re.search(r"illustrious|noobai|pony", f"{tkey} {label}", re.I):
+        return {**{k: v for k, v in r.items() if k != "photo"}, **r["photo"], "is_photo": True}
+    return r
+
+
+def step_target(fam: str, purpose: str, priority: str, n_images: int, r: dict | None = None) -> tuple[int, int, int, int]:
+    """(steps, steps_min, steps_max, views) for this many images."""
+    r = r or RECS[fam][purpose]
     views, lo, hi = r["views"], r["steps_min"], r["steps_max"]
     f = {"quality": 1.25, "fast": 0.7}.get(priority, 1.0)
     views, lo, hi = round(views * f), round(lo * f), round(hi * f)
@@ -255,19 +273,25 @@ def _sub(flags: list, pattern: str, repl: str) -> list:
 
 
 def apply(tkey: str, cfg: dict, purpose: str = "character", priority: str = "balanced", n_images: int = 0,
-          model_files: dict | None = None, identify=None) -> tuple[dict, list]:
+          model_files: dict | None = None, identify=None, look: str = "") -> tuple[dict, list]:
     """Return (tuned copy of the preset, notes explaining what was changed and why)."""
     fam = family_of(tkey, cfg.get("base", ""))
     if fam not in RECS:
         return dict(cfg), [f"No tuned recommendations for this type yet (Training_Recommendations.py {VERSION})."]
     purpose = purpose if purpose in PURPOSES else "character"
     priority = priority if priority in PRIORITIES else "balanced"
-    r = RECS[fam][purpose]
+    r = recipe(fam, purpose, tkey, cfg.get("label", ""), look)
     out = dict(cfg)
     flags = list(cfg.get("flags", []))
     notes = [f"**{PURPOSES[purpose]}, {PRIORITIES[priority]}** (Training_Recommendations.py v{VERSION}, {UPDATED})."]
 
-    steps, lo, hi, views = step_target(fam, purpose, priority, n_images)
+    steps, lo, hi, views = step_target(fam, purpose, priority, n_images, r)
+    if r.get("is_photo"):
+        notes += r.get("notes", [])[:1]
+        # no text encoder training: back to UNet only
+        flags = [x for x in flags if not re.match(r"--text_encoder_lr\b", x)]
+        if not any(re.search(r"(^|\s)--network_train_unet_only(?=\s|$)", x) for x in flags):
+            flags.append("--network_train_unet_only")
     out.update(steps=steps, views=views, targets=(max(lo, round(steps * 0.75)), steps, min(round(hi * 1.1), round(steps * 1.3))))
     epochs = r["epochs"] + (3 if priority == "quality" else -2 if priority == "fast" else 0)
     out["epochs"] = max(6, epochs)

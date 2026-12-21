@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.221226j"  # LoRA Studio version, see version.py
+__version__ = "1.221226m"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -764,8 +764,9 @@ def load_recs():
     return None
 
 
-def tuned_cfg(tkey, cfg, stats):
-    """The preset with the recommendations for the chosen purpose and priority applied (rec_notes says what changed)."""
+def tuned_cfg(tkey, cfg, stats, ds=None):
+    """The preset with the recommendations for the chosen purpose and priority applied (rec_notes says what changed);
+    the dataset's look (Prepare › Captions) picks the photo recipe for plain SDXL."""
     recs = load_recs()
     if recs is None:
         cfg = dict(cfg)
@@ -775,8 +776,19 @@ def tuned_cfg(tkey, cfg, stats):
     files.update({"--" + k: v for k, v in sd_settings.settings_models(tkey).items()})
     try:
         bp = "concept" if CHOICE["purpose"] in ("object", "worn", "action", "concept") else CHOICE["purpose"]
-        out, _ = recs.apply(tkey, cfg, bp, CHOICE["priority"], int(stats.get("total") or 0), files,
-                            S.GUIDE.identify if S.GUIDE else None)
+        look = ""
+        if ds:
+            try:
+                import lean
+                look = lean.lean_of(ds, tkey)
+            except Exception:                           # noqa: BLE001
+                look = ""
+        try:
+            out, _ = recs.apply(tkey, cfg, bp, CHOICE["priority"], int(stats.get("total") or 0), files,
+                                S.GUIDE.identify if S.GUIDE else None, look=look)
+        except TypeError:                               # an older Training_Recommendations.py of your own
+            out, _ = recs.apply(tkey, cfg, bp, CHOICE["priority"], int(stats.get("total") or 0), files,
+                                S.GUIDE.identify if S.GUIDE else None)
         return out
     except Exception as e:                              # noqa: BLE001
         cfg = dict(cfg)
@@ -814,7 +826,7 @@ def make_plan(ds, tkey, steps_over=0, use_sug_rep=True, samples=True):
     if musubi:
         samples = False                              # musubi types train without sample images
     stats = with_virtual_row(dataset_stats(ds))
-    cfg = tuned_cfg(tkey, cfg, stats)
+    cfg = tuned_cfg(tkey, cfg, stats, ds)
     import nanlearn
     cfg, nan_notes = nanlearn.apply_cfg(tkey, cfg)    # NaN fixes you chose on Home for this type
     cfg["caption_ext"] = caption_ext_for(ds, tkey)
@@ -1204,7 +1216,7 @@ def explain_for(ds, tkey, script, text, plan):
         stats = with_virtual_row(dataset_stats(ds))
         if not stats["rows"] or not stats["total"]:
             return "**No analysis:** this dataset has no images in `<N>_name` repeat folders yet."
-        cfg = tuned_cfg(tkey, cfg, stats)
+        cfg = tuned_cfg(tkey, cfg, stats, ds)
         rec = recommend_numbers(sc, cfg, stats, True) if sc else None
         return explain_md(ds, tkey, cfg, stats, text, rec, existing=(script != NEW),
                           planned_repeats=(plan or {}).get("repeats") or (rec or {}).get("repeats"),

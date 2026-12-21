@@ -14,15 +14,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226l"
-VERSION = "1.221226l"
+__version__ = "1.221226m"
+VERSION = "1.221226m"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226l",
+    "version.py": "1.221226m",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226b",
-    "program/Training/sd_script.py": "1.221226j",
+    "program/Training/sd_script.py": "1.221226m",
     "program/Data/sd_prepare.py": "1.221226",
     "program/Training/sd_settings.py": "1.221126",
     "program/Data/datasets_ui.py": "1.221226d",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226l",
+    "selftest.py": "1.221226m",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.221226d",
     "program/Training/failcodes.py": "1.221226c",
@@ -116,7 +116,7 @@ RELEASE: dict = {
     "program/Settings/features.py": "1.301126e",
     "program/Other/studio_css.py": "1.011126",
     "program/Training/Lora_Datatypes.py": "1.221226c",
-    "program/Training/Training_Recommendations.py": "1.301126e",
+    "program/Training/Training_Recommendations.py": "1.221226m",
     "program/Other/lora_studio.css": "1.221226c",
     "install.sh": "1.201226c",
     "start.sh": "1.281126d",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226m", "SDXL photo LoRAs get their own recipe (UNet only, alpha 16, about 1,400 steps): the anime recipe overcooked photo models into crooked faces and warped pictures"),
     ("1.221226l", "Pick › Select: Set aside pictures with several people or in black and white (with Put them back); the header no longer wraps on mid-size windows"),
     ("1.221226k", "Test-picture workflows saved the normal way in ComfyUI are read by name (an older ComfyUI file was read without its model and settings); a workflow without a model is refused; reading no longer blocks the page"),
     ("1.221226j", "Test pictures use the LoRA you just trained: ComfyUI kept an older LoRA of the same name in memory; the prompts are the captions the run trained with, always with the trigger word; a retrained file gets new pictures"),

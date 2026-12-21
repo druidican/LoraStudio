@@ -386,7 +386,8 @@ their sample prompts. Their test pictures have their own workflows in Settings �
 
 | LoRA type | Rank / alpha | Learning rate | Steps | Also |
 |---|---|---|---|---|
-| SDXL | 32 / 32 | 1e-4, text encoders 5e-5 | 1600–3000 | the text encoders learn the trigger word too; batch at most 4 |
+| SDXL, look Photo (Juggernaut, RealVis …) | 32 / 16 | 1e-4, UNet only | 1000–1800 | photo models overcook easily: the anime recipe gave crooked faces and warped pictures that only looked right at strength 0.6 |
+| SDXL, look Drawing | 32 / 32 | 1e-4, text encoders 5e-5 | 1600–3000 | the text encoders learn the trigger word too; batch at most 4 |
 | Illustrious, Pony, NoobAI-XL | 32 / 32 | 1e-4, text encoders 5e-5 | 1600–3000 | the tested setup: batch 1, about 16 epochs; training the text encoders makes a large difference |
 | Anima | 16 / 16 | 1e-4 | 1200–2200 | |
 | FLUX.1, Chroma | 32 / 32 | 1e-4 | 1600–3000 | without `--fp8_base` and with block swapping if results stay blurry |

@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226l"  # LoRA Studio version, see version.py
+__version__ = "1.221226m"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -171,17 +171,33 @@ def _noobai():
     return "EPS and V-pred scripts as expected"
 
 
-@check("character defaults: Illustrious as tested, SDXL text encoders, FLUX/Chroma rank 32, Z-Image Base without the adapter")
+@check("character defaults: Illustrious as tested, SDXL drawing with text encoders, SDXL photo recipe, FLUX/Chroma rank 32, Z-Image Base without the adapter")
 def _chardefaults():
+    import dsflow as F
     sc, presets = sd_script.merged_presets()
     sd_script.set_choice("character", "balanced")
     ill = sd_script.make_plan(DS, "illustrious")["script_text"]
     miss = [f for f in ("--text_encoder_lr 5e-5", "--train_batch_size 1") if f not in ill]
     miss += [f"no {f}" for f in ("--network_train_unet_only", "--clip_skip") if f in ill]
     need(not miss, f"Illustrious: not the owner's tested setup: {miss}")
-    sx = sd_script.make_plan(DS, "sdxl")["script_text"]
-    need("--text_encoder_lr 5e-5" in sx and "--network_train_unet_only" not in sx and "--clip_skip" not in sx,
-         "SDXL: text encoders not trained")
+    import lean
+    keep = (F.meta(DS).get("lean") or {}).get("sdxl")
+    try:
+        lean.set_lean(DS, "sdxl", "drawing")
+        sx = sd_script.make_plan(DS, "sdxl")["script_text"]
+        need("--text_encoder_lr 5e-5" in sx and "--network_train_unet_only" not in sx and "--clip_skip" not in sx,
+             "SDXL (drawing): text encoders not trained")
+        lean.set_lean(DS, "sdxl", "photo")
+        sx = sd_script.make_plan(DS, "sdxl")["script_text"]
+        need("--network_train_unet_only" in sx and "--text_encoder_lr" not in sx and "--network_alpha 16" in sx,
+             "SDXL (photo): not the photo recipe")
+    finally:
+        m = F.meta(DS)
+        if keep is None:
+            (m.get("lean") or {}).pop("sdxl", None)
+        else:
+            m.setdefault("lean", {})["sdxl"] = keep
+        F.meta_save(DS, m)
     for t in ("flux", "chroma"):
         need("--network_dim 32 --network_alpha 32" in sd_script.make_plan(DS, t)["script_text"], f"{t}: not rank 32/32")
     zib, zit = sd_script.make_plan(DS, "zimagebase")["script_text"], sd_script.make_plan(DS, "zimage")["script_text"]
@@ -502,6 +518,26 @@ def _dstags():
         m.update(keep)
         F.meta_save(DS, m)
     return "spellings apart, rename, add after trigger / at end, delete, undo ×4"
+
+
+@check("plain SDXL with the look Photo trains with the photo recipe; Illustrious keeps the tested one")
+def _photo_recipe():
+    import sd_script as SS
+    recs = SS.load_recs()
+    _, presets = SS.merged_presets()
+
+    def run(tkey, look):
+        out, _ = recs.apply(tkey, dict(presets[tkey]), "character", "balanced", 38, {}, None, look=look)
+        fl = " ".join(out["flags"])
+        return out, fl
+    out, fl = run("sdxl", "photo")
+    need("--network_alpha 16" in fl and "--network_train_unet_only" in fl and "--text_encoder_lr" not in fl, fl)
+    need(1000 <= out["steps"] <= 1800, out["steps"])
+    out, fl = run("sdxl", "own")
+    need("--network_alpha 32" in fl and "--text_encoder_lr 5e-5" in fl, fl)
+    out, fl = run("illustrious", "photo")
+    need("--network_alpha 32" in fl and "--text_encoder_lr 5e-5" in fl, fl)
+    return "photo: alpha 16, UNet only, 1000-1800 steps; Illustrious unchanged"
 
 
 @check("set aside pictures with several people or in black and white, and put them back")
