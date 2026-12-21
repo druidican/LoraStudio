@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226j"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -606,6 +606,17 @@ _TOML_EXT = re.compile(r'(caption_extension = \\")([^"\\]*)(\\")')
 
 
 _CAP_VAR = re.compile(r'^(CAPTION_EXT=")([^"]*)(")', re.M)
+
+
+def caption_ext_of(text: str) -> str:
+    """The caption set a launch script trains with ('' when it does not say)."""
+    for rx in (_CAP_VAR, _TOML_EXT):
+        m = rx.search(text or "")
+        if m:
+            return m.group(2)
+    m = _arg_re("caption_extension").search(text or "")
+    v = m.group(2) if m else ""
+    return v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'" else v
 
 
 def set_caption_ext(text: str, ext: str) -> str:

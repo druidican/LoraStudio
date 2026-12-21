@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226h"  # LoRA Studio version, see version.py
+__version__ = "1.221226j"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -815,6 +815,44 @@ TINY_WF = {
     ],
     "links": [[10, 2, 0, 5, 1, "CONDITIONING"], [11, 3, 0, 5, 2, "CONDITIONING"]],
 }
+
+
+@check("test pictures: a new LoRA file gets a new name in ComfyUI; prompts are the trained captions with the trigger")
+def _comfy_fresh():
+    import comfytest as CT
+    import dsflow as F
+    tmp = Path(tempfile.mkdtemp())
+    f = tmp / "x_V1.safetensors"
+    f.write_bytes(b"one")
+    old = CT.lora_names
+    CT.lora_names = lambda url: []
+    try:
+        c1, n1 = CT._stage(f, "http://x", tmp)
+        time.sleep(0.01)
+        f.write_bytes(b"two!")
+        c2, n2 = CT._stage(f, "http://x", tmp)
+        need(n1 != n2 and c1.name.startswith("x_V1_") and c1.read_bytes() == b"one", f"{n1} {n2}")
+        need(CT._stamp(f) != "" and CT._stamp(tmp / "gone") == "", "stamp")
+    finally:
+        CT.lora_names = old
+    m = F.meta(DS)
+    keep = m.get("trigger")
+    m["trigger"] = "zqx"
+    F.meta_save(DS, m)
+    try:
+        info = {"dataset": DS, "text": "", "out_dir": tmp, "out_name": "x_V1"}
+        need(CT._with_trigger(info, "a cat") == "zqx, a cat" and CT._with_trigger(info, "ZQX, a cat") == "ZQX, a cat",
+             "trigger")
+        pr = CT.prompts_for(info, 2)
+        need(pr and all(p["text"].lower().startswith("zqx") or "zqx" in p["text"].lower() for p in pr), pr)
+        need(CT.prompts_for(info, 2) == pr, "kept while the captions stay")
+        (CT.compare_dir(info) / "prompts.json").write_text(json.dumps([{"text": "old", "seed": 1, "from": "gone.png"}] * 2))
+        need(CT.prompts_for(info, 2) == pr, "stale prompts not picked again")
+    finally:
+        m = F.meta(DS)
+        m["trigger"] = keep
+        F.meta_save(DS, m)
+    return "new name per file, pictures per file, trigger in every prompt"
 
 
 @check("ComfyUI: reading a workflow and the test graph")

@@ -15,9 +15,10 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226j"  # LoRA Studio version, see version.py
 
 import contextlib
+import hashlib
 import json
 import re
 import random
@@ -678,34 +679,58 @@ def compare_dir(info) -> Path:
     return info["out_dir"] / "compare" / info["out_name"]
 
 
-def prompts_for(info, n: int) -> list[dict]:
-    """The prompts of a run (picked once from the captions, then kept): [{"text", "seed", "from"}]."""
+def _train_captions(info) -> list[tuple[str, str]]:
+    """[(picture name, caption)] of the run's training pictures, in the caption set its launch script trains with."""
     import dsfiles
     import sd_script
-    d = compare_dir(info)
-    pf = d / "prompts.json"
-    try:
-        old = json.loads(pf.read_text(encoding="utf-8"))
-        if len(old) >= n:
-            return old[:n]
-    except Exception:                                    # noqa: BLE001
-        pass
-    caps = []
+    ext = sd_script.caption_ext_of(info.get("text") or "")
     imgs = []
     try:
         for row in sd_script.dataset_stats(info["dataset"])["rows"]:      # the dataset's own repeat folder only
             imgs += dsfiles.list_images(row["folder"])
     except Exception:                                    # noqa: BLE001
         imgs = []
+    out = []
     for im in imgs:
-        c = dsfiles.read_caption(im)
-        if c and c.strip():
-            caps.append((im.name, c.strip()))
+        c = im.with_name(im.stem + ext) if ext else None
+        text = (c.read_text(encoding="utf-8", errors="ignore").strip() if c is not None and c.is_file()
+                else dsfiles.read_caption(im))
+        if text and text.strip():
+            out.append((im.name, text.strip()))
+    return out
+
+
+def _with_trigger(info, text: str) -> str:
+    """A test prompt always names the LoRA's trigger word (a caption without it shows the base model)."""
+    try:
+        import dsflow
+        trig = (dsflow.meta(info["dataset"]).get("trigger") or "").strip()
+    except Exception:                                    # noqa: BLE001
+        trig = ""
+    if not trig or re.search(rf"(?<![\w]){re.escape(trig)}(?![\w])", text, re.I):
+        return text
+    return f"{trig}, {text}"
+
+
+def prompts_for(info, n: int) -> list[dict]:
+    """The prompts of a run, picked from the captions it trains with and kept while those captions stay the same:
+    [{"text", "seed", "from"}]."""
+    d = compare_dir(info)
+    pf = d / "prompts.json"
+    caps = _train_captions(info)
+    now = dict(caps)
+    try:
+        old = json.loads(pf.read_text(encoding="utf-8"))
+        if len(old) >= n and all(o.get("from") in now and _with_trigger(info, now[o["from"]]) == o.get("text")
+                                 for o in old[:n]):
+            return old[:n]
+    except Exception:                                    # noqa: BLE001
+        pass
     rnd = random.Random(info["dataset"])                # the same prompts for every version of a dataset
     rnd.shuffle(caps)
-    out = [{"text": c, "seed": rnd.randint(1, 2 ** 31 - 1), "from": name} for name, c in caps[:n]]
+    out = [{"text": _with_trigger(info, c), "seed": rnd.randint(1, 2 ** 31 - 1), "from": name} for name, c in caps[:n]]
     if not out:
-        out = [{"text": info["dataset"], "seed": rnd.randint(1, 2 ** 31 - 1), "from": ""}]
+        out = [{"text": _with_trigger(info, info["dataset"]), "seed": rnd.randint(1, 2 ** 31 - 1), "from": ""}]
     d.mkdir(parents=True, exist_ok=True)
     pf.write_text(json.dumps(out, indent=1), encoding="utf-8")
     return out
@@ -732,12 +757,16 @@ def _lora_root():
 
 
 def _stage(f: Path, url: str, root: Path) -> tuple[Path, str]:
-    """Copy a LoRA file into <LoRA folder>/_lorastudio_test/ and return (the copy, the name ComfyUI knows it by)."""
+    """Copy a LoRA file into <LoRA folder>/_lorastudio_test/ and return (the copy, the name ComfyUI knows it by).
+    The copy's name carries the file's size and time: ComfyUI keeps a loaded LoRA by its name, so a new file under
+    an old name would be tested with the old LoRA until ComfyUI restarts."""
     tdir = root / TEST_DIR
     tdir.mkdir(parents=True, exist_ok=True)
-    tmp = tdir / f.name
+    st = f.stat()
+    tag = hashlib.sha1(f"{f.resolve()}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:8]
+    tmp = tdir / f"{f.stem}_{tag}{f.suffix}"
     shutil.copy2(f, tmp)
-    name = f"{TEST_DIR}/{f.name}"
+    name = f"{TEST_DIR}/{tmp.name}"
     names = lora_names(url)
     if names and name not in names:
         alt = next((x for x in names if x.replace("\\", "/").endswith(name)), None)
@@ -816,6 +845,15 @@ def prepare(dataset: str, tkey: str, type_label: str = "") -> tuple:
     return cfg, wf, url, roots[0], fixed
 
 
+def _stamp(f) -> str:
+    """Size and time of a LoRA file: a retrained file under the same name gets new test pictures."""
+    try:
+        st = Path(f).stat()
+        return f"{st.st_size}:{st.st_mtime_ns}"
+    except OSError:
+        return ""
+
+
 def make(logname: str, say=None) -> str:
     """Make the test pictures of one run. Returns a message (starting with ✔ or ❌)."""
     say = say or (lambda t: None)
@@ -839,13 +877,15 @@ def make(logname: str, say=None) -> str:
     old = results(info) or {}                           # pictures of the same file and prompts are kept, not made again
     same = old.get("prompts") == prompts
     grid = {"labels": [lab for lab, _ in eps], "files": {lab: str(f) for lab, f in eps},
+            "stamps": {lab: _stamp(f) for lab, f in eps},
             "prompts": prompts, "pics": {lab: [None] * len(prompts) for lab, _ in eps}, "at": time.strftime("%Y-%m-%d %H:%M")}
     total, done = len(eps) * len(prompts), 0
     JOBS[logname] = {"state": "running", "done": 0, "total": total, "text": ""}
     tdir = root / TEST_DIR
     try:
         for lab, f in eps:
-            have = (old.get("pics") or {}).get(lab) or [] if same and (old.get("files") or {}).get(lab) == str(f) else []
+            have = ((old.get("pics") or {}).get(lab) or [] if same and (old.get("files") or {}).get(lab) == str(f)
+                    and (old.get("stamps") or {}).get(lab) == _stamp(f) else [])
             if len(have) == len(prompts) and all(have):
                 grid["pics"][lab] = list(have)
                 done += len(prompts)

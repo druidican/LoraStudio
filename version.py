@@ -14,15 +14,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226i"
-VERSION = "1.221226i"
+__version__ = "1.221226j"
+VERSION = "1.221226j"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226i",
+    "version.py": "1.221226j",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226b",
-    "program/Training/sd_script.py": "1.221226d",
+    "program/Training/sd_script.py": "1.221226j",
     "program/Data/sd_prepare.py": "1.221226",
     "program/Training/sd_settings.py": "1.221126",
     "program/Data/datasets_ui.py": "1.221226d",
@@ -31,7 +31,7 @@ RELEASE: dict = {
     "program/Training/training_ui.py": "1.221226d",
     "program/Settings/settings_ui.py": "1.221226d",
     "program/Gallery/lora_library.py": "1.301126e",
-    "program/Training/comfytest.py": "1.221226d",
+    "program/Training/comfytest.py": "1.221226j",
     "program/Training/comfyupscale.py": "1.281126d",
     "program/Training/comfyinpaint.py": "1.221226b",
     "program/Settings/scanner.py": "1.191126d",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226h",
+    "selftest.py": "1.221226j",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.221226d",
     "program/Training/failcodes.py": "1.221226c",
@@ -127,6 +127,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226j", "Test pictures use the LoRA you just trained: ComfyUI kept an older LoRA of the same name in memory; the prompts are the captions the run trained with, always with the trigger word; a retrained file gets new pictures"),
     ("1.221226i", "A Queue button at the top right always opens the training queue, with the number of runs waiting"),
     ("1.221226h", "The update's self-test no longer sends a test picture to your own ComfyUI (the update to 1.221226g failed on that)"),
     ("1.221226g", "Small text fix on the recommended models card."),
