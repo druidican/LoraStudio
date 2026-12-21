@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226g"
-VERSION = "1.221226g"
+__version__ = "1.221226h"
+VERSION = "1.221226h"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226g",
+    "version.py": "1.221226h",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226b",
     "program/Training/sd_script.py": "1.221226d",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226f",
+    "selftest.py": "1.221226h",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.221226d",
     "program/Training/failcodes.py": "1.221226c",
@@ -127,6 +127,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226h", "The update's self-test no longer sends a test picture to your own ComfyUI (the update to 1.221226g failed on that)"),
     ("1.221226g", "Small text fix on the recommended models card."),
     ("1.221226f", "Recommended models to train on (Settings › Trainers and models › Model files): per LoRA type the best models (for photo LoRAs RealVisXL V5.0, Juggernaut XL Ragnarok, CyberRealistic XL, Realistic Vision V6, Z-Image, FLUX.2 klein …; other types their own base model). Download and use fetches every file the type needs (checkpoint, or diffusion model + text encoder + VAE) and sets the type's model files. All model downloads are now kept in _models/ in your dataset folder, so a reinstall never loses them, with links in your models folder for ComfyUI. Civitai models need your Civitai API key (new field)."),
     ("1.221226e", "LoRA Studio 2, part 5: in the Collection a click on a tile shows its LoRAs on the right (each type's versions with Completed and your stars, Open, Delete older versions, Open the dataset, Train a new version). The manual's pictures of the changed pages are new, in the dark look."),

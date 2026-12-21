@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226f"  # LoRA Studio version, see version.py
+__version__ = "1.221226h"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -337,7 +337,8 @@ def _detailscan():
     import detailscan as DSC
     import dsflow as F
     import dssort
-    old_meta, old_ask, old_sort = F.meta(DS), DSC.ask, dssort.sort_result(DS)
+    old_meta, old_ask, old_sort, old_enl = F.meta(DS), DSC.ask, dssort.sort_result(DS), DSC._enlarge
+    DSC._enlarge = lambda src, dst, target: ""       # never the user's ComfyUI or picture tools in a test
     rep = F.root(DS)
     pics = sorted(p for p in rep.rglob("*.png") if "_originals" not in p.parts)[:4]
     try:
@@ -372,10 +373,10 @@ def _detailscan():
         out = list(DSC.apply(DS, [crop["id"], add["id"]]))
         new = list(pics[0].parent.glob(pics[0].stem + "_face*.png"))
         need(new and F.pin_of(F.pins(DS), new[0]) == "keep" and F.pin_of(F.pins(DS), pics[3]) == "keep", out[-1])
-        for f in new:
-            f.unlink()
     finally:
-        DSC.ask = old_ask
+        for f in pics[0].parent.glob(pics[0].stem + "_face*.png"):
+            f.unlink(missing_ok=True)
+        DSC.ask, DSC._enlarge = old_ask, old_enl
         F.meta_save(DS, old_meta)
         (F.root(DS) / ".lsflow" / "detail.json").unlink(missing_ok=True)
         if old_sort is None:
