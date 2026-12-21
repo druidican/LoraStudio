@@ -142,6 +142,16 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   percentiles, a character wants one person; greedy variety by CLIP embedding (alike > 0.80 costs); pins win; keep =
   2× the top of `suggest_size`'s range; the rest via `trim.move_to_reserve`, listed in `.lsflow/rough.json`;
   undo moves back only those (`trim.move_back(only=)`).
+- **Set aside pictures with …** (1.221226l, `Data/dsfilter.py`, card `ds_steps.filter_card` under Pick for me):
+  ready-made choices `CHOICES` (several people = the sort's own LLM question `DC.content`, answers shared through
+  `sd_prepare._dc_cache_load`; black and white = Cb/Cr spread < `MONO_SPREAD`, sepia too); found pictures to _reserve,
+  listed in `.lsflow/filter.json`, `undo` moves exactly those back; 📌 Always pins stay. Owner 2026-12-21: inside a
+  dataset, move aside, ready-made ticks.
+- **Test pictures** (1.221226j/k): the LoRA is staged as `_lorastudio_test/<stem>_<hash of size+time>` (ComfyUI keeps a
+  loaded LoRA by name: same name = old LoRA); test prompts = the captions of the script's own caption set, always with
+  the trigger (`_with_trigger`), re-picked when those captions change; reused pictures need the same file `_stamp`.
+  A normal 'Save' workflow is read by name (`_name_widgets`: widget markers, else ComfyUI's /object_info; `unnamed`),
+  one without a model loader is refused. Templates for the owner: `tools/make_test_templates.py`.
 - **A copy of each run's launch script** (1.301126): `sdgui._start_run` keeps `gui_logs/<log>.sh` next to the run log;
   `training_ui._log_script` falls back to it when the script is gone (owner: MEGAsync moved one away, and the run
   vanished from Results, test pictures and Review), `sd_script.script_home` gives the copy its original dataset

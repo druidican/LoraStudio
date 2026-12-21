@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226k"  # LoRA Studio version, see version.py
+__version__ = "1.221226l"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -502,6 +502,52 @@ def _dstags():
         m.update(keep)
         F.meta_save(DS, m)
     return "spellings apart, rename, add after trigger / at end, delete, undo ×4"
+
+
+@check("set aside pictures with several people or in black and white, and put them back")
+def _dsfilter():
+    from PIL import Image
+    import datacheck as DC
+    import dsfilter
+    import dsflow as F
+    import sd_prepare
+    pics = sorted(F.images(DS))[:3]
+    before = {p: p.read_bytes() for p in pics}
+    old_content, old_meta = DC.content, F.meta(DS)
+    try:
+        Image.new("RGB", (64, 64), (120, 100, 70)).save(pics[0])            # sepia: one colour
+        Image.effect_mandelbrot((64, 64), (-2, -1.5, 1, 1.5), 40).convert("RGB").save(pics[1])
+        im = Image.new("RGB", (64, 64), (200, 30, 30))
+        im.paste((20, 60, 220), (32, 0, 64, 64))
+        im.save(pics[2])                                                    # colour, and 3 people (below)
+        need(dsfilter.is_mono(pics[0]) and dsfilter.is_mono(pics[1]) and not dsfilter.is_mono(pics[2]), "mono")
+        asked = []
+        DC.content = lambda url, model, p, timeout=600.0, detail=False: (asked.append(p.name),
+                                                                         {"people": 3 if p == pics[2] else 1})[1]
+        m = F.meta(DS)
+        m["pins"] = {**(m.get("pins") or {}), F._pin_key(pics[1]): "keep"}  # pinned: stays
+        F.meta_save(DS, m)
+        n0 = len(F.images(DS))
+        out = list(dsfilter.run(DS, ["mono", "people"], "http://x", "selftest-model"))
+        need(out[-1].startswith("✔ 2 of"), out[-1])
+        left = {p.name for p in F.images(DS)}
+        need(pics[0].name not in left and pics[2].name not in left and pics[1].name in left, left)
+        need(len(F.images(DS)) == n0 - 2, "count")
+        asked.clear()
+        list(dsfilter.run(DS, ["people"], "http://x", "selftest-model"))
+        need(not asked, f"asked again: {asked}")                            # the answers are kept
+        need(dsfilter.undo(DS).startswith("✔ 2"), "undo")
+        need(len(F.images(DS)) == n0 and not dsfilter.info(DS), "all back")
+    finally:
+        DC.content = old_content
+        F.meta_save(DS, old_meta)
+        for p, b in before.items():
+            p.write_bytes(b)
+        c = sd_prepare._dc_cache_load()
+        for k in [k for k in c if k.endswith("|selftest-model")]:
+            c.pop(k)
+        sd_prepare._dc_cache_save(c)
+    return "sepia and grey found, colour kept, 3 people found, pins stay, answers kept, put back"
 
 
 @check("review and export: the check at the end")

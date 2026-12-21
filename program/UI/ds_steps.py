@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.221226c"  # LoRA Studio version, see version.py
+__version__ = "1.221226l"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -472,6 +472,7 @@ def step5(page):
 
     with top:
         pick_card(page, ds, keep, draw)
+        filter_card(page, ds, draw)
 
     async def first():
         await draw()
@@ -523,6 +524,55 @@ def pick_card(page, ds, keep, draw):
         page.bar.content = V.bar_html(page.s)
         page.draw_menu()
     go_b.on_click(pick)
+
+
+def filter_card(page, ds, draw):
+    """Pick › Select: set aside every picture showing something you never want here (dsfilter)."""
+    import dsfilter
+    ol = FT.have("ollama")
+    with ui.card().props("flat bordered").classes("ls-card w-full gap-2"):
+        ui.label("Set aside pictures with …").classes("ls-mh").style("margin:0")
+        note("Every picture showing what you tick goes to _reserve (pinned 📌 Always ones stay). Several people are "
+             "counted by the LLM (the sort's answers are used where it has them); black and white is read from the "
+             "picture itself, in seconds.")
+        boxes = {}
+        with ui.row().classes("items-center gap-4"):
+            for k, (label, llm) in dsfilter.CHOICES.items():
+                boxes[k] = ui.checkbox(label + ("" if ol or not llm else " (needs the LLM)"), value=False).props("dense")
+                if llm and not ol:
+                    boxes[k].disable()
+        with ui.row().classes("items-center gap-2"):
+            go_b = ui.button("Find and set aside").props("unelevated dense no-caps color=primary")
+            ui.button("Stop", on_click=F.STOP.set).props("flat dense no-caps color=negative")
+            back_b = ui.button("Put them back").props("outline dense no-caps")
+            status = ui.label("").classes("ls-note")
+
+    def show_back():
+        i = dsfilter.info(ds)
+        back_b.set_visibility(bool(i.get("moved")))
+        if i.get("moved"):
+            back_b.text = f"Put back the {len(i['moved'])} set aside here"
+    show_back()
+
+    async def find():
+        url, model = sd_prepare.oc_settings()
+        go_b.disable()
+        try:
+            await stream(dsfilter.run(ds, [k for k, b in boxes.items() if b.value], url, model),
+                         lambda line: setattr(status, "text", line) if line else None)
+        finally:
+            go_b.enable()
+        show_back()
+        await draw()
+        page.bar.content = V.bar_html(page.s)
+        page.draw_menu()
+
+    async def back():
+        status.text = await run.io_bound(dsfilter.undo, ds)
+        show_back()
+        await draw()
+    go_b.on_click(find)
+    back_b.on_click(back)
 
 
 # --------------------------------------------------------------------------- 6 Watermarks and size

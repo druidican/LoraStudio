@@ -161,6 +161,12 @@ has more than 300 pictures, then the sort (with the LLM when it is installed), a
 (characters). The pictures below then show its suggestion, ticked. Nothing is moved until you press *Confirm
 selection*; your pins always win. *Scan* and *Sort* in the tabs above do the same work step by step.
 
+**Set aside pictures with …** (under it): tick *Several people* and/or *Black and white* and press *Find and set
+aside*. Every picture showing that goes to `_reserve/` at once (pictures pinned 📌 Always stay). The LLM counts the
+people, with the same question as the sort, so pictures the sort has already seen are not asked again (and the sort
+reuses the new answers). Black and white is read from the picture itself, also sepia and other one-colour pictures,
+and takes seconds. *Put back the N set aside here* moves exactly those pictures back.
+
 A suggested number of pictures for the type and purpose, and a selection: **Safe** takes the cleanest pictures first,
 **Varied** more close-ups, angles, outfits and details. Untick what you don't want; *Confirm
 selection* moves the rest to `_reserve/`; *Move all back from _reserve* undoes it.
