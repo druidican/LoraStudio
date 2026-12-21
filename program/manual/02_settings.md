@@ -201,7 +201,11 @@ by you and masked in the run log. It is never written into a launch script (they
 
 The ComfyUI address (*Test* checks it) and your LoRA folder as ComfyUI sees it. Import your own ComfyUI workflow per
 model family once (Workflow › Save, Export or Export (API) in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima,
-Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). Z-Image Turbo LoRAs are tested at strength 1.3: trained with the training adapter, which is not in the
+Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). LoRA Studio takes only the settings from it (the model
+files, sampler, scheduler, steps, CFG, size, negative prompt, CLIP skip, V-pred, shift and the quality words of the
+first paragraph of the positive prompt); it makes its own prompts from your captions and puts the LoRA in itself. Check
+the line it shows after reading: the model and numbers must be yours. A workflow saved by an older ComfyUI is read with
+ComfyUI's help, so ComfyUI must be running then; a workflow without a model loader is refused. Z-Image Turbo LoRAs are tested at strength 1.3: trained with the training adapter, which is not in the
 finished file, they come through weaker at 1.0 (the LoRA page's *How to use it* says so too). A family without one uses your SDXL workflow (and its fixed tags), as before. **Use LoRA
 Studio's workflow** sets one up with the model card's advice, at 832×1216, with the checkpoint set for that LoRA
 type in Settings › Training:

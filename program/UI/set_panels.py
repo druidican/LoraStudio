@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.221226g"  # LoRA Studio version, see version.py
+__version__ = "1.221226k"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -628,7 +628,7 @@ def panel_comfy(page):
             async def got(e, fam=fam, info=info, wmsg=wmsg):
                 path = await saved_upload(e)
                 try:
-                    _, note_ = CT.import_workflow(fam, path)
+                    _, note_ = await run.io_bound(CT.import_workflow, fam, path)
                 except Exception as ex:                  # noqa: BLE001
                     wmsg.content = f"❌ Could not read that workflow: {ex}"
                     return

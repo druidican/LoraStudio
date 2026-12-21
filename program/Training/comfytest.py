@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.221226j"  # LoRA Studio version, see version.py
+__version__ = "1.221226k"  # LoRA Studio version, see version.py
 
 import contextlib
 import hashlib
@@ -234,10 +234,31 @@ def is_api(d: dict) -> bool:
     return bool(d) and all(isinstance(v, dict) and "class_type" in v for v in d.values())
 
 
-def read_workflow(d: dict) -> dict:
+def _name_widgets(d: dict, object_info: dict | None = None) -> dict:
+    """A normal 'Save' workflow keeps only the values of a node's settings: give each node its settings by name (the
+    widget markers new ComfyUI writes, else the order ComfyUI's /object_info reports for the node type)."""
+    import comfyupscale as U
+    d = json.loads(json.dumps(d))
+    for n in d.get("nodes") or []:
+        if not isinstance(n.get("widgets_values_named"), dict) and n.get("widgets_values") is not None:
+            n["widgets_values_named"] = U._widgets(n, (object_info or {}).get(n.get("type")))
+    return d
+
+
+def unnamed(d: dict) -> bool:
+    """A 'Save' workflow whose settings LoRA Studio can only name with ComfyUI's help (no widget markers)."""
+    return not is_api(d) and any(
+        n.get("widgets_values") and not isinstance(n.get("widgets_values_named"), dict)
+        and not isinstance(n.get("widgets_values"), dict) and not any(i.get("widget") for i in n.get("inputs") or [])
+        and n.get("type") not in ("Note", "MarkdownNote", "Reroute") for n in d.get("nodes") or [])
+
+
+def read_workflow(d: dict, object_info: dict | None = None) -> dict:
     """The settings of a ComfyUI workflow (the normal 'Save' format or 'Export (API)') that matter for test pictures."""
     if is_api(d):
         d = _from_api(d)
+    else:
+        d = _name_widgets(d, object_info)
     nodes = {n["id"]: n for n in d.get("nodes") or []}
     links = {}
     for ln in d.get("links") or []:
@@ -317,7 +338,17 @@ def import_workflow(fam: str, path) -> tuple[dict, str]:
     d = json.loads(p.read_text(encoding="utf-8"))
     if "nodes" not in d and not is_api(d):
         raise ValueError("This is not a ComfyUI workflow (use Workflow › Save, Export or Export (API)).")
-    wf = read_workflow(d)
+    info = None
+    if unnamed(d):                                      # an older 'Save' file: ComfyUI says which value is which
+        import comfyupscale as U
+        info = U._object_info(None)
+        if not info:
+            raise ValueError("ComfyUI does not answer, and this saved workflow does not name its settings: start "
+                             "ComfyUI and read it again, or use Workflow › Export (API) in ComfyUI.")
+    wf = read_workflow(d, info)
+    if not (wf["ckpt"] or wf["unet"]):
+        raise ValueError("No model loader found in this workflow (Load Checkpoint, or Load Diffusion Model with Load "
+                         "CLIP and Load VAE).")
     WF_DIR.mkdir(exist_ok=True)
     shutil.copy2(p, WF_DIR / f"{fam}.json")
     s = settings()

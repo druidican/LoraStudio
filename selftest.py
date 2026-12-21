@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226j"  # LoRA Studio version, see version.py
+__version__ = "1.221226k"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -853,6 +853,45 @@ def _comfy_fresh():
         m["trigger"] = keep
         F.meta_save(DS, m)
     return "new name per file, pictures per file, trigger in every prompt"
+
+
+@check("test pictures: a workflow saved the normal way is read by name (widget markers, or ComfyUI's list)")
+def _comfy_saved():
+    import comfytest as CT
+
+    def wf(markers):
+        def n(i, typ, vals, names, ins=()):
+            inputs = [{"name": a, "type": t, "link": None} for a, t in ins]
+            if markers:
+                inputs += [{"name": k, "type": "X", "widget": {"name": k}, "link": None} for k in names]
+            return {"id": i, "type": typ, "mode": 0, "inputs": inputs, "outputs": [], "widgets_values": vals}
+        nodes = [n(1, "CheckpointLoaderSimple", ["my_model.safetensors"], ["ckpt_name"]),
+                 n(2, "CLIPTextEncode", ["score_9, best quality\n\na cat"], ["text"], [("clip", "CLIP")]),
+                 n(3, "CLIPTextEncode", ["blurry"], ["text"], [("clip", "CLIP")]),
+                 n(4, "EmptyLatentImage", [832, 1216, 1], ["width", "height", "batch_size"]),
+                 n(5, "KSampler", [7, "fixed", 31, 4.5, "dpmpp_2m", "karras", 1.0],
+                   ["seed", "steps", "cfg", "sampler_name", "scheduler", "denoise"],
+                   [("model", "MODEL"), ("positive", "CONDITIONING"), ("negative", "CONDITIONING")]),
+                 n(6, "VAEDecode", [], [])]
+        nodes[4]["inputs"][1]["link"], nodes[4]["inputs"][2]["link"] = 1, 2
+        for x in nodes:
+            x["outputs"] = [{"name": "CONDITIONING"}] if x["type"] == "CLIPTextEncode" else []
+        return {"nodes": nodes, "links": [[1, 2, 0, 5, 1, "CONDITIONING"], [2, 3, 0, 5, 2, "CONDITIONING"]]}
+    info = {"CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["my_model.safetensors"]]}}},
+            "CLIPTextEncode": {"input": {"required": {"text": ["STRING"], "clip": ["CLIP"]}}},
+            "EmptyLatentImage": {"input": {"required": {"width": ["INT"], "height": ["INT"], "batch_size": ["INT"]}}},
+            "KSampler": {"input": {"required": {"model": ["MODEL"], "seed": ["INT"], "steps": ["INT"], "cfg": ["FLOAT"],
+                                                "sampler_name": [["dpmpp_2m"]], "scheduler": [["karras"]],
+                                                "positive": ["CONDITIONING"], "negative": ["CONDITIONING"],
+                                                "latent_image": ["LATENT"], "denoise": ["FLOAT"]}}}}
+    for d, oi in ((wf(True), None), (wf(False), info)):
+        need(CT.unnamed(d) == (oi is not None), "unnamed")
+        w = CT.read_workflow(d, oi)
+        got = (w["ckpt"], w["steps"], w["cfg"], w["sampler"], w["scheduler"], w["width"], w["height"], w["negative"],
+               w["fixed"])
+        need(got == ("my_model.safetensors", 31, 4.5, "dpmpp_2m", "karras", 832, 1216, "blurry", "score_9, best quality"),
+             got)
+    return "new ComfyUI (markers) and older files (ComfyUI's list)"
 
 
 @check("ComfyUI: reading a workflow and the test graph")
