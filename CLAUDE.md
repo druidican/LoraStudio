@@ -163,6 +163,10 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   json files are gone (OBSOLETE). Qwen-Image is family `qwen` (type `qwenimage`). The reader follows ComfyUI's Switch
   (`_switch_branch`), reads `PixaromaResolution` sizes and keeps speed LoRAs (`SPEED_LORA`, `_speed_loras` →
   `extra_loras`, LoraLoaderModelOnly before the shift in `graph`). Test strength stays 1.0 (owner).
+- **Video memory before every queue run** (1.221226q, owner 2026-12-25: the second run of a queue logged him out to
+  the login screen, everything dead): `sdqueue.make_room` now runs before EVERY item, not only when the base model
+  changes (after_run's test pictures left ComfyUI's models loaded); `_free_others` also runs before `idle` is measured
+  at the queue's start. Likely an amdgpu reset from VRAM overcommit; not proven on his machine.
 - **A copy of each run's launch script** (1.301126): `sdgui._start_run` keeps `gui_logs/<log>.sh` next to the run log;
   `training_ui._log_script` falls back to it when the script is gone (owner: MEGAsync moved one away, and the run
   vanished from Results, test pictures and Review), `sd_script.script_home` gives the copy its original dataset

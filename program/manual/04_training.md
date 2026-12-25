@@ -10,9 +10,10 @@ to open that run's Review and export (its test pictures; a failed run opens in R
 - The left menu shows how many are running, waiting, done and failed, with *Start the queue* and *Stop after this
   run* when they apply.
 - The queue **stops the LLM** first, to free the video memory (it is not started again by itself).
-- Each LoRA runs as its own program, so its memory is free again when it ends. When the next one uses another model
-  (Anima → SDXL), the queue also asks ComfyUI to unload its models and waits until the video memory is empty; the
-  queue note says how much was free. With the same model the next one starts at once.
+- Each LoRA runs as its own program, so its memory is free again when it ends. Before **every** run the queue also
+  asks ComfyUI (which made the test pictures of the run before) and the LLM to unload their models, and waits until
+  the video memory is empty; the queue note says how much was free. A training that runs out of video memory can make
+  an AMD card reset, and that takes the whole desktop with it (you are back at the login screen).
 - *Stop the queue when a run fails* is on by default: a failing script does not run the next ones on a broken setup.
 - *Mark Completed* hides a script you don't want to train again (a failed or never-run one); *show finished* shows the
   hidden and Completed ones again.

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
 """sdqueue.py - the training queue: launch scripts trained one after the other (QUEUE, _queue_worker), with stop on fail,
-Completed marks after a run that wrote its final LoRA, and room in video memory when the next script uses another
-model (make_room: ComfyUI unloads, the queue waits). The queue survives a restart (queue.json, queue_restore).
+Completed marks after a run that wrote its final LoRA, and room in video memory before every run (make_room: ComfyUI
+and the LLM unload, the queue waits). The queue survives a restart (queue.json, queue_restore).
 One run itself (Run, the reader, start and stop) is in sdgui.py.
 """
 from __future__ import annotations
-__version__ = "1.221226d"  # LoRA Studio version, see version.py
+__version__ = "1.221226q"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -94,9 +94,8 @@ def sweep_run(proc) -> int:
     return 1
 
 
-def make_room(note, idle, wait=90) -> str:
-    """The base model changes between two queue items: ComfyUI and the LLM let go of their models, and the queue
-    waits (up to `wait` seconds) until the video memory is back near what it was before the queue started."""
+def _free_others() -> list[str]:
+    """ComfyUI and the local LLM let go of their models (what they did, in words)."""
     bits = []
     try:
         import comfytest as CT
@@ -111,6 +110,13 @@ def make_room(note, idle, wait=90) -> str:
         ollamactl.stop_all()
     except Exception:                       # noqa: BLE001
         pass
+    return bits
+
+
+def make_room(note, idle, wait=90) -> str:
+    """Before every queue item: ComfyUI and the LLM let go of their models, and the queue waits (up to `wait`
+    seconds) until the video memory is back near what it was before the queue started."""
+    bits = _free_others()
     v = vram_used()
     if v is None:
         return "; ".join(bits)
@@ -131,6 +137,9 @@ def make_room(note, idle, wait=90) -> str:
 
 def _queue_worker():
     prev_models, prev_label, idle = None, "", None
+    if not S.RUN.running():
+        _free_others()                      # so that "idle" is the desktop's share, not models ComfyUI still holds
+        time.sleep(3)
     v0 = vram_used()
     if v0 is not None and not S.RUN.running():
         idle = v0[0]                        # the video memory in use before the queue started (the desktop, ...)
@@ -161,9 +170,13 @@ def _queue_worker():
             t_ = S.script_type(it["path"])
             label = ((sd_script.merged_presets()[1].get(t_) or {}).get("label") or t_ or Path(it["path"]).stem).split(" (")[0]
             room = ""
-            if prev_models is not None and models != prev_models:   # another base model: make room for it first
-                it["note"] = f"another model ({prev_label} → {label}): freeing memory …"
-                room = f"model changed ({prev_label} → {label}): " + (make_room(warn, idle) or "memory freed")
+            # every run starts with the video memory free: the test pictures of the run before (ComfyUI) and the LLM
+            # keep their models loaded, and a training that runs out of video memory can make an AMD card reset,
+            # which takes the whole desktop with it (owner 2026-12-25: the second run of a queue logged him out)
+            it["note"] = "freeing video memory …"
+            changed = prev_models is not None and models != prev_models
+            room = (f"model changed ({prev_label} → {label}): " if changed else "") + \
+                (make_room(warn, idle) or "memory freed")
             workdir, venv, trace = S.runner_settings()          # read fresh for every item
             if not S._start_run(it["path"], workdir, venv, trace, it.get("resume", ""), warn, lambda m: None):
                 it["state"] = "failed"

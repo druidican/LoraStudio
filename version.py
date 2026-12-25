@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226p"
-VERSION = "1.221226p"
+__version__ = "1.221226q"
+VERSION = "1.221226q"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226p",
+    "version.py": "1.221226q",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226n",
     "program/Training/sd_script.py": "1.221226m",
@@ -67,7 +67,7 @@ RELEASE: dict = {
     "program/UI/ds_train.py": "1.221226d",
     "program/UI/ds_results.py": "1.221226d",
     "program/UI/ds_review.py": "1.271126c",
-    "program/Training/sdqueue.py": "1.221226d",
+    "program/Training/sdqueue.py": "1.221226q",
     "program/Training/sdloss.py": "1.191226",
     "program/Data/dsfiles.py": "0",
     "program/Data/dssort.py": "1.221226b",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226q", "The queue empties the video memory before every run (ComfyUI kept the test pictures' models loaded, and the next training could run out of video memory and take the desktop down)"),
     ("1.221226p", "Your own workflows are LoRA Studio's built-in test workflows for SDXL, Illustrious, Pony, Anima and the new Qwen-Image family (settings only, files found by name); reading a workflow understands Switch nodes, Pixaroma sizes and speed LoRAs like Lightning"),
     ("1.221226o", "SDXL photo recipe learns at 5e-5 instead of 1e-4: photo LoRAs still looked right only at strength 0.6-0.8"),
     ("1.221226n", "Pictures stored sideways (phone photos) are turned the right way in the file when a dataset opens and before a run: sd-scripts trained them sideways"),
