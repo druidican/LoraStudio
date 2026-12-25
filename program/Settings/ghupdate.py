@@ -14,7 +14,7 @@ Contents (github.com › Settings › Developer settings › Personal access tok
 readable only by you. A public repository needs none.
 """
 from __future__ import annotations
-__version__ = "1.011126"  # LoRA Studio version, see version.py
+__version__ = "1.221226r"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -189,7 +189,7 @@ def test_token() -> str:
     try:
         _get(f"{API}/repos/{repo()}").read()
         _get(f"{API}/repos/{repo()}/contents/version.py", accept="application/vnd.github.raw").read()
-        acc = f"✔ and it can read the files of **{repo()}**: Check GitHub and Install will work."
+        acc = f"✔ and it can read the files of **{repo()}**: Check for updates and Update will work."
     except urllib.error.HTTPError as e:
         acc = (f"❌ but it cannot read the files of **{repo()}** (HTTP {e.code}{_said(e)}): give the token access to this repository "
                "(Repository access › Only select repositories › LoraStudio, Permissions › Contents: Read-only).")

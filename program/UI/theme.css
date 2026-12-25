@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-   LoRA Studio version 1.221226l
+   LoRA Studio version 1.221226r
    LoRA Studio's look for the NiceGUI pages. */
 /* LoRA Studio 2 (1.221226): one dark studio look. Near-black panels, amber for "do this", teal for "done". */
 :root, .body--dark { --ls-bg:#0f1012; --ls-card:#17191c; --ls-raised:#1f2226; --ls-line:#262a2f; --ls-line2:#33383e;
@@ -132,3 +132,22 @@ body { background:var(--ls-bg); color:var(--ls-text); font-family:Inter, system-
 .rv-row:hover { background:var(--ls-warn-bg); }
 .rv-row.on { background:var(--ls-accent-bg); box-shadow:inset 3px 0 var(--ls-accent); }
 .rv-pic.on { outline:3px solid var(--ls-accent); outline-offset:-1px; }
+
+/* Settings › Updates (1.221226r): one list, pills, More */
+.up-list { background:var(--ls-panel, #16181b); border:1px solid var(--ls-line, #22262b); border-radius:12px; }
+.up-row { padding:16px 20px; border-top:1px solid var(--ls-line, #22262b); flex-wrap:wrap; }
+.up-row:first-child { border-top:0; }
+.up-ico { font-size:20px; width:36px; height:36px; border-radius:9px; background:#1f2226; border:1px solid #2b3036;
+  display:flex; align-items:center; justify-content:center; flex:none; }
+.up-ico-new, .up-ico-warn { color:#f0a92a; } .up-ico-ok { color:#7fd8c8; } .up-ico-bad { color:#ff8a80; }
+.up-ico-idle { color:#9aa0a6; }
+.up-name { font-weight:600; font-size:15px; margin-right:10px; }
+.up-pill { display:inline-flex; align-items:center; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+.up-new, .up-warn { background:#3a2c12; color:#f0c27a; } .up-ok { background:#123029; color:#7fd8c8; }
+.up-bad { background:#3a1717; color:#ff9e96; } .up-idle { background:#23272c; color:#b8bcc1; }
+.up-have { font-family:'JetBrains Mono', monospace; font-size:12px; color:#9aa0a6; }
+.up-txt { font-size:13px; color:#c9ccd0; } .up-txt p { margin:0; }
+.up-fine { font-size:13px; color:#7fd8c8; }
+.up-lbl { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#9aa0a6; font-weight:600; }
+.up-opt { padding:14px 4px; border-top:1px solid var(--ls-line, #22262b); flex-wrap:wrap; }
+.up-optt { flex:1 1 320px; min-width:0; width:auto !important; }

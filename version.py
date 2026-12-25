@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226q"
-VERSION = "1.221226q"
+__version__ = "1.221226r"
+VERSION = "1.221226r"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226q",
+    "version.py": "1.221226r",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226n",
     "program/Training/sd_script.py": "1.221226m",
@@ -43,7 +43,7 @@ RELEASE: dict = {
     "program/Data/detailscan.py": "1.221226b",
     "program/Data/captioner.py": "1.291126",
     "program/Data/wdtagger.py": "1.281126d",
-    "program/Settings/ghupdate.py": "1.011126",
+    "program/Settings/ghupdate.py": "1.221226r",
     "program/Settings/hfdownload.py": "1.221226f",
     "program/Settings/ollamactl.py": "1.281126d",
     "program/Settings/llmlink.py": "1.131226",
@@ -58,7 +58,7 @@ RELEASE: dict = {
     "program/Gallery/trainingcard.py": "1.221226b",
     "program/UI/shell.py": "1.221226i",
     "program/UI/widgets.py": "1.261126b",
-    "program/UI/theme.css": "1.221226l",
+    "program/UI/theme.css": "1.221226r",
     "program/UI/login.py": "1.191126h",
     "program/UI/setup_page.py": "1.281126d",
     "program/UI/pg_home.py": "1.211226",
@@ -83,7 +83,7 @@ RELEASE: dict = {
     "program/UI/pg_collection.py": "1.221226e",
     "program/UI/lora_page.py": "1.221226d",
     "program/UI/pg_settings.py": "1.221226",
-    "program/UI/set_panels.py": "1.221226k",
+    "program/UI/set_panels.py": "1.221226r",
     "program/Gallery/lorapage.py": "1.221226d",
     "program/Gallery/maint.py": "1.271126b",
     "program/Other/notify.py": "1.131126c",
@@ -100,7 +100,7 @@ RELEASE: dict = {
     "program/Settings/launchopts.py": "1.221226",
     "program/Settings/firstrun.py": "1.281126d",
     "program/Settings/setup.py": "1.011126",
-    "program/Settings/updater.py": "1.131126c",
+    "program/Settings/updater.py": "1.221226r",
     "program/Settings/backup.py": "1.281126d",
     "selftest.py": "1.221226p",
     "program/Settings/machinecheck.py": "1.281126d",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226r", "Settings › Updates has a new layout: one list (LoRA Studio, trainers, PyTorch / ROCm) with one Check for updates, one log, and the rest folded under More"),
     ("1.221226q", "The queue empties the video memory before every run (ComfyUI kept the test pictures' models loaded, and the next training could run out of video memory and take the desktop down)"),
     ("1.221226p", "Your own workflows are LoRA Studio's built-in test workflows for SDXL, Illustrious, Pony, Anima and the new Qwen-Image family (settings only, files found by name); reading a workflow understands Switch nodes, Pixaroma sizes and speed LoRAs like Lightning"),
     ("1.221226o", "SDXL photo recipe learns at 5e-5 instead of 1e-4: photo LoRAs still looked right only at strength 0.6-0.8"),

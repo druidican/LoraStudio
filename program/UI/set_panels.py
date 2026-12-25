@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.221226k"  # LoRA Studio version, see version.py
+__version__ = "1.221226r"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -373,216 +373,361 @@ def panel_version(page):
 
 
 # --------------------------------------------------------------------------- Updates
+# One list of what can be updated (LoRA Studio, the trainers, PyTorch / ROCm), each with its state and one button,
+# one Check for updates, one log, and the rest folded under More (owner's mockup, 2026-12-25, canvas artboard 7).
+def _pill(kind: str, text: str) -> str:
+    import html
+    return f'<span class="up-pill up-{kind}">{html.escape(text)}</span>'
+
+
 def panel_updates(page):
+    import html
+    import time
     import features as FT
     import ghupdate as GH
     import selfupdate as SUP
-    with card():
-        ui.label("LoRA Studio itself").classes("font-semibold")
-        note("Install a newer LoraStudio.zip: only the program files change (your settings, databases, token, logs and "
-             "venv are never touched). The files it replaces are kept in update_backups/ first, the self-test runs with "
-             "the new files, and when it fails the old files go back by themselves. Then restart LoRA Studio.")
-        st = {"zip": ""}
-        plan = ui.html("", sanitize=False).classes("w-full")
-
-        async def got_zip(e):
-            st["zip"] = await saved_upload(e)
-            plan.content = SU.selfupdate_plan_html(st["zip"])
-            try:
-                ok = any(r["state"] in ("changed", "new") for r in SUP.plan(st["zip"])["rows"])
-            except Exception:                            # noqa: BLE001
-                ok = False
-            inst.set_enabled(ok)
-        ui.upload(label="LoraStudio.zip", auto_upload=True, on_upload=got_zip).props("accept=.zip flat bordered") \
-            .classes("w-full")
-        ulog = log_box("LoRA Studio update")
-
-        async def install():
-            ok = await thread_lines(lambda say: SUP.install(st["zip"], say=say), ulog)
-            if ok:
-                try:
-                    import venvcheck as VC
-                    r = VC.inspect()
-                    ulog.value += "\n" + ("✔ " if r["ok"] else "! ") + "Training venv: " + r["text"]
-                except Exception:                        # noqa: BLE001
-                    pass
-
-        async def rollback():
-            await thread_lines(lambda say: SUP.rollback(say=say), ulog)
-        with ui.row().classes("gap-2"):
-            inst = ui.button("Install this update", on_click=install).props("unelevated dense no-caps color=primary")
-            inst.set_enabled(False)
-            ui.button("Restart LoRA Studio", on_click=lambda: restart_soon(rmsg, SUP.restart())).props("outline dense no-caps")
-            ui.button("Roll back the last update", on_click=rollback).props("flat dense no-caps")
-        rmsg = ui.markdown("")
-        with ui.expansion("From GitHub: updates without a zip", value=True).classes("w-full"):
-            note(f"Checks github.com/{GH.repo()} (branch {GH.branch()}) for a new release (or, with Betas too, the "
-                 "newest upload) and installs it the same safe way as a zip. Only when you press the buttons. While the "
-                 "repository is private, a GitHub token with read access to it is needed (fine-grained token: this "
-                 "repository, Contents: Read-only); it is saved in userdata/github_token.txt, readable only by you.")
-            with ui.row().classes("w-full items-end gap-2"):
-                tok = ui.input("GitHub token", password=True,
-                               placeholder=(f"saved: {GH.mask(GH.read_token())}" if GH.read_token()
-                                            else "github_pat_… (empty: no token)")).props("outlined dense").classes("grow")
-                gmd = ui.markdown("")
-
-                def save_tok():
-                    gmd.content = GH.save_token(tok.value)
-                    tok.value = ""
-                ui.button("Save token", on_click=save_tok).props("outline dense no-caps")
-                ui.button("Test token", on_click=lambda: setattr(gmd, "content", GH.test_token())).props("flat dense no-caps")
-            ui.label("Updates from").classes("font-semibold")
-            chan = ui.radio({k: v for k, v in GH.CHANNELS.items()}, value=GH.channel(),
-                            on_change=lambda e: (GH.set_channel(GH.CHANNELS[e.value]), gh_inst.set_enabled(False))) \
-                .props("inline")
-            note("Releases only: the versions published as a release (tested). Betas too: also every newer upload in "
-                 "between, which may still have rough edges.")
-
-            async def gh_check():
-                c = await run.io_bound(GH.check)
-                gmd.content = c["text"]
-                gh_inst.set_enabled(bool(c.get("ok")) and not c.get("same"))
-
-            async def gh_install():
-                ok = await thread_lines(lambda say: GH.install(say=say), ulog)
-                gh_inst.set_enabled(not ok)
-            with ui.row().classes("gap-2"):
-                ui.button("Check GitHub", on_click=gh_check).props("outline dense no-caps")
-                gh_inst = ui.button("Install from GitHub", on_click=gh_install).props("unelevated dense no-caps color=primary")
-                gh_inst.set_enabled(False)
-            _ = chan
-    if FT.have("sd_scripts") or FT.have("musubi"):
-        venv_card()
-        import updater as UP
-        with card():
-            ui.label("The trainers").classes("font-semibold")
-            note("Updates for sd-scripts and musubi-tuner from GitHub (the branch each one is on). Checked quietly when "
-                 "the program starts; nothing is installed until you press Update now. PyTorch / ROCm are never changed, "
-                 "and if a test fails after the update, the code and the venv go back to how they were.")
-            status = ui.markdown(UP.status_md())
-            tlog = log_box("Update log", 14)
-
-            async def tcheck():
-                status.content = "Checking for updates …"
-                if UP.STATUS["running"] or UP.LOCK.locked():
-                    status.content = UP.status_md() + "\n\n(a check or update is already running)"
-                    return
-                await run.io_bound(UP.check)
-                status.content = UP.status_md()
-
-            async def tupdate():
-                from widgets import stream
-                await stream(UP.update(), lambda r: (setattr(tlog, "value", r[0]), setattr(status, "content", r[1])))
-            with ui.row().classes("gap-2"):
-                ui.button("Check for updates", on_click=tcheck).props("outline dense no-caps")
-                ui.button("Update now", on_click=tupdate).props("unelevated dense no-caps color=primary")
-    else:
-        note("The trainers (sd-scripts and musubi-tuner missing).")
-
-
-def venv_card():
     import venvcheck as VC
+    import version as V
     from widgets import stream
+    trainers = FT.have("sd_scripts") or FT.have("musubi")
+    st = {"gh": None, "checked": "", "zip": "", "busy": False}
+
+    with ui.row().classes("w-full items-end gap-4"):
+        note("Nothing is installed until you press a button. Your settings, datasets and tokens are never touched, and "
+             "when the test after an update fails, the old version comes back by itself.").classes("up-optt")
+        when = ui.label("").classes("ls-note whitespace-nowrap")
+        check_b = ui.button("Check for updates").props("outline dense no-caps").classes("whitespace-nowrap")
+
+    rows = ui.column().classes("up-list w-full gap-0")
     with card():
-        ui.label("The training venv").classes("font-semibold")
-        note("PyTorch decides: every ROCm or CUDA part must be the version PyTorch is built for (a newer part is wrong "
-             "too: it crashes trainings with Memory access fault by GPU). Checked at every start and after an update, "
-             "without downloading anything. Fix puts the parts that do not fit back and writes the locks again.")
-        st = ui.html(SU.venv_html(), sanitize=False).classes("w-full")
-        vlog = log_box("Training venv", 8)
-        vlog.set_visibility(False)
+        with ui.row().classes("w-full items-center gap-3"):
+            ui.label("Last update").classes("up-lbl")
+            last = ui.label("").classes("grow")
+            log_b = ui.button("Show the log").props("flat dense no-caps")
+        log = log_box("Log", 14)
+        log.set_visibility(False)
+        rmsg = ui.markdown("")
 
-        def again():
+    def show_log(on: bool = True):
+        log.set_visibility(on)
+        log_b.text = "Hide the log" if on else "Show the log"
+    log_b.on_click(lambda: show_log(not log.visible))
+
+    def draw_last():
+        b = SUP.backups()
+        if b:
+            m = b[0]
+            last.text = f"LoRA Studio {m.get('to', '?')} installed {m.get('at', '')} (from {m.get('from', '?')})"
+        else:
+            last.text = f"LoRA Studio {V.VERSION} · no update installed from here yet"
+
+    async def busy(work):
+        if st["busy"]:
+            return None
+        st["busy"] = True
+        show_log(True)
+        try:
+            return await work()
+        finally:
+            st["busy"] = False
+            draw_rows()
+            draw_last()
+
+    # --- the three rows
+    def row(icon, name, kind, state, have, txt, btn="", act=None):
+        with ui.row().classes("up-row w-full items-center gap-4"):
+            ui.icon(icon).classes(f"up-ico up-ico-{kind}")
+            with ui.column().classes("grow gap-1 min-w-0"):
+                ui.html(f'<span class="up-name">{html.escape(name)}</span>' + _pill(kind, state), sanitize=False)
+                ui.label(have).classes("up-have")
+                if txt:
+                    ui.markdown(txt).classes("up-txt")
+            if btn and act:
+                ui.button(btn, on_click=act).props("unelevated dense no-caps color=primary")
+            elif kind == "ok":
+                ui.label("up to date").classes("up-fine")
+
+    def ls_row():
+        g = st["gh"]
+        if g is None:
+            row("system_update_alt", "LoRA Studio", "idle", "not checked", f"installed {V.VERSION}",
+                "Press *Check for updates* to ask GitHub.")
+        elif not g.get("ok"):
+            row("system_update_alt", "LoRA Studio", "bad", "check failed", f"installed {V.VERSION}", g.get("text", ""))
+        elif g.get("same"):
+            row("system_update_alt", "LoRA Studio", "ok", "up to date", f"installed {V.VERSION} · newest {g['version']}",
+                "")
+        else:
+            label = "newer version" if g.get("newer") else ("older on GitHub" if g.get("older") else "new upload")
+            row("system_update_alt", "LoRA Studio", "new" if g.get("newer") else "warn", label,
+                f"installed {V.VERSION} · on GitHub {g['version']} ({g.get('date', '')})",
+                (f"What changes: *{g['message']}*" if g.get("message") else ""),
+                f"Update to {g['version']}" if g.get("newer") else f"Install {g['version']}", gh_install)
+
+    def tr_row():
+        import updater as UP
+        rs = UP.STATUS.get("repos") or []
+        have = "  ·  ".join(f"{r['name']} {r.get('branch', '')} {r.get('head', '')}".strip() for r in rs) \
+            or "not checked yet"
+        bad = [r for r in rs if r.get("error")]
+        behind = sum(r.get("behind", 0) for r in rs)
+        if UP.STATUS.get("running"):
+            row("view_list", "Trainers", "idle", "checking …", have, "")
+        elif bad:
+            row("view_list", "Trainers", "bad", "check failed", have, "; ".join(f"{r['name']}: {r['error']}" for r in bad))
+        elif behind:
+            row("view_list", "Trainers", "new", f"{behind} new change{'s' if behind > 1 else ''}", have,
+                "sd-scripts / musubi-tuner from GitHub. PyTorch is never changed, and a failing test puts them back.",
+                "Update the trainers", tr_update)
+        elif rs:
+            row("view_list", "Trainers", "ok", "up to date", have, "Checked quietly at every start. Never changes PyTorch.")
+        else:
+            row("view_list", "Trainers", "idle", "not checked", have, "")
+
+    def pt_row():
+        r = VC.LAST or {}
+        have = VC.summary(r) if r else "not looked at yet"
+        n = VC.NEWER or {}
+        more = "A newer build exists: *More › Another PyTorch / ROCm build*." if n.get("newer") else ""
+        rn = VC.rocm_notice(r or None) if r else {"show": False}
+        if rn.get("show"):
+            more = (more + " " if more else "") + f"ROCm on the system is newer: {rn['text']} (*More*)."
+        if not r.get("torch"):
+            row("bolt", "PyTorch / ROCm (training)", "idle", "no training venv", have, r.get("text", ""))
+        elif r.get("ok"):
+            row("bolt", "PyTorch / ROCm (training)", "ok", "fits", have, more)
+        elif r.get("managed"):
+            row("bolt", "PyTorch / ROCm (training)", "bad", "parts do not fit", have,
+                "A ROCm or CUDA part is not the version PyTorch is built for: Fix puts it back. " + more,
+                "Fix the training venv", pt_fix)
+        else:
+            row("bolt", "PyTorch / ROCm (training)", "bad", "parts do not fit", have,
+                "Your own venv: run these commands yourself:\n\n```\n" + "\n".join(VC.commands(r)) + "\n```")
+
+    def draw_rows():
+        rows.clear()
+        with rows:
+            ls_row()
+            if trainers:
+                tr_row()
+                pt_row()
+        when.text = f"checked {st['checked']}" if st["checked"] else ""
+
+    # --- actions
+    async def check_all():
+        async def work():
+            check_b.disable()
+            try:
+                log.value = "Checking GitHub, the trainers and the training venv …"
+                st["gh"] = await run.io_bound(GH.check)
+                if trainers:
+                    import updater as UP
+                    if not (UP.STATUS["running"] or UP.LOCK.locked()):
+                        await run.io_bound(UP.check)
+                    await run.io_bound(VC.inspect)
+                    try:
+                        await run.io_bound(VC.look)
+                    except Exception:                    # noqa: BLE001
+                        pass
+                st["checked"] = time.strftime("%H:%M")
+                log.value += "\n✔ done."
+            finally:
+                check_b.enable()
+        await busy(work)
+        show_log(False)
+    check_b.on_click(check_all)
+
+    async def gh_install():
+        async def work():
+            await thread_lines(lambda say: GH.install(say=say), log)
+            st["gh"] = None
+        await busy(work)
+
+    async def tr_update():
+        import updater as UP
+
+        async def work():
+            await stream(UP.update(), lambda r: setattr(log, "value", r[0]))
+        await busy(work)
+
+    async def pt_fix():
+        async def work():
+            await stream(VC.fix(), lambda t: setattr(log, "value", t))
             VC.inspect()
-            st.content = SU.venv_html()
+        await busy(work)
 
-        async def fix():
-            vlog.set_visibility(True)
-            await stream(VC.fix(), lambda t: setattr(vlog, "value", t))
-            st.content = SU.venv_html()
-        with ui.row().classes("gap-2"):
-            ui.button("Check again", on_click=again).props("outline dense no-caps")
-            ui.button("Fix the training venv", on_click=fix).props("unelevated dense no-caps color=primary")
-        ui.label("Another PyTorch / ROCm").classes("font-semibold mt-2")
-        note("Asks AMD's server (ROCm) or PyPI (CUDA) which PyTorch builds exist (stable releases only) and lists "
-             "them, newest first: a build is PyTorch made for one ROCm version, so choosing one moves training to "
-             "that ROCm. Installing keeps the old versions in update_backups/, puts every ROCm part to the build's "
-             "version, tests the GPU and puts the old ones back when the test fails.")
-        rn = VC.rocm_notice(VC.LAST or None)
-        if rn["show"]:
-            with ui.row().classes("items-center gap-2") as rrow:
-                ui.markdown("**ROCm on the system is newer:** " + rn["text"] + ".").classes("ls-note")
+    # --- More
+    with ui.expansion("More", caption="zip file, betas, GitHub token, roll back, another PyTorch") \
+            .classes("w-full ls-card up-more"):
+        with ui.row().classes("up-opt w-full items-start gap-4"):
+            with ui.column().classes("up-optt gap-0"):
+                ui.label("Updates from").classes("font-semibold")
+                note("Releases only: the published, tested versions. Betas too: also every newer upload in between, "
+                     "which may still have rough edges.")
+            ui.radio(dict(GH.CHANNELS), value=GH.channel(),
+                     on_change=lambda e: (GH.set_channel(GH.CHANNELS[e.value]), st.update(gh=None), draw_rows())) \
+                .props("inline")
 
-                def keep():
-                    VC.remember_rocm(rn["system"])
-                    rrow.set_visibility(False)
-                ui.button(f"Keep ROCm {rn['training']} for training", on_click=keep).props("flat dense no-caps")
-        nmd = ui.markdown("")
+        with ui.row().classes("up-opt w-full items-start gap-4"):
+            with ui.column().classes("up-optt gap-0"):
+                ui.label("GitHub token").classes("font-semibold")
+                tnote = note(f"Saved · {GH.mask(GH.read_token())}" if GH.read_token() else
+                             "None saved. Needed while the repository is private: a fine-grained token for "
+                             f"{GH.repo()} with Contents: Read-only.")
+                tmd = ui.markdown("")
+            with ui.column().classes("gap-2"):
+                tok = ui.input("New token", password=True, placeholder="github_pat_…").props("outlined dense") \
+                    .classes("w-72")
+                with ui.row().classes("gap-2"):
+                    def save_tok():
+                        tmd.content = GH.save_token(tok.value)
+                        tok.value = ""
+                        tnote.text = f"Saved · {GH.mask(GH.read_token())}" if GH.read_token() else "None saved."
+                    ui.button("Save", on_click=save_tok).props("outline dense no-caps")
+                    ui.button("Test", on_click=lambda: setattr(tmd, "content", GH.test_token())) \
+                        .props("flat dense no-caps")
 
-        async def look():
-            nmd.content = "Asking the server …"
-            n = await run.io_bound(VC.look)
-            md = f"**{n['text']}**" if n["newer"] else n["text"]
-            if n["newer"] and not n["managed"]:
-                md += ("\n\nYour own venv: LoRA Studio shows the command, it does not change it:\n\n```\n"
-                       + VC._upgrade_cmd(VC.LAST, n["newest"]) + "\n```")
-            nmd.content = md
-            opts = {}
-            for b in n.get("builds") or []:
-                t, _, rv = b.partition("+rocm")
-                lab = f"torch {t}" + (f" · ROCm {rv}" if rv else "")
-                if b == n["have"]:
-                    lab += "  (installed)"
-                elif b == n["newest"]:
-                    lab += "  (newest)"
-                opts[b] = lab
-            pick.options = opts
-            pick.value = n["newest"] if n["newest"] in opts else None
-            pick.update()
-            pick.set_visibility(bool(opts) and n["managed"])
-            up.set_visibility(bool(opts) and n["managed"])
-            chosen()
+        with ui.row().classes("up-opt w-full items-start gap-4"):
+            with ui.column().classes("up-optt gap-1"):
+                ui.label("Install from a zip file").classes("font-semibold")
+                note("A LoraStudio.zip you were sent: shows what changes before you install it.")
+                zplan = ui.html("", sanitize=False).classes("w-full")
+            with ui.column().classes("gap-2"):
+                async def got_zip(e):
+                    st["zip"] = await saved_upload(e)
+                    zplan.content = SU.selfupdate_plan_html(st["zip"])
+                    try:
+                        ok = any(r["state"] in ("changed", "new") for r in SUP.plan(st["zip"])["rows"])
+                    except Exception:                    # noqa: BLE001
+                        ok = False
+                    zinst.set_enabled(ok)
+                ui.upload(label="LoraStudio.zip", auto_upload=True, on_upload=got_zip) \
+                    .props("accept=.zip flat bordered").classes("w-72")
 
-        def chosen(*_):
-            v = pick.value
-            up.text = f"Install torch {v}" if v else "Install"
-            up.set_enabled(bool(v) and v != VC.NEWER.get("have"))
+                async def zip_install():
+                    async def work():
+                        await thread_lines(lambda say: SUP.install(st["zip"], say=say), log)
+                    await busy(work)
+                zinst = ui.button("Install this zip", on_click=zip_install) \
+                    .props("unelevated dense no-caps color=primary")
+                zinst.set_enabled(False)
 
-        async def upgrade():
-            tgt = pick.value
-            if not tgt or not await confirm(f"Install PyTorch {tgt} and its ROCm (several GB; no training until it has "
-                                            "finished)?", "Install"):
-                return
-            vlog.set_visibility(True)
-            await stream(VC.upgrade(tgt), lambda t: setattr(vlog, "value", t))
-            st.content = SU.venv_html()
-            await show_back()
-        async def go_back():
+        if trainers:
+            with ui.row().classes("up-opt w-full items-start gap-4"):
+                with ui.column().classes("up-optt gap-1"):
+                    ui.label("Another PyTorch / ROCm build").classes("font-semibold")
+                    note("Every stable build AMD (ROCm) or PyPI (CUDA) offers, newest first. The old versions are kept "
+                         "in update_backups/; the GPU is tested, and a failing test puts them back.")
+                    bmd = ui.markdown("")
+                    rn = VC.rocm_notice(VC.LAST or None)
+                    if rn["show"]:
+                        with ui.row().classes("items-center gap-2") as rrow:
+                            ui.markdown("**ROCm on the system is newer:** " + rn["text"] + ".").classes("ls-note")
+
+                            def keep():
+                                VC.remember_rocm(rn["system"])
+                                rrow.set_visibility(False)
+                                draw_rows()
+                            ui.button(f"Keep ROCm {rn['training']} for training", on_click=keep) \
+                                .props("flat dense no-caps")
+                with ui.column().classes("gap-2"):
+                    pick = ui.select({}, label="Build").props("outlined dense").classes("w-72")
+                    with ui.row().classes("gap-2"):
+                        show_b = ui.button("Show the builds").props("outline dense no-caps")
+                        up = ui.button("Install").props("unelevated dense no-caps color=primary")
+                        up.set_enabled(False)
+
+                async def look():
+                    bmd.content = "Asking the server …"
+                    n = await run.io_bound(VC.look)
+                    md = f"**{n['text']}**" if n["newer"] else n["text"]
+                    if n["newer"] and not n["managed"]:
+                        md += ("\n\nYour own venv: LoRA Studio shows the command, it does not change it:\n\n```\n"
+                               + VC._upgrade_cmd(VC.LAST, n["newest"]) + "\n```")
+                    bmd.content = md
+                    opts = {}
+                    for b in n.get("builds") or []:
+                        t, _, rv = b.partition("+rocm")
+                        lab = f"torch {t}" + (f" · ROCm {rv}" if rv else "")
+                        lab += "  (installed)" if b == n["have"] else ("  (newest)" if b == n["newest"] else "")
+                        opts[b] = lab
+                    pick.options = opts
+                    pick.value = n["newest"] if n["newest"] in opts else None
+                    pick.update()
+                    pick.set_enabled(bool(opts) and n["managed"])
+                    chosen()
+                    draw_rows()
+
+                def chosen(*_):
+                    v = pick.value
+                    up.text = f"Install torch {v}" if v else "Install"
+                    up.set_enabled(bool(v) and v != VC.NEWER.get("have"))
+                pick.on_value_change(chosen)
+                show_b.on_click(look)
+
+                async def upgrade():
+                    tgt = pick.value
+                    if not tgt or not await confirm(f"Install PyTorch {tgt} and its ROCm (several GB; no training "
+                                                    "until it has finished)?", "Install"):
+                        return
+
+                    async def work():
+                        await stream(VC.upgrade(tgt), lambda t: setattr(log, "value", t))
+                        VC.inspect()
+                    await busy(work)
+                    await show_back()
+                up.on_click(upgrade)
+
+        with ui.row().classes("up-opt w-full items-start gap-4"):
+            with ui.column().classes("up-optt gap-0"):
+                ui.label("Go back").classes("font-semibold")
+                gnote = note("")
+            with ui.row().classes("gap-2"):
+                async def rollback():
+                    if not await confirm("Put the LoRA Studio version from before the last update back?", "Roll back"):
+                        return
+
+                    async def work():
+                        await thread_lines(lambda say: SUP.rollback(say=say), log)
+                    await busy(work)
+                rb = ui.button("Roll back LoRA Studio", on_click=rollback).props("outline dense no-caps")
+                pt_back = ui.button("Go back").props("outline dense no-caps color=negative")
+                pt_back.set_visibility(False)
+                ui.button("Restart LoRA Studio", on_click=lambda: restart_soon(rmsg, SUP.restart())) \
+                    .props("flat dense no-caps")
+
+        async def pt_go_back():
             bk = await run.io_bound(VC.last_backup)
             if not bk or not await confirm(f"Go back to PyTorch {bk['torch']} (several GB; no training until it has "
                                            "finished)?", "Go back"):
                 return
-            vlog.set_visibility(True)
-            await stream(VC.go_back(), lambda t: setattr(vlog, "value", t))
-            st.content = SU.venv_html()
+
+            async def work():
+                await stream(VC.go_back(), lambda t: setattr(log, "value", t))
+                VC.inspect()
+            await busy(work)
             await show_back()
+        pt_back.on_click(pt_go_back)
 
         async def show_back():
-            bk = await run.io_bound(VC.last_backup)
-            back.set_visibility(bool(bk))
+            b = SUP.backups()
+            bits = [f"LoRA Studio {b[0].get('from', '?')} (from before the last update)"] if b else []
+            rb.set_visibility(bool(b))
+            bk = await run.io_bound(VC.last_backup) if trainers else None
+            pt_back.set_visibility(bool(bk))
             if bk:
-                back.text = f"Go back to torch {bk['torch']}"
-        with ui.row().classes("gap-2"):
-            ui.button("Show the PyTorch builds", on_click=look).props("outline dense no-caps")
-            pick = ui.select({}, label="Build", on_change=chosen).props("outlined dense").classes("w-80")
-            pick.set_visibility(False)
-            up = ui.button("Install", on_click=upgrade).props("unelevated dense no-caps color=primary")
-            up.set_visibility(False)
-            back = ui.button("Go back", on_click=go_back).props("outline dense no-caps color=negative")
-            back.set_visibility(False)
-        note("Go back puts the PyTorch and ROCm versions from before the last upgrade back (from update_backups/), "
-             "tests the GPU and keeps the versions of now, so it can be undone too.")
-        ui.timer(0.5, show_back, once=True)
+                pt_back.text = f"Go back to torch {bk['torch']}"
+                bits.append(f"PyTorch {bk['torch']}")
+            gnote.text = ("Puts back: " + " and ".join(bits) + ".") if bits else "Nothing to go back to yet."
+
+    draw_rows()
+    draw_last()
+    ui.timer(0.5, show_back, once=True)
+    if trainers and not VC.LAST:
+        async def first_look():
+            await run.io_bound(VC.inspect)
+            draw_rows()
+        ui.timer(0.2, first_look, once=True)
 
 
 # --------------------------------------------------------------------------- Test pictures (ComfyUI)

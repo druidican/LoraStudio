@@ -27,24 +27,33 @@ newest 20 debug logs are kept.
 
 ![Settings › Updates](img/set_updates.jpg)
 
-**LoRA Studio itself**: pick a newer LoraStudio.zip. The list shows which parts change and what the update says.
-*Install this update* writes only the program files (your settings, token, databases, logs and venv are never
-touched), keeps a backup of what it replaces in `update_backups/`, runs the self-test, and puts the old files back
-by itself when the test fails. It refuses while a training run or the queue is busy.
-*Restart LoRA Studio* goes through `start.sh` (new packages get installed) and the page reloads by itself. *Roll back
-the last update* brings back the files from before it.
+One list of what can be updated: **LoRA Studio**, the **Trainers** (sd-scripts and musubi-tuner) and **PyTorch / ROCm**
+(the training venv). Each row says what is installed and whether there is something newer; a button appears only when
+there is something to do (*Update to …*, *Update the trainers*, *Fix the training venv*). **Check for updates** asks
+GitHub and the trainers' pages and looks at the training venv: nothing goes online by itself, only this button.
 
-![Settings › Updates › From GitHub: the token, Releases only or Betas too](img/set_github.jpg)
+Every update is done the safe way: only the program files change (your settings, token, databases, logs and venv are
+never touched), what it replaces is kept in `update_backups/` first, the self-test runs with the new files and the old
+ones go back by themselves when it fails. It refuses while a training run or the queue is busy. **Last update** says
+what was installed last; *Show the log* opens the one log all of them write to.
 
-**From GitHub**, without a zip. Under *Updates from*, choose **Releases only** (the default: only versions published
-as a release) or **Betas too** (every newer upload in between, which may still have rough edges). *Check GitHub* says
-whether there is a newer one, and *Install from GitHub* downloads and installs it the same safe way. Nothing is
-checked by itself: only the buttons go online.
+![Settings › Updates › More](img/set_github.jpg)
+
+**More** (folded) holds the rest:
+
+- **Updates from**: *Releases only* (the default: versions published as a release) or *Betas too* (every newer upload
+  in between, which may still have rough edges).
+- **GitHub token** (see below).
+- **Install from a zip file**: pick a LoraStudio.zip you were sent; the list shows which parts change before you
+  press *Install this zip*.
+- **Another PyTorch / ROCm build** (see below).
+- **Go back**: *Roll back LoRA Studio* brings back the files from before the last update; *Go back to torch …* the
+  PyTorch from before the last upgrade; *Restart LoRA Studio* goes through `start.sh` (new packages get installed) and
+  the page reloads by itself.
 
 While the repository is private, a **GitHub token** is needed. Make one on github.com › Settings › Developer settings
 › Personal access tokens › **Fine-grained tokens**: *Only select repositories* › LoraStudio, and under Permissions ›
-Repository › **Contents: Read-only**. Copy it with the copy button there, paste it, press *Save token*, then **Test
-token**: it says whose token it is and whether it can read the repository's files. When something fails, the
+Repository › **Contents: Read-only**. Copy it with the copy button there, paste it under More › GitHub token, press *Save*, then **Test**: it says whose token it is and whether it can read the repository's files. When something fails, the
 message says which step (reading the newest release, version.py or the download) and what GitHub answered:
 
 | GitHub says | What to do |
@@ -54,10 +63,10 @@ message says which step (reading the newest release, version.py or the download)
 | **no release on GitHub yet** | choose *Betas too*, or wait for the first release |
 | **limit of requests is used up** | try again after the time it gives |
 
-**The training venv**: every ROCm or CUDA part must be the version PyTorch is built for (a newer part crashes
+**PyTorch / ROCm**: every ROCm or CUDA part must be the version PyTorch is built for (a newer part crashes
 trainings with *Memory access fault by GPU*). It is checked at every start and after an update, without downloading
 anything; **Fix the training venv** puts the parts that do not fit back and renews the locks in `constraints.txt`.
-**Another PyTorch / ROCm**: *Show the PyTorch builds* asks AMD's server (ROCm) or PyPI (CUDA) which stable builds
+**More › Another PyTorch / ROCm build**: *Show the builds* asks AMD's server (ROCm) or PyPI (CUDA) which stable builds
 exist and lists them, newest first (the installed one and the newest are marked). A build is PyTorch made for one ROCm
 version, so choosing one moves training to that ROCm, newer or older. *Install torch …* keeps the old versions in
 `update_backups/`, installs the build with every ROCm part at its version, tests the GPU and puts the old versions back
@@ -70,7 +79,7 @@ before the last upgrade back, for when a training breaks later: it tests the GPU
 changed: LoRA Studio shows the commands.
 
 **The trainers**: updates for sd-scripts and musubi-tuner from their GitHub pages (the branch each one is on), checked
-quietly at start; *Update now* installs them, tested before and after, rolled back when a test fails. PyTorch is never
+quietly at start; *Update the trainers* installs them, tested before and after, rolled back when a test fails. PyTorch is never
 changed by it.
 
 ## Settings › Backup

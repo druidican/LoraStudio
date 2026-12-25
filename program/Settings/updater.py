@@ -14,7 +14,7 @@
     8. success -> constraints.txt is written again (PyTorch locked as before, trainer libraries at their new versions)
 """
 from __future__ import annotations
-__version__ = "1.131126c"  # LoRA Studio version, see version.py
+__version__ = "1.221226r"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -251,14 +251,14 @@ def status_md() -> str:
         f = _failed().get(r["name"])
         if f and f.get("upstream") == r.get("up_commit"):
             dirty += (f"\n    - ⚠ **Updating to this version failed on {f.get('at')} and was rolled back**: {f.get('why')}. "
-                      "Wait for a newer commit, or press Update now to try again.")
+                      "Wait for a newer commit, or press Update the trainers to try again.")
         lines.append(f"- {head}: 🆕 **{r['behind']} new commit{'s' if r['behind'] != 1 else ''}** on {r['upstream']} "
                      f"(you have {r['head']}){extra}{dirty}")
         lines += [f"    - `{l}`" for l in r["log"][:8]]
         if len(r["log"]) > 8 or r["behind"] > 8:
             lines.append(f"    - … {r['behind'] - min(8, len(r['log']))} more")
     if any_new:
-        lines.append("\nPress **Update now** to install. Both trainers share one venv: PyTorch / ROCm stay as they are, "
+        lines.append("\nPress **Update the trainers** to install. Both trainers share one venv: PyTorch / ROCm stay as they are, "
                      "and if a test fails afterwards everything goes back to how it was.")
     return "\n".join(lines)
 

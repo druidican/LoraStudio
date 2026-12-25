@@ -167,6 +167,11 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   the login screen, everything dead): `sdqueue.make_room` now runs before EVERY item, not only when the base model
   changes (after_run's test pictures left ComfyUI's models loaded); `_free_others` also runs before `idle` is measured
   at the queue's start. Likely an amdgpu reset from VRAM overcommit; not proven on his machine.
+- **Settings › Updates** (1.221226r, owner's mockup 2026-12-25, canvas artboard `Updates.dc.html`): `set_panels.panel_updates`
+  = one list (`row`: LoRA Studio via `GH.check`, Trainers via `updater.STATUS`, PyTorch / ROCm via `VC.LAST` / `NEWER`),
+  one *Check for updates* (all three; nothing online by itself), one log (`busy`), *Last update* from
+  `selfupdate.backups()`, and a folded *More* (channel, token, zip, other PyTorch builds, roll back / go back, restart).
+  `venv_card` is gone (merged in). CSS `.up-*` in theme.css.
 - **A copy of each run's launch script** (1.301126): `sdgui._start_run` keeps `gui_logs/<log>.sh` next to the run log;
   `training_ui._log_script` falls back to it when the script is gone (owner: MEGAsync moved one away, and the run
   vanished from Results, test pictures and Review), `sd_script.script_home` gives the copy its original dataset
