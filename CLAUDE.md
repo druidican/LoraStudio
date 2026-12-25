@@ -156,6 +156,13 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   the trigger (`_with_trigger`), re-picked when those captions change; reused pictures need the same file `_stamp`.
   A normal 'Save' workflow is read by name (`_name_widgets`: widget markers, else ComfyUI's /object_info; `unnamed`),
   one without a model loader is refused. Templates for the owner: `tools/make_test_templates.py`.
+- **Built-in test workflows** (1.221226p, owner 2026-12-25): SDXL, Illustrious, Pony, Anima and Qwen-Image come from
+  `comfytest.OWN` = the settings of the owner's own workflows (never his prompts; quality words = the first line of
+  his positive, his choice; negatives kept), made in code by `own_builtin` (files found by name in ComfyUI's lists,
+  `_by_name`; missing ones named), used by `workflow()` for a family without its own; the old sdxl/illustrious/pony
+  json files are gone (OBSOLETE). Qwen-Image is family `qwen` (type `qwenimage`). The reader follows ComfyUI's Switch
+  (`_switch_branch`), reads `PixaromaResolution` sizes and keeps speed LoRAs (`SPEED_LORA`, `_speed_loras` →
+  `extra_loras`, LoraLoaderModelOnly before the shift in `graph`). Test strength stays 1.0 (owner).
 - **A copy of each run's launch script** (1.301126): `sdgui._start_run` keeps `gui_logs/<log>.sh` next to the run log;
   `training_ui._log_script` falls back to it when the script is gone (owner: MEGAsync moved one away, and the run
   vanished from Results, test pictures and Review), `sd_script.script_home` gives the copy its original dataset

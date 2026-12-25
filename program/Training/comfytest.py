@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.221226k"  # LoRA Studio version, see version.py
+__version__ = "1.221226p"  # LoRA Studio version, see version.py
 
 import contextlib
 import hashlib
@@ -47,15 +47,56 @@ POSITIVE = {
     "vpred": "masterpiece, best quality, newest, absurdres, highres, safe",
     "zimage": "",
     "moss": "",
+    "anima": "",
+    "qwen": "",
 }
-BUILTIN = {"sdxl": "sdxl.json", "illustrious": "illustrious.json", "pony": "pony.json",
+BUILTIN = {"sdxl": "", "illustrious": "", "pony": "", "anima": "", "qwen": "",
            "noobai": "noobai_eps.json", "vpred": "noobai_vpred.json", "zimage": "", "moss": ""}  # "": made in code
+# The owner's own test workflows (2026-12-25), settings only (never his prompts): the files are his, found by name in
+# any folder of ComfyUI's lists; the quality words are the first line of his positive prompt (his choice).
+_SDXL_NEG = ("lowres, bad, error, worst quality, lowres,(bad),(text:1.2),jpeg artifacts,low, expressionless,watermark, "
+             "signature, unfinished,chromatic aberration,signature,extra digits,artistic error,username,scan,")
+OWN = {
+    "sdxl": dict(kind="ckpt", ckpt="SDXL 1.0/juggernautXL_ragnarok.safetensors", clip_skip=-2, steps=30, cfg=6.0,
+                 sampler="dpmpp_2m_sde", scheduler="karras", width=960, height=1280,
+                 negative="cartoon, illustration, anime, painting, CGI, 3D render, low quality, watermark, logo, label",
+                 fixed=""),
+    "illustrious": dict(kind="ckpt", ckpt="Illustrious/Illustrious-XL-v0.1.safetensors", clip_skip=-2, steps=30, cfg=3.0,
+                        sampler="euler_ancestral", scheduler="normal", width=768, height=1024, negative=_SDXL_NEG,
+                        fixed="masterpiece, best quality, amazing quality, very aesthetic, high resolution, highres, "
+                              "ultra-detailed, absurdres, newest, scenery, depth of field, volumetric lighting, "
+                              "perfect eyes"),
+    "pony": dict(kind="ckpt", ckpt="Pony/realistic/realismByStableYogi_ponyV65DMD2Gguf.safetensors", clip_skip=-2,
+                 steps=30, cfg=6.0, sampler="euler_ancestral", scheduler="normal", width=768, height=1024,
+                 negative=_SDXL_NEG,
+                 fixed="masterpiece,best quality, highly detailed, score_9, score_8_up, score_7_up, score_6_up, "
+                       "source pony"),
+    "anima": dict(kind="unet", unet="Anima/anime/anima-base-v1.0.safetensors", clip="Qwen/qwen_3_06b_base.safetensors",
+                  clip_type="stable_diffusion", vae="Qwen/qwen_image_vae.safetensors", steps=50, cfg=4.0,
+                  sampler="dpmpp_2m_sde", scheduler="simple", width=768, height=1024,
+                  negative="worst quality, low quality, score_1, score_2, score_3, blurry, jpeg artifacts, sepia, logo, "
+                           "watermark,",
+                  fixed="masterpiece, best quality, score_9, score_8, score_7, year 2025, newest, highres, absurdres, "
+                        "very aesthetic, ultra detailed, subsurface scattering"),
+    "qwen": dict(kind="unet", unet="Qwen/qwen-image-2512-int8-ConvRot.safetensors",
+                 clip="Qwen/Qwen2.5-VL-7B-Instruct-heretic-int8-convrot.safetensors", clip_type="qwen_image",
+                 vae="Qwen/qwen_image_vae.safetensors", shift=3.1, steps=4, cfg=1.0, sampler="euler",
+                 scheduler="simple", width=768, height=1024, latent_node="EmptySD3LatentImage",
+                 extra_loras=[{"name": "Qwen/Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors", "strength": 1.0}],
+                 negative="低分辨率，低画质，肢体畸形，手指畸形，画面过饱和，蜡像感，人脸无细节，过度光滑，画面具有AI感。构图混乱。文字模糊，扭曲",
+                 fixed=""),
+}
 BUILTIN_NOTE = {
-    "sdxl": "SDXL 1.0: no quality words, negative 'worst quality, low quality, blurry', DPM++ 2M Karras, CFG 7, "
-            "28 steps",
-    "illustrious": "Illustrious-XL: masterpiece, best quality in front, its own negative prompt, Euler a, CFG 6, 28 steps",
-    "pony": "Pony Diffusion V6 XL: the score_ words in front, no negative prompt (the model card: not needed), "
-            "Euler a, CFG 7, 25 steps, CLIP skip 2",
+    "sdxl": "Juggernaut XL Ragnarok: no quality words, a photo negative prompt, DPM++ 2M SDE Karras, CFG 6, 30 steps, "
+            "CLIP skip 2, 960×1280",
+    "illustrious": "Illustrious-XL v0.1: quality words in front, its negative prompt, Euler a, CFG 3, 30 steps, "
+                   "CLIP skip 2, 768×1024",
+    "pony": "Realism by Stable Yogi (Pony): quality and score words in front, its negative prompt, Euler a, CFG 6, "
+            "30 steps, CLIP skip 2, 768×1024",
+    "anima": "Anima base 1.0, Qwen3 0.6B, the Qwen-Image VAE: quality and score words in front, its negative prompt, "
+             "DPM++ 2M SDE / simple, CFG 4, 50 steps, 768×1024",
+    "qwen": "Qwen-Image 2512 (int8) with the Lightning 4-step LoRA, Qwen2.5-VL 7B, the Qwen-Image VAE: Euler / simple, "
+            "4 steps, CFG 1, shift 3.1, 768×1024",
     "noobai": "NoobAI-XL EPS: its words in front, its negative prompt, Euler a, CFG 5.5, 28 steps",
     "vpred": "NoobAI-XL V-pred: its words in front, its negative prompt, Euler, CFG 5, 28 steps, v-prediction with "
              "zero terminal SNR",
@@ -66,11 +107,11 @@ BUILTIN_NOTE = {
             "own MOSS workflow), a short negative prompt, 1024×1024",
 }
 TYPE_OF = {"sdxl": "sdxl", "illustrious": "illustrious", "pony": "", "noobai": "noobai", "vpred": "noobai_vpred",
-           "zimage": "zimage", "moss": "moss"}
+           "zimage": "zimage", "moss": "moss", "anima": "anima", "qwen": "qwenimage"}
 FAMILIES = {"sdxl": "SDXL", "illustrious": "Illustrious", "pony": "Pony", "noobai": "NoobAI-XL EPS",
-            "vpred": "NoobAI-XL V-pred", "anima": "Anima", "zimage": "Z-Image", "moss": "MOSS-Image"}
+            "vpred": "NoobAI-XL V-pred", "anima": "Anima", "zimage": "Z-Image", "moss": "MOSS-Image", "qwen": "Qwen-Image"}
 FAMILY_OF = {"illustrious": "illustrious", "sdxl": "sdxl", "pony": "pony", "noobai_vpred": "vpred", "noobai": "noobai",
-             "anima": "anima", "zimage": "zimage", "moss": "moss"}      # zimagebase starts with zimage: Base LoRAs are tested on Turbo
+             "anima": "anima", "zimage": "zimage", "moss": "moss", "qwenimage": "qwen"}      # zimagebase starts with zimage: Base LoRAs are tested on Turbo
 # a family without a workflow of its own uses this one's (before 1.171126d SDXL, Illustrious, Pony and NoobAI shared one)
 FALLBACK = {"illustrious": "sdxl", "pony": "sdxl"}
 # NoobAI has no fallback: its model and its advice differ too much; without a workflow of its own LoRA Studio's is set
@@ -115,9 +156,11 @@ def workflow(cfg: dict, fam: str | None) -> tuple[dict | None, str]:
     fams = cfg.get("families") or {}
     if fam and fams.get(fam):
         return fams[fam], fam
-    if fam in ("noobai", "vpred", "zimage", "moss"):
+    if fam in ("noobai", "vpred", "zimage", "moss") or fam in OWN:
         try:
             wf, _ = use_builtin(fam)
+            if fam in OWN:                              # its quality words go with it from the first picture on
+                cfg.setdefault("fixed", {})[fam] = wf.get("fixed", "")
             return wf, fam
         except Exception:                                # noqa: BLE001
             return None, fam
@@ -174,17 +217,68 @@ def _source(nodes: dict, links: dict, node: dict, input_name: str):
     return None, None
 
 
-def _value(nodes, links, node, name):
-    """A widget value of a node, also when it comes in through a link from a value node (selectors, literals)."""
+SWITCHES = ("ComfySwitchNode",)            # ComfyUI's own Switch: switch (a boolean) picks on_true or on_false
+SPEED_LORA = re.compile(r"lightning|hyper|turbo|lcm|dmd|\d+[-_ ]?steps?\b", re.I)
+
+
+def _switch_branch(nodes, links, sw) -> str:
+    on = _value(nodes, links, sw, "switch")
+    return "on_true" if str(on).lower() in ("true", "1") else "on_false"
+
+
+def _value(nodes, links, node, name, depth=0):
+    """A widget value of a node, also when it comes in through a link from a value node (selectors, literals, a
+    switch between two of them)."""
     src, oname = _source(nodes, links, node, name)
+    if src is not None and src.get("type") in SWITCHES and depth < 8:
+        return _value(nodes, links, src, _switch_branch(nodes, links, src), depth + 1)
     if src is not None:
         w = _named(src)
-        for k in (oname, name, "sampler_name", "scheduler", "int", "cfg", "seed", "float", "text", "string"):
+        for k in (oname, name, "sampler_name", "scheduler", "int", "cfg", "seed", "float", "value", "text", "string"):
             if k in w and not isinstance(w[k], dict):
                 return w[k]
         vals = [v for v in w.values() if not isinstance(v, (dict, list))]
         return vals[0] if vals else None
     return _named(node).get(name)
+
+
+def _speed_loras(nodes, links, main) -> list[dict]:
+    """Speed LoRAs (Lightning, Hyper, LCM, DMD …) on the way into the sampler's model: the workflow's steps and CFG
+    only work with them, so the test graph keeps them; other LoRAs of the workflow are left out."""
+    out, node, name = [], main, "model"
+    for _ in range(40):
+        src, _ = _source(nodes, links, node, name)
+        if src is None:
+            break
+        t = src.get("type", "")
+        if t in SWITCHES:
+            node, name = src, _switch_branch(nodes, links, src)
+            continue
+        w = _named(src)
+        lora = w.get("lora_name")
+        if t in ("LoraLoaderModelOnly", "LoraLoader") and isinstance(lora, str) and SPEED_LORA.search(lora) \
+                and src.get("mode") not in (2, 4):
+            out.insert(0, {"name": lora, "strength": float(w.get("strength_model", 1) or 1)})
+        if not any(i.get("name") == "model" for i in src.get("inputs") or []):
+            break
+        node, name = src, "model"
+    return out
+
+
+def _pixaroma(w: dict) -> tuple[int, int] | None:
+    """The size a 'Resolution Pixaroma' node gives (its own JSON state: a preset or a custom size)."""
+    try:
+        st = json.loads(w.get("ResolutionState") or "{}")
+    except (TypeError, ValueError):
+        return None
+    if str(st.get("mode")) == "custom":
+        a, b = st.get("custom_w"), st.get("custom_h")
+    else:
+        a, b = st.get("w"), st.get("h")
+    try:
+        return int(a), int(b)
+    except (TypeError, ValueError):
+        return None
 
 
 def _text_into(nodes, links, node, name, depth=0):
@@ -294,11 +388,17 @@ def read_workflow(d: dict, object_info: dict | None = None) -> dict:
             out["attention"] = w["attention"]               # e.g. "comfy kitchen attention" (kept for the test graph)
         if t == "SkipLayerGuidanceDiTSimple":
             out["slg"] = {k: w[k] for k in ("double_layers", "single_layers", "start_percent", "end_percent") if k in w}
-        if isinstance(w.get("resolution_ui"), dict):
+        if t == "PixaromaResolution" and _pixaroma(w):
+            out["width"], out["height"] = _pixaroma(w)
+            out["_sized"] = True
+        elif out.get("_sized"):
+            pass
+        elif isinstance(w.get("resolution_ui"), dict):
             r = w["resolution_ui"]
             out["width"], out["height"] = int(r.get("w") or 1024), int(r.get("h") or 1024)
         elif t in ("EmptyLatentImage", "EmptySD3LatentImage", "EmptyFlux2LatentImage") and w.get("width") and not any(
-                isinstance(_named(x).get("resolution_ui"), dict) for x in nodes.values()):
+                isinstance(_named(x).get("resolution_ui"), dict) or x.get("type") == "PixaromaResolution"
+                for x in nodes.values()):
             out["width"], out["height"] = int(w["width"]), int(w["height"])
     # the main sampler: the KSampler with full denoise (the others refine)
     ks = [n for n in nodes.values() if n.get("type") in ("KSampler", "KSamplerAdvanced") and n.get("mode") not in (2, 4)]
@@ -313,6 +413,10 @@ def read_workflow(d: dict, object_info: dict | None = None) -> dict:
         first = pos.strip().split("\n\n")[0] if pos.strip() else ""
         if any(q in first.lower() for q in ("score_", "masterpiece", "best quality", "quality")):
             out["fixed"] = first.strip().rstrip(",")
+        speed = _speed_loras(nodes, links, main)
+        if speed:
+            out["extra_loras"] = speed
+    out.pop("_sized", None)
     try:
         out["steps"], out["cfg"] = int(out["steps"]), float(out["cfg"])
     except (TypeError, ValueError):
@@ -435,7 +539,50 @@ def use_builtin(fam: str) -> tuple[dict, str]:
         return zimage_builtin()
     if fam == "moss":
         return moss_builtin()
+    if fam in OWN:
+        return own_builtin(fam)
     return _use_file(fam)
+
+
+def _by_name(names: list[str], want: str) -> str:
+    """ComfyUI's name of a file: the same path, else the same file name in another folder, else the name as it is."""
+    if not names or want in names:
+        return want
+    base = Path(want.replace("\\", "/")).name.lower()
+    return next((n for n in names if Path(n.replace("\\", "/")).name.lower() == base), want)
+
+
+def own_builtin(fam: str) -> tuple[dict, str]:
+    """A family's built-in test workflow from OWN: its files found by name in ComfyUI's lists (when it answers)."""
+    spec = json.loads(json.dumps(OWN[fam]))
+    fixed = spec.pop("fixed", "")
+    wf = {"kind": "", "ckpt": "", "unet": "", "clip": "", "clip_type": "stable_diffusion", "vae": "", "clip_skip": 0,
+          "steps": 20, "cfg": 6.0, "sampler": "euler", "scheduler": "normal", "width": 1024, "height": 1024,
+          "negative": "", "fixed": fixed, "vpred": False, "zsnr": False, "shift": 0.0,
+          "unet_node": "UNETLoader", "clip_node": "CLIPLoader", **spec}
+    url = settings()["url"]
+    missing = []
+    for key, what in (("ckpt", "ckpt"), ("unet", "unet"), ("clip", "clip"), ("vae", "vae")):
+        if wf.get(key):
+            names = model_names(url, what)
+            wf[key] = _by_name(names, wf[key])
+            if names and wf[key] not in names:
+                missing.append(wf[key])
+    loras = lora_names(url) if wf.get("extra_loras") else []
+    for x in wf.get("extra_loras") or []:
+        x["name"] = _by_name(loras, x["name"])
+        if loras and x["name"] not in loras:
+            missing.append(x["name"])
+    s = settings()
+    s["fixed"][fam] = fixed
+    if any(model_names(url, w) for w in ("ckpt", "unet")):    # kept only when made from ComfyUI's own lists
+        s["families"][fam] = wf
+    save_settings(families=s["families"], fixed=s["fixed"])
+    files = ", ".join(f"`{wf[k]}`" for k in ("ckpt", "unet", "clip", "vae") if wf.get(k))
+    if missing:
+        return wf, ("⚠ LoRA Studio's workflow set, but ComfyUI does not have: " + ", ".join(f"`{m}`" for m in missing)
+                    + ". Put the files in ComfyUI's model folders (any subfolder), or add your own workflow.")
+    return wf, f"✔ LoRA Studio's {FAMILIES[fam]} workflow set: {files}."
 
 
 def _use_file(fam: str) -> tuple[dict, str]:
@@ -613,6 +760,10 @@ def graph(wf: dict, lora_name: str, positive: str, seed: int, prefix: str) -> di
         if wf.get("vae"):
             g["3"] = {"class_type": "VAELoader", "inputs": {"vae_name": wf["vae"]}}
             vae = ["3", 0]
+    for i, x in enumerate(wf.get("extra_loras") or []):  # a speed LoRA of the workflow (Lightning …): kept
+        g[f"1l{i}"] = {"class_type": "LoraLoaderModelOnly",
+                       "inputs": {"model": model, "lora_name": x["name"], "strength_model": float(x.get("strength", 1))}}
+        model = [f"1l{i}", 0]
     if wf.get("shift"):                                 # flow models (Z-Image, Anima …): the workflow's own shift
         g["1s"] = {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": model, "shift": float(wf["shift"])}}
         model = ["1s", 0]

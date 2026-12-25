@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-"""Writes LoRA Studio's own test-picture workflows (program/Training/workflows/), one per model family, with the
-settings the model cards advise. Normal ComfyUI 'Save' format, plus widgets_values_named for comfytest.read_workflow.
+"""Writes LoRA Studio's NoobAI test-picture workflows (program/Training/workflows/), with the settings the model card
+advises (SDXL, Illustrious, Pony, Anima and Qwen-Image are made in code from comfytest.OWN since 1.221226p). Normal ComfyUI 'Save' format, plus widgets_values_named for comfytest.read_workflow.
 Run: python tools/make_workflows.py"""
 import json
 from pathlib import Path
@@ -9,15 +9,6 @@ OUT = Path(__file__).resolve().parent.parent / "program" / "Training" / "workflo
 SUBJECT = "1girl, solo, looking at viewer, upper body, simple background"
 FAMILIES = {
     # file: (checkpoint, positive prefix, negative, sampler, scheduler, steps, cfg, clip skip, v-pred)
-    "sdxl.json": ("sd_xl_base_1.0.safetensors", "", "worst quality, low quality, blurry",
-                  "dpmpp_2m", "karras", 28, 7.0, 0, False),
-    "illustrious.json": ("Illustrious-XL-v0.1.safetensors", "masterpiece, best quality",
-                         "worst quality, comic, multiple views, bad quality, low quality, lowres, displeasing, "
-                         "very displeasing, bad anatomy, bad hands, monochrome, extra digits, fewer digits",
-                         "euler_ancestral", "normal", 28, 6.0, 0, False),
-    "pony.json": ("ponyDiffusionV6XL_v6StartWithThisOne.safetensors",
-                  "score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, source_anime", "",
-                  "euler_ancestral", "normal", 25, 7.0, -2, False),
     "noobai_eps.json": ("NoobAI-XL-v1.1.safetensors", "masterpiece, best quality, newest, absurdres, highres, safe",
                         "worst quality, old, early, low quality, lowres, signature, username, logo, bad hands, "
                         "mutated hands", "euler_ancestral", "normal", 28, 5.5, 0, False),
@@ -93,8 +84,7 @@ def build(ck, pos, neg, sampler, sched, steps, cfg, skip, vpred, title):
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    titles = {"sdxl.json": "SDXL 1.0", "illustrious.json": "Illustrious-XL", "pony.json": "Pony Diffusion V6 XL",
-              "noobai_eps.json": "NoobAI-XL EPS", "noobai_vpred.json": "NoobAI-XL V-pred"}
+    titles = {"noobai_eps.json": "NoobAI-XL EPS", "noobai_vpred.json": "NoobAI-XL V-pred"}
     for f, v in FAMILIES.items():
         (OUT / f).write_text(json.dumps(build(*v, titles[f]), indent=1), encoding="utf-8")
         print("wrote", OUT / f)

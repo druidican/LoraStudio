@@ -201,28 +201,35 @@ by you and masked in the run log. It is never written into a launch script (they
 
 The ComfyUI address (*Test* checks it) and your LoRA folder as ComfyUI sees it. Import your own ComfyUI workflow per
 model family once (Workflow › Save, Export or Export (API) in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima,
-Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). LoRA Studio takes only the settings from it (the model
+Qwen-Image, Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). LoRA Studio takes only the settings from it (the model
 files, sampler, scheduler, steps, CFG, size, negative prompt, CLIP skip, V-pred, shift and the quality words of the
 first paragraph of the positive prompt); it makes its own prompts from your captions and puts the LoRA in itself. Check
 the line it shows after reading: the model and numbers must be yours. A workflow saved by an older ComfyUI is read with
 ComfyUI's help, so ComfyUI must be running then; a workflow without a model loader is refused. Z-Image Turbo LoRAs are tested at strength 1.3: trained with the training adapter, which is not in the
-finished file, they come through weaker at 1.0 (the LoRA page's *How to use it* says so too). A family without one uses your SDXL workflow (and its fixed tags), as before. **Use LoRA
-Studio's workflow** sets one up with the model card's advice, at 832×1216, with the checkpoint set for that LoRA
-type in Settings › Training:
+finished file, they come through weaker at 1.0 (the LoRA page's *How to use it* says so too). A family without a workflow of its own uses LoRA Studio's. **Use LoRA Studio's workflow** sets it up again (for
+example after you imported one that did not work out); the model files are found by name in any folder ComfyUI
+knows, and a missing one is named:
 
-| Family | In front of every test prompt | Negative prompt | Sampler, CFG, steps |
+| Family | Model | In front of every test prompt | Sampler, CFG, steps, size |
 |---|---|---|---|
-| SDXL 1.0 | – | worst quality, low quality, blurry | DPM++ 2M Karras, 7, 28 |
-| Illustrious-XL | masterpiece, best quality | worst quality, comic, multiple views, bad quality, low quality, lowres, displeasing, very displeasing, bad anatomy, bad hands, monochrome, extra digits, fewer digits | Euler a, 6, 28 |
-| Pony Diffusion V6 XL | score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, source_anime | – (not needed, says the model card) | Euler a, 7, 25, CLIP skip 2 |
-| NoobAI-XL EPS | masterpiece, best quality, newest, absurdres, highres, safe | worst quality, old, early, low quality, lowres, signature, username, logo, bad hands, mutated hands | Euler a, 5.5, 28 |
-| NoobAI-XL V-pred | as EPS | as EPS | Euler, 5, 28, v-prediction with zero terminal SNR |
-| Z-Image Turbo | – | – (CFG 1 ignores it) | res_multistep, simple, 1, 8 steps, shift 3; set up from the files your ComfyUI has (int8 / fp8 first) |
-| MOSS-Image | – | worst quality, low quality, blurry, watermark, jpeg artifacts | er_sde, simple, 2.5, 25 steps, 1024×1024, block 22 skipped in the negative half for the first half of the steps (ComfyUI's own MOSS workflow); the SFT model when ComfyUI has it (int8 first), any Qwen3.5 9B text encoder, the FLUX.2 VAE |
+| SDXL | Juggernaut XL Ragnarok | – (a photo negative prompt) | DPM++ 2M SDE Karras, 6, 30, CLIP skip 2, 960×1280 |
+| Illustrious | Illustrious-XL v0.1 | masterpiece, best quality and more quality words | Euler a, 3, 30, CLIP skip 2, 768×1024 |
+| Pony | Realism by Stable Yogi (Pony V6.5) | quality and score_ words | Euler a, 6, 30, CLIP skip 2, 768×1024 |
+| NoobAI-XL EPS | NoobAI-XL 1.1 | masterpiece, best quality, newest, absurdres, highres, safe | Euler a, 5.5, 28, 832×1216 |
+| NoobAI-XL V-pred | NoobAI-XL V-pred 1.0 | as EPS | Euler, 5, 28, v-prediction with zero terminal SNR |
+| Anima | Anima base 1.0, Qwen3 0.6B, the Qwen-Image VAE | quality and score words | DPM++ 2M SDE / simple, 4, 50, 768×1024 |
+| Qwen-Image | Qwen-Image 2512 int8 + the Lightning 4-step LoRA, Qwen2.5-VL 7B, the Qwen-Image VAE | – | Euler / simple, 1, 4, shift 3.1, 768×1024 |
+| Z-Image Turbo | the files your ComfyUI has (int8 / fp8 first) | – (CFG 1 ignores the negative) | res_multistep, simple, 1, 8 steps, shift 3 |
+| MOSS-Image | the SFT model (int8 first), any Qwen3.5 9B text encoder, the FLUX.2 VAE | – | er_sde, simple, 2.5, 25 steps, 1024×1024, block 22 skipped in the negative half for the first half of the steps (ComfyUI's own MOSS workflow) |
+
+Reading your own workflow also understands a few common helper nodes: number and sampler literals, *easy positive* /
+*easy negative*, ComfyUI's *Switch* (the branch that is switched on), *Resolution Pixaroma* (its size), and a speed
+LoRA (Lightning, Hyper, LCM, DMD …) in front of the sampler, which is kept in the test pictures because the steps and
+CFG only work with it. Other LoRAs in your workflow are left out: LoRA Studio adds the LoRA it tests itself.
 
 When you rename a model file or move it to another subfolder of ComfyUI after reading the workflow, LoRA Studio finds it again (same name in another folder, or the same name written differently, like `novaFurryAM_v30` and `NovaFurryAMV30`) and remembers ComfyUI's new name. When the file is really gone, the test pictures stop with its name: pick the model again in ComfyUI, save the workflow and read it again here.
 
-The same files are in `program/Training/workflows/` to open in ComfyUI. A V-pred LoRA's test pictures always use
+The NoobAI files are in `program/Training/workflows/` to open in ComfyUI. A V-pred LoRA's test pictures always use
 v-prediction, also with a workflow of your own. LoRA Studio then makes test pictures with every save point of a run,
 with the same model, sampler and size as your workflow: how many prompts, and whether they are made by themselves.
 When they are, they are made **right after each run, before the next one in the queue starts**: for the save point

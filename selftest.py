@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226o"  # LoRA Studio version, see version.py
+__version__ = "1.221226p"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -970,6 +970,55 @@ def _comfy_fresh():
         m["trigger"] = keep
         F.meta_save(DS, m)
     return "new name per file, pictures per file, trigger in every prompt"
+
+
+@check("test pictures: a switch, a Pixaroma size and a speed LoRA are read; built-ins find their files by name")
+def _comfy_own():
+    import comfytest as CT
+
+    def n(typ, inputs, title=""):
+        return {"class_type": typ, "inputs": inputs, "_meta": {"title": title}}
+    api = {"1": n("UNETLoader", {"unet_name": "Q/q.safetensors", "weight_dtype": "default"}),
+           "2": n("CLIPLoader", {"clip_name": "Q/te.safetensors", "type": "qwen_image", "device": "default"}),
+           "3": n("VAELoader", {"vae_name": "Q/vae.safetensors"}),
+           "4": n("LoraLoaderModelOnly", {"lora_name": "Q/q-Lightning-4steps.safetensors", "strength_model": 1, "model": ["1", 0]}),
+           "5": n("PrimitiveBoolean", {"value": True}),
+           "6": n("ComfySwitchNode", {"switch": ["5", 0], "on_false": ["1", 0], "on_true": ["4", 0]}),
+           "7": n("ModelSamplingAuraFlow", {"shift": 3.1, "model": ["6", 0]}),
+           "8": n("PrimitiveInt", {"value": 50}), "9": n("PrimitiveInt", {"value": 4}),
+           "10": n("ComfySwitchNode", {"switch": ["5", 0], "on_false": ["8", 0], "on_true": ["9", 0]}),
+           "11": n("PixaromaResolution", {"ResolutionState": json.dumps({"mode": "preset", "w": 768, "h": 1024})}),
+           "12": n("EmptySD3LatentImage", {"width": ["11", 0], "height": ["11", 1], "batch_size": 1}),
+           "13": n("CLIPTextEncode", {"text": "", "clip": ["2", 0]}),
+           "14": n("CLIPTextEncode", {"text": "blurry", "clip": ["2", 0]}),
+           "15": n("KSampler", {"seed": 1, "steps": ["10", 0], "cfg": 1, "sampler_name": "euler", "scheduler": "simple",
+                                "denoise": 1, "model": ["7", 0], "positive": ["13", 0], "negative": ["14", 0],
+                                "latent_image": ["12", 0]})}
+    w = CT.read_workflow(api)
+    need((w["steps"], w["width"], w["height"], w["shift"]) == (4, 768, 1024, 3.1), w)
+    need(w.get("extra_loras") == [{"name": "Q/q-Lightning-4steps.safetensors", "strength": 1.0}], w.get("extra_loras"))
+    api["5"]["inputs"]["value"] = False
+    w2 = CT.read_workflow(api)
+    need(w2["steps"] == 50 and not w2.get("extra_loras"), w2)
+    g = CT.graph(w, "mine.safetensors", "p", 1, "t")
+    need(g["5"]["inputs"]["model"] == ["1s", 0] and g["1s"]["inputs"]["model"] == ["1l0", 0], "speed LoRA order")
+    old = CT.model_names, CT.lora_names, CT.settings()
+    try:
+        CT.model_names = lambda url, what="ckpt", node="": {
+            "unet": ["elsewhere/qwen-image-2512-int8-ConvRot.safetensors"],
+            "clip": ["Qwen/Qwen2.5-VL-7B-Instruct-heretic-int8-convrot.safetensors"],
+            "vae": ["Qwen/qwen_image_vae.safetensors"], "ckpt": ["other.safetensors"]}.get(what, [])
+        CT.lora_names = lambda url: ["x/Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors"]
+        wf, msg = CT.use_builtin("qwen")
+        need(wf["unet"] == "elsewhere/qwen-image-2512-int8-ConvRot.safetensors" and msg.startswith("✔"), msg)
+        need(wf["extra_loras"][0]["name"].startswith("x/") and wf["steps"] == 4, wf)
+        wf, msg = CT.use_builtin("illustrious")
+        need(msg.startswith("⚠") and CT.settings()["fixed"]["illustrious"].startswith("masterpiece"), msg)
+        need(CT.family("qwenimage") == "qwen", "family")
+    finally:
+        CT.model_names, CT.lora_names = old[0], old[1]
+        CT.save_settings(families=old[2]["families"], fixed=old[2]["fixed"])
+    return "switch both ways, Pixaroma size, Lightning kept before the shift, files found in another folder"
 
 
 @check("test pictures: a workflow saved the normal way is read by name (widget markers, or ComfyUI's list)")

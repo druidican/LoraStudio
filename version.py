@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226o"
-VERSION = "1.221226o"
+__version__ = "1.221226p"
+VERSION = "1.221226p"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226o",
+    "version.py": "1.221226p",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.221226n",
     "program/Training/sd_script.py": "1.221226m",
@@ -31,7 +31,7 @@ RELEASE: dict = {
     "program/Training/training_ui.py": "1.221226d",
     "program/Settings/settings_ui.py": "1.221226d",
     "program/Gallery/lora_library.py": "1.301126e",
-    "program/Training/comfytest.py": "1.221226k",
+    "program/Training/comfytest.py": "1.221226p",
     "program/Training/comfyupscale.py": "1.281126d",
     "program/Training/comfyinpaint.py": "1.221226b",
     "program/Settings/scanner.py": "1.191126d",
@@ -102,9 +102,9 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.131126c",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226o",
+    "selftest.py": "1.221226p",
     "program/Settings/machinecheck.py": "1.281126d",
-    "program/Settings/selfupdate.py": "1.221226d",
+    "program/Settings/selfupdate.py": "1.221226p",
     "program/Training/failcodes.py": "1.221226c",
     "program/Other/report.py": "1.131126c",
     "program/Other/troublezip.py": "1.211226",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.221226p", "Your own workflows are LoRA Studio's built-in test workflows for SDXL, Illustrious, Pony, Anima and the new Qwen-Image family (settings only, files found by name); reading a workflow understands Switch nodes, Pixaroma sizes and speed LoRAs like Lightning"),
     ("1.221226o", "SDXL photo recipe learns at 5e-5 instead of 1e-4: photo LoRAs still looked right only at strength 0.6-0.8"),
     ("1.221226n", "Pictures stored sideways (phone photos) are turned the right way in the file when a dataset opens and before a run: sd-scripts trained them sideways"),
     ("1.221226m", "SDXL photo LoRAs get their own recipe (UNet only, alpha 16, about 1,400 steps): the anime recipe overcooked photo models into crooked faces and warped pictures"),
