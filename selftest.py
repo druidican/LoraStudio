@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.221226p"  # LoRA Studio version, see version.py
+__version__ = "1.010127"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -518,6 +518,30 @@ def _dstags():
         m.update(keep)
         F.meta_save(DS, m)
     return "spellings apart, rename, add after trigger / at end, delete, undo ×4"
+
+
+@check("a FLUX.2 or Z-Image run with the other model's VAE is refused before it starts (also through script variables)")
+def _musubi_vae():
+    import struct
+    import sdgui
+    tmp = Path(tempfile.mkdtemp())
+
+    def vae(name, ch):
+        head = json.dumps({"decoder.conv_in.weight": {"dtype": "F16", "shape": [512, ch, 3, 3], "data_offsets": [0, 0]},
+                           "decoder.up_blocks.0.x": {"dtype": "F16", "shape": [1], "data_offsets": [0, 0]}}).encode()
+        f = tmp / name
+        f.write_bytes(struct.pack("<Q", len(head)) + head)
+        return f
+    f1, f2 = vae("ae_flux1.safetensors", 16), vae("ae_flux2.safetensors", 32)
+
+    def body(script, v):
+        return f'VAE="{v}"\naccelerate launch src/musubi_tuner/{script} \\\n  --vae "${{VAE}}" \\\n  --dit x\n'
+    bad = sdgui.model_problem(body("flux_2_train_network.py", f1))
+    need(bad.startswith("❌") and "FLUX.2" in bad and "16-channel" in bad, bad)
+    need(sdgui.model_problem(body("flux_2_train_network.py", f2)) == "", "FLUX.2 AE refused")
+    need(sdgui.model_problem(body("zimage_train_network.py", f1)) == "", "FLUX AE refused for Z-Image")
+    need("Z-Image" in sdgui.model_problem(body("zimage_train_network.py", f2)), "FLUX.2 AE taken for Z-Image")
+    return "FLUX.1 AE refused for FLUX.2, FLUX.2 AE refused for Z-Image, the right ones pass"
 
 
 @check("plain SDXL with the look Photo trains with the photo recipe; Illustrious keeps the tested one")

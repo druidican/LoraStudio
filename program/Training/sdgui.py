@@ -12,7 +12,7 @@ sdgui.py - the training engine of LoRA Studio, and the shared parts of the launc
 Security: this runs shell text from a web page and edits files. LoRA Studio binds to 127.0.0.1 unless you choose
 otherwise, with a login then (Settings › Start and network).
 """
-__version__ = "1.221226n"  # LoRA Studio version, see version.py
+__version__ = "1.010127"  # LoRA Studio version, see version.py
 import atexit
 import notify
 import codecs
@@ -735,7 +735,24 @@ def inject_resume(body: str, state: str):
 # script → [(flag, the kind model_guide.identify must report, the type, what to use)]
 MODEL_NEEDS = {"anima_train_network.py": [("vae", "qwen_vae", "Anima", "qwen_image_vae.safetensors")],
                "moss_image_train_network.py": [("text_encoder", "qwen35_9b", "MOSS-Image",
-                                                "qwen3.5_9b_int8_convrot.safetensors")]}
+                                                "qwen3.5_9b_int8_convrot.safetensors")],
+               # musubi types (1.010127): FLUX.2 needs its own 32-channel AE, Z-Image the 16-channel FLUX.1 AE
+               "flux_2_train_network.py": [("vae", "flux2_vae", "FLUX.2",
+                                            "ae.safetensors from black-forest-labs/FLUX.2-dev (32 channels)")],
+               "zimage_train_network.py": [("vae", "flux_ae", "Z-Image", "ae.safetensors (the FLUX.1 AE)")]}
+
+
+def _script_value(body: str, flag: str) -> str:
+    """The file a launch script gives to --<flag>: written out, or through a variable of the script (VAE="…")."""
+    m = re.search(rf'--{flag}[ =]+(?:"([^"]+)"|\'([^\']+)\'|(\S+))', body)
+    if not m:
+        return ""
+    v = next(g for g in m.groups() if g)
+    var = re.fullmatch(r"\$\{?(\w+)\}?", v)
+    if var:
+        d = re.search(rf'^\s*{var.group(1)}=(?:"([^"]*)"|\'([^\']*)\'|(\S*))', body, re.M)
+        v = next((g for g in d.groups() if g is not None), "") if d else ""
+    return v
 
 
 def model_problem(body: str) -> str:
@@ -744,10 +761,9 @@ def model_problem(body: str) -> str:
         if script not in body:
             continue
         for flag, kind, label, need in needs:
-            m = re.search(rf'--{flag}[ =]+(?:"([^"]+)"|\'([^\']+)\'|(\S+))', body)
-            if not m:
+            path = os.path.expanduser(_script_value(body, flag))
+            if not path:
                 continue
-            path = os.path.expanduser(next(g for g in m.groups() if g))
             if "$" in path or not Path(path).is_file():
                 continue                                 # a variable or a missing file: the trainer says so
             try:
@@ -757,7 +773,8 @@ def model_problem(body: str) -> str:
                 continue
             if info.get("kind") != kind:
                 what = "VAE" if flag == "vae" else "text encoder"
-                why = info.get("note") or f"it is a {info.get('kind') or 'different'} file"
+                why = info.get("note") or ("it is the " + model_guide.KIND_LABEL.get(info.get("kind"), "a different file")
+                                           if info.get("kind") else "it is a different file")
                 return (f"❌ Not started: the {what} `{Path(path).name}` does not fit {label}: {why}. {label} needs "
                         f"`{need}`: pick it in Settings › Model files (or in Train & review › Train's More settings) and save the script.")
     return ""

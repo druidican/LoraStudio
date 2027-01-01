@@ -14,14 +14,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.221226r"
-VERSION = "1.221226r"
+__version__ = "1.010127"
+VERSION = "1.010127"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.221226r",
+    "version.py": "1.010127",
     "program/lspaths.py": "1.201126e",
-    "program/Training/sdgui.py": "1.221226n",
+    "program/Training/sdgui.py": "1.010127",
     "program/Training/sd_script.py": "1.221226m",
     "program/Data/sd_prepare.py": "1.221226",
     "program/Training/sd_settings.py": "1.221126",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.221226r",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.221226p",
+    "selftest.py": "1.010127",
     "program/Settings/machinecheck.py": "1.281126d",
     "program/Settings/selfupdate.py": "1.221226p",
     "program/Training/failcodes.py": "1.221226c",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.010127", "FLUX.2 and Z-Image runs are refused before they start when the VAE belongs to the other model (FLUX.2 needs its own 32-channel ae.safetensors)"),
     ("1.221226r", "Settings › Updates has a new layout: one list (LoRA Studio, trainers, PyTorch / ROCm) with one Check for updates, one log, and the rest folded under More"),
     ("1.221226q", "The queue empties the video memory before every run (ComfyUI kept the test pictures' models loaded, and the next training could run out of video memory and take the desktop down)"),
     ("1.221226p", "Your own workflows are LoRA Studio's built-in test workflows for SDXL, Illustrious, Pony, Anima and the new Qwen-Image family (settings only, files found by name); reading a workflow understands Switch nodes, Pixaroma sizes and speed LoRAs like Lightning"),

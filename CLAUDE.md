@@ -233,6 +233,9 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   Character recs 32/32, 1e-4, 1400-2800 steps: untested (template). 1.301126f: `read_workflow` also reads
   'Export (API)' files (`_from_api`) and keeps `ModelAttentionBackend` (wf `attention`); the owner's own MOSS workflow
   is meant to be imported on the MOSS-Image card.
+- **musubi VAE check** (1.010127, owner's FLUX.2 klein script pointed at the FLUX.1 ae.safetensors): `sdgui.MODEL_NEEDS`
+  also covers `flux_2_train_network.py` (`flux2_vae`, 32 ch) and `zimage_train_network.py` (`flux_ae`, 16 ch);
+  `_script_value` resolves `--vae "${VAE}"` through the script's `VAE="…"` line.
 - **Wrong VAE checks**: `model_guide.identify` calls a 5-D VAE `qwen_vae` only with 16 latent channels (the 64-channel
   `qwen_image_2.1_vae` is "unknown", IDENT_VERSION 7); `sdgui.model_problem` (MODEL_NEEDS) refuses an Anima run with any
   other VAE before it starts (1.261126). musubi types check their files in stage 1 (1.211126c).
