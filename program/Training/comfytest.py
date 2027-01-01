@@ -15,7 +15,7 @@ left out: the test pictures compare epochs, not finished pictures.
   pictures  <dataset>/model/compare/<name>/e<epoch>_p<n>.png
 """
 from __future__ import annotations
-__version__ = "1.221226p"  # LoRA Studio version, see version.py
+__version__ = "1.010127c"  # LoRA Studio version, see version.py
 
 import contextlib
 import hashlib
@@ -49,8 +49,9 @@ POSITIVE = {
     "moss": "",
     "anima": "",
     "qwen": "",
+    "chroma": "",
 }
-BUILTIN = {"sdxl": "", "illustrious": "", "pony": "", "anima": "", "qwen": "",
+BUILTIN = {"sdxl": "", "illustrious": "", "pony": "", "anima": "", "qwen": "", "chroma": "",
            "noobai": "noobai_eps.json", "vpred": "noobai_vpred.json", "zimage": "", "moss": ""}  # "": made in code
 # The owner's own test workflows (2026-12-25), settings only (never his prompts): the files are his, found by name in
 # any folder of ComfyUI's lists; the quality words are the first line of his positive prompt (his choice).
@@ -85,6 +86,11 @@ OWN = {
                  extra_loras=[{"name": "Qwen/Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors", "strength": 1.0}],
                  negative="低分辨率，低画质，肢体畸形，手指畸形，画面过饱和，蜡像感，人脸无细节，过度光滑，画面具有AI感。构图混乱。文字模糊，扭曲",
                  fixed=""),
+    "chroma": dict(kind="unet", unet="Chroma/base model/gonzalomoChroma_v30Q4KM.gguf", unet_node="LoaderGGUF",
+                   clip="t5/t5-v1_1-xxl-encoder-Q4_K_M.gguf", clip_node="ClipLoaderGGUF", clip_type="chroma",
+                   clip_inputs={"device": "default"}, vae="Flux/ae.safetensors", shift=1.0, steps=10, cfg=1.0,
+                   sampler="euler", scheduler="beta", width=768, height=1024, latent_node="EmptySD3LatentImage",
+                   t5_options={"min_padding": 1, "min_length": 0}, negative="", fixed=""),
 }
 BUILTIN_NOTE = {
     "sdxl": "Juggernaut XL Ragnarok: no quality words, a photo negative prompt, DPM++ 2M SDE Karras, CFG 6, 30 steps, "
@@ -97,6 +103,8 @@ BUILTIN_NOTE = {
              "DPM++ 2M SDE / simple, CFG 4, 50 steps, 768×1024",
     "qwen": "Qwen-Image 2512 (int8) with the Lightning 4-step LoRA, Qwen2.5-VL 7B, the Qwen-Image VAE: Euler / simple, "
             "4 steps, CFG 1, shift 3.1, 768×1024",
+    "chroma": "Chroma (gonzalomo Chroma v3.0, GGUF Q4_K_M), T5-XXL (GGUF Q4_K_M), the FLUX AE: Euler / beta, 10 steps, "
+              "CFG 1, shift 1, T5 tokenizer padding 1, 768×1024 (needs the ComfyUI-GGUF nodes)",
     "noobai": "NoobAI-XL EPS: its words in front, its negative prompt, Euler a, CFG 5.5, 28 steps",
     "vpred": "NoobAI-XL V-pred: its words in front, its negative prompt, Euler, CFG 5, 28 steps, v-prediction with "
              "zero terminal SNR",
@@ -107,11 +115,14 @@ BUILTIN_NOTE = {
             "own MOSS workflow), a short negative prompt, 1024×1024",
 }
 TYPE_OF = {"sdxl": "sdxl", "illustrious": "illustrious", "pony": "", "noobai": "noobai", "vpred": "noobai_vpred",
-           "zimage": "zimage", "moss": "moss", "anima": "anima", "qwen": "qwenimage"}
+           "zimage": "zimage", "moss": "moss", "anima": "anima", "qwen": "qwenimage",
+           "chroma": "chroma"}
 FAMILIES = {"sdxl": "SDXL", "illustrious": "Illustrious", "pony": "Pony", "noobai": "NoobAI-XL EPS",
-            "vpred": "NoobAI-XL V-pred", "anima": "Anima", "zimage": "Z-Image", "moss": "MOSS-Image", "qwen": "Qwen-Image"}
+            "vpred": "NoobAI-XL V-pred", "anima": "Anima", "zimage": "Z-Image", "moss": "MOSS-Image", "qwen": "Qwen-Image",
+            "chroma": "Chroma"}
 FAMILY_OF = {"illustrious": "illustrious", "sdxl": "sdxl", "pony": "pony", "noobai_vpred": "vpred", "noobai": "noobai",
-             "anima": "anima", "zimage": "zimage", "moss": "moss", "qwenimage": "qwen"}      # zimagebase starts with zimage: Base LoRAs are tested on Turbo
+             "anima": "anima", "zimage": "zimage", "moss": "moss", "qwenimage": "qwen",
+             "chroma": "chroma"}      # zimagebase starts with zimage: Base LoRAs are tested on Turbo
 # a family without a workflow of its own uses this one's (before 1.171126d SDXL, Illustrious, Pony and NoobAI shared one)
 FALLBACK = {"illustrious": "sdxl", "pony": "sdxl"}
 # NoobAI has no fallback: its model and its advice differ too much; without a workflow of its own LoRA Studio's is set
@@ -368,10 +379,13 @@ def read_workflow(d: dict, object_info: dict | None = None) -> dict:
             continue
         if "ckpt_name" in w and not out["ckpt"]:
             out["ckpt"] = w["ckpt_name"]
-        if "unet_name" in w and not out["unet"]:    # UNETLoader, a GGUF loader, an int8 loader … with its own settings
-            out["unet"], out["unet_node"] = w["unet_name"], t or "UNETLoader"
-            out["unet_inputs"] = _plain(w, "unet_name")
-        if t in ("CLIPLoader", "CLIPLoaderGGUF") and w.get("clip_name"):
+        un_key = unet_input(t)
+        if un_key in w and not out["unet"]:         # UNETLoader, a GGUF loader, an int8 loader … with its own settings
+            out["unet"], out["unet_node"] = w[un_key], t or "UNETLoader"
+            out["unet_inputs"] = _plain(w, un_key)
+        if t == "T5TokenizerOptions":                   # Chroma: the T5 tokenizer's padding (its own workflows set it)
+            out["t5_options"] = {k: int(w[k]) for k in ("min_padding", "min_length") if isinstance(w.get(k), (int, float))}
+        if t in CLIP_LOADERS and w.get("clip_name"):
             out["clip"], out["clip_type"], out["clip_node"] = w["clip_name"], w.get("type") or "stable_diffusion", t
             out["clip_inputs"] = _plain(w, "clip_name", "type")
         if t in ("ModelSamplingAuraFlow", "ModelSamplingSD3") and w.get("shift") not in (None, ""):
@@ -403,6 +417,10 @@ def read_workflow(d: dict, object_info: dict | None = None) -> dict:
     # the main sampler: the KSampler with full denoise (the others refine)
     ks = [n for n in nodes.values() if n.get("type") in ("KSampler", "KSamplerAdvanced") and n.get("mode") not in (2, 4)]
     main = next((n for n in ks if float(_named(n).get("denoise", 1) or 1) >= 0.99), ks[0] if ks else None)
+    if not main:                                        # SamplerCustomAdvanced: guider, sampler and sigmas are nodes
+        custom = [n for n in nodes.values() if n.get("type") == "SamplerCustomAdvanced" and n.get("mode") not in (2, 4)]
+        if custom:
+            _custom_sampler(nodes, links, custom[0], out)
     if main:
         for k, name in (("steps", "steps"), ("cfg", "cfg"), ("sampler", "sampler_name"), ("scheduler", "scheduler")):
             v = _value(nodes, links, main, name)
@@ -423,6 +441,37 @@ def read_workflow(d: dict, object_info: dict | None = None) -> dict:
         out["steps"], out["cfg"] = 20, 6.0
     out["kind"] = "unet" if out["unet"] and not out["ckpt"] else "ckpt"
     return out
+
+
+def _custom_sampler(nodes, links, sca, out: dict) -> None:
+    """The settings of a SamplerCustomAdvanced: CFG and prompts from its guider (CFGGuider, BasicGuider), the sampler
+    from KSamplerSelect, steps and scheduler from BasicScheduler."""
+    guider, _ = _source(nodes, links, sca, "guider")
+    sampler, _ = _source(nodes, links, sca, "sampler")
+    sigmas, _ = _source(nodes, links, sca, "sigmas")
+    if sampler is not None and _value(nodes, links, sampler, "sampler_name") not in (None, ""):
+        out["sampler"] = _value(nodes, links, sampler, "sampler_name")
+    if sigmas is not None:
+        for k, name in (("steps", "steps"), ("scheduler", "scheduler")):
+            v = _value(nodes, links, sigmas, name)
+            if v not in (None, ""):
+                out[k] = v
+    if guider is None:
+        return
+    basic = guider.get("type") == "BasicGuider"
+    cfg = 1.0 if basic else _value(nodes, links, guider, "cfg")
+    if cfg not in (None, ""):
+        out["cfg"] = cfg
+    pos_in = "conditioning" if basic else "positive"
+    if not basic:
+        out["negative"] = _text_into(nodes, links, *_cond_node(nodes, links, guider, "negative"))
+    pos = _text_into(nodes, links, *_cond_node(nodes, links, guider, pos_in))
+    first = pos.strip().split("\n\n")[0] if pos.strip() else ""
+    if any(q in first.lower() for q in ("score_", "masterpiece", "best quality", "quality")):
+        out["fixed"] = first.strip().rstrip(",")
+    speed = _speed_loras(nodes, links, guider)
+    if speed:
+        out["extra_loras"] = speed
 
 
 def _cond_node(nodes, links, ks, name):
@@ -564,7 +613,7 @@ def own_builtin(fam: str) -> tuple[dict, str]:
     missing = []
     for key, what in (("ckpt", "ckpt"), ("unet", "unet"), ("clip", "clip"), ("vae", "vae")):
         if wf.get(key):
-            names = model_names(url, what)
+            names = model_names(url, what, wf.get(f"{key}_node") or "" if key in ("unet", "clip") else "")
             wf[key] = _by_name(names, wf[key])
             if names and wf[key] not in names:
                 missing.append(wf[key])
@@ -665,12 +714,20 @@ def lora_names(url) -> list[str]:
 
 LOADERS = {"ckpt": ("CheckpointLoaderSimple", "ckpt_name"), "unet": ("UNETLoader", "unet_name"),
            "vae": ("VAELoader", "vae_name"), "clip": ("CLIPLoader", "clip_name")}
+CLIP_LOADERS = ("CLIPLoader", "CLIPLoaderGGUF", "ClipLoaderGGUF")
+GGUF_NAME = ("LoaderGGUF", "LoaderGGUFAdvanced")    # calcuis' GGUF loaders call the model file gguf_name
+
+
+def unet_input(node: str) -> str:
+    """The name of a model loader's file input (unet_name, or gguf_name for the GGUF loaders that call it so)."""
+    return "gguf_name" if node in GGUF_NAME else "unet_name"
 
 
 def model_names(url, what: str = "ckpt", node: str = "") -> list[str]:
     """The file names ComfyUI offers for a loader (with their subfolders, e.g. Anima/furry/x.safetensors); node: the
     workflow's own loader (a GGUF one) instead of the usual."""
-    node, inp = node or LOADERS[what][0], LOADERS[what][1]
+    node = node or LOADERS[what][0]
+    inp = unet_input(node) if what == "unet" else LOADERS[what][1]
     try:
         d = json.loads(_req(url, f"/object_info/{node}", timeout=20))
         return list(d[node]["input"]["required"][inp][0])
@@ -749,7 +806,7 @@ def graph(wf: dict, lora_name: str, positive: str, seed: int, prefix: str) -> di
     if wf["kind"] == "unet":
         un, cn = wf.get("unet_node") or "UNETLoader", wf.get("clip_node") or "CLIPLoader"
         g["1"] = {"class_type": un, "inputs": {**({"weight_dtype": "default"} if un == "UNETLoader" else {}),
-                                               **(wf.get("unet_inputs") or {}), "unet_name": wf["unet"]}}
+                                               **(wf.get("unet_inputs") or {}), unet_input(un): wf["unet"]}}
         g["2"] = {"class_type": cn, "inputs": {**(wf.get("clip_inputs") or {}), "clip_name": wf["clip"],
                                                "type": wf.get("clip_type") or "stable_diffusion"}}
         g["3"] = {"class_type": "VAELoader", "inputs": {"vae_name": wf["vae"]}}
@@ -777,8 +834,13 @@ def graph(wf: dict, lora_name: str, positive: str, seed: int, prefix: str) -> di
     g["5"] = {"class_type": "LoraLoader", "inputs": {"model": model, "clip": clip, "lora_name": lora_name,
                                                      "strength_model": float(wf.get("lora_strength") or 1.0),
                                                      "strength_clip": float(wf.get("lora_strength") or 1.0)}}
-    g["6"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["5", 1], "text": positive}}
-    g["7"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["5", 1], "text": wf.get("negative") or ""}}
+    text_clip = ["5", 1]
+    if wf.get("t5_options"):                            # Chroma: the workflow's T5 tokenizer padding
+        g["5t"] = {"class_type": "T5TokenizerOptions", "inputs": {"clip": text_clip, "min_padding": 1, "min_length": 0,
+                                                                  **wf["t5_options"]}}
+        text_clip = ["5t", 0]
+    g["6"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": text_clip, "text": positive}}
+    g["7"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": text_clip, "text": wf.get("negative") or ""}}
     g["8"] = {"class_type": wf.get("latent_node") or "EmptyLatentImage",
               "inputs": {"width": int(wf["width"]), "height": int(wf["height"]), "batch_size": 1}}
     sampled = ["5", 0]
@@ -988,14 +1050,14 @@ def prepare(dataset: str, tkey: str, type_label: str = "") -> tuple:
     if not fam or not wf:
         raise RuntimeError(f"No workflow for {type_label or tkey} yet: add one in Settings › Test pictures." if fam else
                            f"Test pictures are not made for {type_label or tkey} yet (SDXL, Illustrious, Pony, NoobAI, Anima, "
-                           "Z-Image, MOSS-Image).")
+                           "Z-Image, MOSS-Image, Qwen-Image, Chroma).")
     url = cfg["url"]
     if not alive(url):
         raise RuntimeError(f"ComfyUI does not answer at {url}. Start it; the test pictures are made when it answers.")
     wf = {**wf, "lora_strength": lora_strength(tkey)}
     if wf.get("kind") == "unet":                        # the loaders get every setting they need (an int8 loader …)
         un, cn = wf.get("unet_node") or "UNETLoader", wf.get("clip_node") or "CLIPLoader"
-        wf["unet_inputs"] = {**node_defaults(url, un, ("unet_name",)), **(wf.get("unet_inputs") or {})}
+        wf["unet_inputs"] = {**node_defaults(url, un, ("unet_name", "gguf_name")), **(wf.get("unet_inputs") or {})}
         wf["clip_inputs"] = {**node_defaults(url, cn, ("clip_name", "type")), **(wf.get("clip_inputs") or {})}
     fixed_wf, missing = check_models(wf, url)
     if missing:

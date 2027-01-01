@@ -208,7 +208,7 @@ by you and masked in the run log. It is never written into a launch script (they
 
 The ComfyUI address (*Test* checks it) and your LoRA folder as ComfyUI sees it. Import your own ComfyUI workflow per
 model family once (Workflow › Save, Export or Export (API) in ComfyUI): SDXL, Illustrious, Pony, NoobAI-XL EPS, NoobAI-XL V-pred, Anima,
-Qwen-Image, Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). LoRA Studio takes only the settings from it (the model
+Qwen-Image, Chroma, Z-Image and MOSS-Image each have their own (a GGUF loader in your workflow is kept). LoRA Studio takes only the settings from it (the model
 files, sampler, scheduler, steps, CFG, size, negative prompt, CLIP skip, V-pred, shift and the quality words of the
 first paragraph of the positive prompt); it makes its own prompts from your captions and puts the LoRA in itself. Check
 the line it shows after reading: the model and numbers must be yours. A workflow saved by an older ComfyUI is read with
@@ -226,11 +226,13 @@ knows, and a missing one is named:
 | NoobAI-XL V-pred | NoobAI-XL V-pred 1.0 | as EPS | Euler, 5, 28, v-prediction with zero terminal SNR |
 | Anima | Anima base 1.0, Qwen3 0.6B, the Qwen-Image VAE | quality and score words | DPM++ 2M SDE / simple, 4, 50, 768×1024 |
 | Qwen-Image | Qwen-Image 2512 int8 + the Lightning 4-step LoRA, Qwen2.5-VL 7B, the Qwen-Image VAE | – | Euler / simple, 1, 4, shift 3.1, 768×1024 |
+| Chroma | gonzalomo Chroma v3.0 (GGUF Q4_K_M), T5-XXL (GGUF Q4_K_M), the FLUX AE; needs the ComfyUI-GGUF nodes | – (CFG 1 ignores the negative) | Euler / beta, 1, 10, shift 1, 768×1024 |
 | Z-Image Turbo | the files your ComfyUI has (int8 / fp8 first) | – (CFG 1 ignores the negative) | res_multistep, simple, 1, 8 steps, shift 3 |
 | MOSS-Image | the SFT model (int8 first), any Qwen3.5 9B text encoder, the FLUX.2 VAE | – | er_sde, simple, 2.5, 25 steps, 1024×1024, block 22 skipped in the negative half for the first half of the steps (ComfyUI's own MOSS workflow) |
 
 Reading your own workflow also understands a few common helper nodes: number and sampler literals, *easy positive* /
-*easy negative*, ComfyUI's *Switch* (the branch that is switched on), *Resolution Pixaroma* (its size), and a speed
+*easy negative*, ComfyUI's *Switch* (the branch that is switched on), *Resolution Pixaroma* (its size), the GGUF loaders, *T5 Tokenizer Options*, the custom sampler
+(*SamplerCustomAdvanced* with its CFG guider, sampler select and scheduler nodes), and a speed
 LoRA (Lightning, Hyper, LCM, DMD …) in front of the sampler, which is kept in the test pictures because the steps and
 CFG only work with it. Other LoRAs in your workflow are left out: LoRA Studio adds the LoRA it tests itself.
 

@@ -14,12 +14,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.010127b"
-VERSION = "1.010127b"
+__version__ = "1.010127c"
+VERSION = "1.010127c"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.010127b",
+    "version.py": "1.010127c",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.010127",
     "program/Training/sd_script.py": "1.010127b",
@@ -31,7 +31,7 @@ RELEASE: dict = {
     "program/Training/training_ui.py": "1.221226d",
     "program/Settings/settings_ui.py": "1.010127b",
     "program/Gallery/lora_library.py": "1.301126e",
-    "program/Training/comfytest.py": "1.221226p",
+    "program/Training/comfytest.py": "1.010127c",
     "program/Training/comfyupscale.py": "1.281126d",
     "program/Training/comfyinpaint.py": "1.221226b",
     "program/Settings/scanner.py": "1.010127b",
@@ -102,7 +102,7 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.221226r",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.010127b",
+    "selftest.py": "1.010127c",
     "program/Settings/machinecheck.py": "1.010127b",
     "program/Settings/selfupdate.py": "1.221226p",
     "program/Training/failcodes.py": "1.221226c",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.010127c", "Test pictures for Chroma LoRAs, built from your own Chroma workflow's settings; your own workflows may now use the GGUF loaders, T5 Tokenizer Options and the custom sampler"),
     ("1.010127b", "Settings › Trainers and models › LoRA types you use: untick the types you never train and they leave every list (a dataset's own types stay)"),
     ("1.010127", "FLUX.2 and Z-Image runs are refused before they start when the VAE belongs to the other model (FLUX.2 needs its own 32-channel ae.safetensors)"),
     ("1.221226r", "Settings › Updates has a new layout: one list (LoRA Studio, trainers, PyTorch / ROCm) with one Check for updates, one log, and the rest folded under More"),

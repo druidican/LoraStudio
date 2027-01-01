@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.010127b"  # LoRA Studio version, see version.py
+__version__ = "1.010127c"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -1016,6 +1016,38 @@ def _comfy_fresh():
         m["trigger"] = keep
         F.meta_save(DS, m)
     return "new name per file, pictures per file, trigger in every prompt"
+
+
+@check("Chroma test pictures: GGUF loaders, T5 options and the custom sampler read from a workflow")
+def _comfy_chroma():
+    import comfytest as CT
+
+    def n(typ, inputs):
+        return {"class_type": typ, "inputs": inputs}
+    api = {"1": n("LoaderGGUF", {"gguf_name": "C/chroma.gguf"}),
+           "2": n("ClipLoaderGGUF", {"clip_name": "t5/t5.gguf", "type": "chroma", "device": "default"}),
+           "3": n("ModelSamplingAuraFlow", {"shift": 1, "sampling": "flow", "model": ["1", 0]}),
+           "4": n("VAELoader", {"vae_name": "Flux/ae.safetensors"}),
+           "5": n("T5TokenizerOptions", {"min_padding": 1, "min_length": 0, "clip": ["2", 0]}),
+           "6": n("CLIPTextEncode", {"text": "", "clip": ["5", 0]}),
+           "7": n("CLIPTextEncode", {"text": "", "clip": ["5", 0]}),
+           "8": n("CFGGuider", {"cfg": 1, "model": ["3", 0], "positive": ["7", 0], "negative": ["6", 0]}),
+           "9": n("KSamplerSelect", {"sampler_name": "euler"}),
+           "10": n("BasicScheduler", {"scheduler": "beta", "steps": 10, "denoise": 1, "model": ["3", 0]}),
+           "11": n("RandomNoise", {"noise_seed": 1}),
+           "12": n("EmptySD3LatentImage", {"width": 768, "height": 1024, "batch_size": 1}),
+           "13": n("SamplerCustomAdvanced", {"noise": ["11", 0], "guider": ["8", 0], "sampler": ["9", 0],
+                                             "sigmas": ["10", 0], "latent_image": ["12", 0]})}
+    w = CT.read_workflow(api)
+    need((w["kind"], w["unet"], w["unet_node"], w["clip_node"], w["clip_type"]) ==
+         ("unet", "C/chroma.gguf", "LoaderGGUF", "ClipLoaderGGUF", "chroma"), w)
+    need((w["steps"], w["cfg"], w["sampler"], w["scheduler"], w["shift"]) == (10, 1.0, "euler", "beta", 1.0), w)
+    need(w.get("t5_options") == {"min_padding": 1, "min_length": 0}, w.get("t5_options"))
+    g = CT.graph(w, "mine.safetensors", "p", 1, "t")
+    need(g["1"]["inputs"].get("gguf_name") == "C/chroma.gguf" and "unet_name" not in g["1"]["inputs"], g["1"])
+    need(g["6"]["inputs"]["clip"] == ["5t", 0] and g["5t"]["inputs"]["clip"] == ["5", 1], "T5 options after the LoRA")
+    need(CT.family("chroma") == "chroma" and "chroma" in CT.OWN, "Chroma family")
+    return "Chroma: GGUF loaders, T5 tokenizer options and SamplerCustomAdvanced read; built-in family"
 
 
 @check("test pictures: a switch, a Pixaroma size and a speed LoRA are read; built-ins find their files by name")

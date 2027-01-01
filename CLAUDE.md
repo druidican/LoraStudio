@@ -172,6 +172,10 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   one *Check for updates* (all three; nothing online by itself), one log (`busy`), *Last update* from
   `selfupdate.backups()`, and a folded *More* (channel, token, zip, other PyTorch builds, roll back / go back, restart).
   `venv_card` is gone (merged in). CSS `.up-*` in theme.css.
+- **Chroma test pictures** (1.010127c, owner's Chroma workflow 2027-01-01): `comfytest.OWN["chroma"]` (GGUF: `LoaderGGUF`
+  with `gguf_name` via `unet_input`, `ClipLoaderGGUF` type chroma, FLUX ae, Euler/beta, 10 steps, CFG 1, shift 1,
+  `t5_options` → a T5TokenizerOptions node after the LoraLoader). The reader also reads SamplerCustomAdvanced
+  (`_custom_sampler`: CFGGuider/BasicGuider, KSamplerSelect, BasicScheduler); the test graph stays a KSampler.
 - **LoRA types you use** (1.010127b, owner 2027-01-01: tick list in Settings, hidden everywhere, a dataset keeps its
   own): `sd_script.hidden_types` / `set_hidden` (userdata/hidden_types.json) / `shown_choices(keep=)`, `dsflow.types_in_use`;
   panel `set_panels.panel_types` (first in g_train); filtered in step 2, Model files (type select + picks_card), the
