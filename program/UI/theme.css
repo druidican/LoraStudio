@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only · Copyright (C) 2026 L. G. H. Druidican · see LICENSE
-   LoRA Studio version 1.221226r
+   LoRA Studio version 1.010127b
    LoRA Studio's look for the NiceGUI pages. */
 /* LoRA Studio 2 (1.221226): one dark studio look. Near-black panels, amber for "do this", teal for "done". */
 :root, .body--dark { --ls-bg:#0f1012; --ls-card:#17191c; --ls-raised:#1f2226; --ls-line:#262a2f; --ls-line2:#33383e;
@@ -151,3 +151,6 @@ body { background:var(--ls-bg); color:var(--ls-text); font-family:Inter, system-
 .up-lbl { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#9aa0a6; font-weight:600; }
 .up-opt { padding:14px 4px; border-top:1px solid var(--ls-line, #22262b); flex-wrap:wrap; }
 .up-optt { flex:1 1 320px; min-width:0; width:auto !important; }
+
+/* Settings › LoRA types you use (1.010127b) */
+.ls-types { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:4px 16px; }

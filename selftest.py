@@ -14,7 +14,7 @@ ComfyUI test-picture graph. Your settings files are only read; the made-up datas
 Exit code 0 = all passed.
 """
 from __future__ import annotations
-__version__ = "1.010127"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import importlib
 import json
@@ -542,6 +542,28 @@ def _musubi_vae():
     need(sdgui.model_problem(body("zimage_train_network.py", f1)) == "", "FLUX AE refused for Z-Image")
     need("Z-Image" in sdgui.model_problem(body("zimage_train_network.py", f2)), "FLUX.2 AE taken for Z-Image")
     return "FLUX.1 AE refused for FLUX.2, FLUX.2 AE refused for Z-Image, the right ones pass"
+
+
+@check("LoRA types you use: hidden types leave the lists, a dataset's own types stay")
+def _hidden_types():
+    import sd_script
+    f = sd_script._hidden_file()
+    old = f.read_text(encoding="utf-8") if f.is_file() else None
+    try:
+        all_k = [k for _, k in sd_script.type_choices()]
+        sd_script.set_hidden(["sd15", "sd3"])
+        shown = [k for _, k in sd_script.shown_choices()]
+        need("sd15" not in shown and "sd3" not in shown and len(shown) == len(all_k) - 2, shown)
+        need("sd15" in [k for _, k in sd_script.shown_choices(keep=["sd15"])], "keep")
+        need(sd_script.hidden_types() == {"sd15", "sd3"}, "saved")
+        sd_script.set_hidden([])
+        need(len(sd_script.shown_choices()) == len(all_k), "show all")
+    finally:
+        if old is None:
+            f.unlink(missing_ok=True)
+        else:
+            f.write_text(old, encoding="utf-8")
+    return "hide, keep a dataset's own, show all again"
 
 
 @check("plain SDXL with the look Photo trains with the photo recipe; Illustrious keeps the tested one")

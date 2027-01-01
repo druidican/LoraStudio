@@ -12,7 +12,7 @@ The report is written to lorastudio_check_<time>.md in the program folder: no to
 no dataset names (only how many there are). Upload that file when something is not right.
 """
 from __future__ import annotations
-__version__ = "1.281126d"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -281,7 +281,11 @@ def check_models(R, G):
         R.add("bad", "Lora_Datatypes.py", sd_script.PRESETS_ERROR["msg"])
         return {}
     usable = {}
+    import dsflow
+    hid = sd_script.hidden_types() - set(dsflow.types_in_use())
     for tkey in sorted(presets):
+        if tkey in hid:                                  # a type you never use (LoRA types you use)
+            continue
         files = {f.lstrip("-"): v for f, v in presets[tkey].get("model_args", [])}
         files.update(sd_settings.settings_models(tkey))                 # your choices in Settings › Model files win
         files = {k: v for k, v in files.items() if v}

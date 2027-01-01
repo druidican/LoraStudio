@@ -21,7 +21,7 @@ State lives in <dataset>/.lsflow/: dataset.json (setup and step times), scan.jso
 resize.json. Nothing in there is needed by the trainers.
 """
 from __future__ import annotations
-__version__ = "1.221226c"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -354,6 +354,18 @@ def script_saved(ds) -> str:
 
 def _sig(ps) -> str:
     return str(len(ps)) + ":" + str(sum(int(p.stat().st_mtime) % 100000 for p in ps if p.exists()))
+
+
+def types_in_use() -> list[str]:
+    """The LoRA types your datasets use, in the order found (kept in every list even when hidden)."""
+    import dsfiles
+    used = []
+    for ds in dsfiles.list_lora_dirs():
+        try:
+            used += meta(ds)["types"]
+        except Exception:                                # noqa: BLE001
+            pass
+    return list(dict.fromkeys(used))
 
 
 def type_labels() -> dict:

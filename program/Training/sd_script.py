@@ -5,7 +5,7 @@ page (Datasets › 9).
 Part of sdgui.py (split by topic): the names of sdgui are reached as S.<name>; sdgui imports
 the names of this file back, so callers use sdgui.<name> as before."""
 from __future__ import annotations
-__version__ = "1.221226m"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import copy
 import functools
@@ -130,6 +130,31 @@ def merged_presets():
 def type_choices():
     _, presets = merged_presets()
     return [(v["label"] + ("  [template]" if v.get("template") else ""), k) for k, v in presets.items()]
+
+
+def _hidden_file() -> Path:
+    import lspaths
+    return lspaths.USER / "hidden_types.json"
+
+
+def hidden_types() -> set[str]:
+    """The LoRA types you never use (Settings › Trainers and models › LoRA types you use)."""
+    try:
+        return set(json.loads(_hidden_file().read_text(encoding="utf-8")).get("hidden") or [])
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+def set_hidden(keys) -> None:
+    f = _hidden_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"hidden": sorted(set(keys))}, indent=1), encoding="utf-8")
+
+
+def shown_choices(keep=()) -> list[tuple[str, str]]:
+    """type_choices() without the hidden types, except those in `keep` (a dataset that already uses one keeps it)."""
+    hid = hidden_types() - set(keep or ())
+    return [(lab, k) for lab, k in type_choices() if k not in hid]
 
 
 # --------------------------------------------------------------------------- create launch script tab

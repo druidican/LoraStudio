@@ -12,7 +12,7 @@ needs and suggests what to use. Nothing is changed until you tick and press Use.
 The search skips hidden folders, venvs, caches and system folders, and goes at most 8 folders deep.
 """
 from __future__ import annotations
-__version__ = "1.191126d"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import json
 import os
@@ -173,8 +173,12 @@ def model_picks(models) -> dict:
     import sd_settings as SS
     import sd_script
     _, presets = sd_script.merged_presets()
+    import dsflow
+    hid = sd_script.hidden_types() - set(dsflow.types_in_use())
     out = {}
     for tkey in presets:
+        if tkey in hid:
+            continue
         req = G.requirements_for(tkey, SS._type_base(tkey))
         if not req:
             continue

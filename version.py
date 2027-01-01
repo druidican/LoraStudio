@@ -14,27 +14,27 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-__version__ = "1.010127"
-VERSION = "1.010127"
+__version__ = "1.010127b"
+VERSION = "1.010127b"
 # the version each part has in this release (written by the release script; a part not listed: VERSION)
 RELEASE: dict = {
     "lora_studio.py": "1.201226c",
-    "version.py": "1.010127",
+    "version.py": "1.010127b",
     "program/lspaths.py": "1.201126e",
     "program/Training/sdgui.py": "1.010127",
-    "program/Training/sd_script.py": "1.221226m",
+    "program/Training/sd_script.py": "1.010127b",
     "program/Data/sd_prepare.py": "1.221226",
     "program/Training/sd_settings.py": "1.221126",
     "program/Data/datasets_ui.py": "1.221226d",
-    "program/Data/dsflow.py": "1.221226c",
+    "program/Data/dsflow.py": "1.010127b",
     "program/Data/facefind.py": "1.281126b",
     "program/Training/training_ui.py": "1.221226d",
-    "program/Settings/settings_ui.py": "1.221226d",
+    "program/Settings/settings_ui.py": "1.010127b",
     "program/Gallery/lora_library.py": "1.301126e",
     "program/Training/comfytest.py": "1.221226p",
     "program/Training/comfyupscale.py": "1.281126d",
     "program/Training/comfyinpaint.py": "1.221226b",
-    "program/Settings/scanner.py": "1.191126d",
+    "program/Settings/scanner.py": "1.010127b",
     "program/Data/lean.py": "1.221226b",
     "program/Other/mobile.py": "1.221226d",
     "program/UI/mobile_page.py": "1.221226d",
@@ -58,12 +58,12 @@ RELEASE: dict = {
     "program/Gallery/trainingcard.py": "1.221226b",
     "program/UI/shell.py": "1.221226i",
     "program/UI/widgets.py": "1.261126b",
-    "program/UI/theme.css": "1.221226r",
+    "program/UI/theme.css": "1.010127b",
     "program/UI/login.py": "1.191126h",
     "program/UI/setup_page.py": "1.281126d",
     "program/UI/pg_home.py": "1.211226",
     "program/UI/pg_datasets.py": "1.221226n",
-    "program/UI/ds_steps.py": "1.221226l",
+    "program/UI/ds_steps.py": "1.010127b",
     "program/UI/ds_train.py": "1.221226d",
     "program/UI/ds_results.py": "1.221226d",
     "program/UI/ds_review.py": "1.271126c",
@@ -83,7 +83,7 @@ RELEASE: dict = {
     "program/UI/pg_collection.py": "1.221226e",
     "program/UI/lora_page.py": "1.221226d",
     "program/UI/pg_settings.py": "1.221226",
-    "program/UI/set_panels.py": "1.221226r",
+    "program/UI/set_panels.py": "1.010127b",
     "program/Gallery/lorapage.py": "1.221226d",
     "program/Gallery/maint.py": "1.271126b",
     "program/Other/notify.py": "1.131126c",
@@ -102,8 +102,8 @@ RELEASE: dict = {
     "program/Settings/setup.py": "1.011126",
     "program/Settings/updater.py": "1.221226r",
     "program/Settings/backup.py": "1.281126d",
-    "selftest.py": "1.010127",
-    "program/Settings/machinecheck.py": "1.281126d",
+    "selftest.py": "1.010127b",
+    "program/Settings/machinecheck.py": "1.010127b",
     "program/Settings/selfupdate.py": "1.221226p",
     "program/Training/failcodes.py": "1.221226c",
     "program/Other/report.py": "1.131126c",
@@ -128,6 +128,7 @@ RELEASE: dict = {
 }
 # what changed in each update, newest first (shown in Settings › Version)
 CHANGES = [
+    ("1.010127b", "Settings › Trainers and models › LoRA types you use: untick the types you never train and they leave every list (a dataset's own types stay)"),
     ("1.010127", "FLUX.2 and Z-Image runs are refused before they start when the VAE belongs to the other model (FLUX.2 needs its own 32-channel ae.safetensors)"),
     ("1.221226r", "Settings › Updates has a new layout: one list (LoRA Studio, trainers, PyTorch / ROCm) with one Check for updates, one log, and the rest folded under More"),
     ("1.221226q", "The queue empties the video memory before every run (ComfyUI kept the test pictures' models loaded, and the next training could run out of video memory and take the desktop down)"),

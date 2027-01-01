@@ -3,7 +3,7 @@
 the open step's controls into the page's box from the dataset as it is now; what a step does to the folder is in
 dsflow.py, the HTML parts (grids, lists) come from datasets_ui."""
 from __future__ import annotations
-__version__ = "1.221226l"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import json
 import re
@@ -70,7 +70,7 @@ def save_setup(ds, types, purpose, wm, trig, words, worn, cls, caps) -> str:
 def step2(page):
     ds = page.s["ds"]
     m = F.meta(ds)
-    types = dict((v, lab) for lab, v in sd_script.type_choices())
+    types = dict((v, lab) for lab, v in sd_script.shown_choices(keep=m["types"]))   # hidden types left out
     head("Set up the dataset")
     with ui.row().classes("w-full no-wrap items-start gap-4"):
         with ui.card().props("flat bordered").classes("ls-card grow basis-3/5 gap-2"):

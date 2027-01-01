@@ -89,6 +89,13 @@ venvs, caches, `_reserve`, `_originals` and system folders are skipped.
 
 *Save folders and rescan* reads the Collection again with the new folders.
 
+## LoRA types you use
+
+Settings › Trainers and models starts with a tick list of every LoRA type LoRA Studio knows. Untick the ones you never
+train and press *Save*: they leave the list in Gather › Setup, the type list and the recommended models in Model
+files, the test-picture workflow cards and the health check. A type one of your datasets already uses is marked
+*used by a dataset* and stays wherever that dataset needs it, so it keeps training. *Show all* ticks every type again.
+
 ## Model files
 
 ![Settings › Model files: the base model, VAE and text encoders per LoRA type](img/set_models.jpg)

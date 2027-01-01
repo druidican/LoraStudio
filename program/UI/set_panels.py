@@ -2,7 +2,7 @@
 """The Settings panels, one function per group (panel_<key>), built when the group is opened. Each uses the logic
 of its own module (launchopts, features, lora_library, backup, selfupdate, updater, sd_settings, ollamactl, …)."""
 from __future__ import annotations
-__version__ = "1.221226r"  # LoRA Studio version, see version.py
+__version__ = "1.010127b"  # LoRA Studio version, see version.py
 
 import os
 from pathlib import Path
@@ -762,7 +762,12 @@ def panel_comfy(page):
                            "(the save point to try first and the final file; then ComfyUI's memory is freed)",
                            value=s["auto"])
     fams = {}
+    import dsflow
+    import sd_script
+    shown = {CT.family(k) for _, k in sd_script.shown_choices(keep=dsflow.types_in_use())}
     for fam, lab in CT.FAMILIES.items():
+        if fam not in shown:                             # every type of this family is hidden (LoRA types you use)
+            continue
         with card():
             ui.label(lab).classes("font-semibold")
             info = ui.markdown(_wf_summary(CT, fam))
@@ -1230,15 +1235,12 @@ def picks_card():
     import dsflow
     import modelpicks as MP
     import hfdownload as HD
+    import sd_script
     labels = dsflow.type_labels()
-    used = []
-    for ds in __import__("dsfiles").list_lora_dirs():
-        try:
-            used += dsflow.meta(ds)["types"]
-        except Exception:                                # noqa: BLE001
-            pass
-    used = list(dict.fromkeys(used))
+    used = dsflow.types_in_use()
+    hid = sd_script.hidden_types() - set(used)
     order = used + [t for t in MP.PICKS if t not in used] + [t for t in labels if t not in used and t not in MP.PICKS]
+    order = [t for t in order if t not in hid]
     with card():
         ui.label("Recommended models to train on").classes("font-semibold")
         st = HD.store_root()
@@ -1304,6 +1306,34 @@ def picks_card():
         ui.timer(1.5, tick)
 
 
+def panel_types(page):
+    """LoRA types you use: untick the ones you never train, and they leave every list (dataset setup, model files,
+    recommended models, test pictures, the health check). A type a dataset already uses stays there."""
+    import dsflow
+    import sd_script
+    used = set(dsflow.types_in_use())
+    hid = sd_script.hidden_types()
+    note("Untick the types you never train: they leave the lists in dataset setup, Model files, the recommended models, "
+         "the test-picture workflows and the health check. A type one of your datasets already uses stays wherever "
+         "that dataset needs it, and keeps training.")
+    boxes = {}
+    with ui.element("div").classes("ls-types w-full"):
+        for lab, k in sd_script.type_choices():
+            extra = "  · used by a dataset" if k in used else ""
+            boxes[k] = ui.checkbox(lab.replace("  [template]", "") + extra, value=k not in hid).props("dense")
+    msg = ui.label("").classes("ls-note")
+
+    def save():
+        sd_script.set_hidden([k for k, b in boxes.items() if not b.value])
+        n = sum(1 for b in boxes.values() if not b.value)
+        msg.text = (f"✔ Saved: {n} type{'s' if n != 1 else ''} hidden. " if n else "✔ Saved: every type shown. ") + \
+            "Lists you open from now on leave them out."
+    with ui.row().classes("gap-2"):
+        ui.button("Save", on_click=save).props("unelevated dense no-caps color=primary")
+        ui.button("Show all", on_click=lambda: [setattr(b, "value", True) for b in boxes.values()]) \
+            .props("flat dense no-caps")
+
+
 def panel_models(page):
     picks_card()
     import sd_settings as SSET
@@ -1312,7 +1342,8 @@ def panel_models(page):
     import sd_script
     from widgets import stream
     HD = SSET._hd()
-    types = dict((v, lab) for lab, v in sd_script.type_choices())
+    import dsflow
+    types = dict((v, lab) for lab, v in sd_script.shown_choices(keep=dsflow.types_in_use()))
     st = {"tkey": next(iter(types), ""), "flags": [], "slots": []}
     note(f"Model, VAE and text-encoder files for each LoRA type, saved in {Path(sd_settings.settings_path()).name}. Pick the type, "
          "then for every file type paste a folder (press Enter) and pick a file. New launch scripts use these files "
@@ -1527,7 +1558,7 @@ def panel_models(page):
         smsg = ui.markdown("")
 
         def after_subs():
-            tsel.options = dict((v, lab) for lab, v in sd_script.type_choices())
+            tsel.options = dict((v, lab) for lab, v in sd_script.shown_choices(keep=dsflow.types_in_use()))
             tsel.update()
             srm.options = dict((v, lab) for lab, v in SSET.sub_choices())
             srm.update()

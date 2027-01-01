@@ -172,6 +172,10 @@ with kohya-ss **sd-scripts** (SD 1.5, SDXL, Illustrious, Pony, Anima, FLUX, SD3,
   one *Check for updates* (all three; nothing online by itself), one log (`busy`), *Last update* from
   `selfupdate.backups()`, and a folded *More* (channel, token, zip, other PyTorch builds, roll back / go back, restart).
   `venv_card` is gone (merged in). CSS `.up-*` in theme.css.
+- **LoRA types you use** (1.010127b, owner 2027-01-01: tick list in Settings, hidden everywhere, a dataset keeps its
+  own): `sd_script.hidden_types` / `set_hidden` (userdata/hidden_types.json) / `shown_choices(keep=)`, `dsflow.types_in_use`;
+  panel `set_panels.panel_types` (first in g_train); filtered in step 2, Model files (type select + picks_card), the
+  test-picture family cards, `machinecheck.check_models`, `scanner` suggestions. `type_choices` stays complete (labels).
 - **A copy of each run's launch script** (1.301126): `sdgui._start_run` keeps `gui_logs/<log>.sh` next to the run log;
   `training_ui._log_script` falls back to it when the script is gone (owner: MEGAsync moved one away, and the run
   vanished from Results, test pictures and Review), `sd_script.script_home` gives the copy its original dataset
